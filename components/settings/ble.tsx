@@ -5,7 +5,7 @@ import CardContent from '@mui/material/CardContent';
 import { ActionButton, iconStyle, SettingsCard } from 'components/settings/SettingsCard';
 import { type Paired, pairDevice } from 'lib/ble';
 import { type GlobalState, useGlobalState } from 'lib/global';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Severity = 'error' | 'info' | 'success' | 'warning';
 
@@ -47,17 +47,20 @@ export default function Ble({
 	const [btDevice, setBtDevice] = useGlobalState(globalBtDeviceName);
 	const [info, setInfo] = useState<InfoMessage>(pairedWithMessage(btDevice));
 
-	const unpairDevice = () => {
+	const unpairDevice = (reason?: InfoMessage) => {
 		if (btDevice) {
-			if (btDevice.device.gatt.connected) {
-				btDevice.disconnect();
-			}
+			// Always call disconnect() so the reconnect listener is removed even if the link is already down.
+			btDevice.disconnect();
 			setBtDevice(null);
-			setInfo(pairedWithMessage(null));
+			setInfo(reason ?? pairedWithMessage(null));
 			disconnectCb(btDevice);
 			setIsPairing(false);
 		}
 	};
+	// The pairing callbacks outlive the render that created them, so they must
+	// call the latest unpairDevice, which sees the current btDevice.
+	const unpairDeviceRef = useRef(unpairDevice);
+	unpairDeviceRef.current = unpairDevice;
 
 	useEffect(() => {
 		navigator.bluetooth
@@ -70,7 +73,7 @@ export default function Ble({
 		if (pairingRequest) {
 			setPairingRequest(false);
 			setIsPairing(true);
-			if (btDevice && btDevice.device.gatt.connected) {
+			if (btDevice) {
 				unpairDevice();
 			}
 
@@ -81,17 +84,13 @@ export default function Ble({
 					const newBtDevice = await pairDevice(
 						filter || null,
 						optionalServices,
-						async ({ device: _device, server }) => {
-							try {
-								await connectCb(server);
-							} catch (err) {
-								console.error(err);
-								setInfo({ message: `${err}`, severity: 'error' });
-							}
+						async ({ server }) => {
+							await connectCb(server);
 						},
-						() => {
+						(err) => {
 							// Unpair if we can't reconnect.
-							unpairDevice();
+							console.error(err);
+							unpairDeviceRef.current({ message: `Connection lost: ${err}`, severity: 'error' });
 						}
 					);
 
@@ -126,7 +125,7 @@ export default function Ble({
 					<ActionButton wait={isPairing} disabled={!btAvailable} onClick={scanDevices}>
 						Scan
 					</ActionButton>
-					<ActionButton wait={false} disabled={!btDevice} onClick={unpairDevice}>
+					<ActionButton wait={false} disabled={!btDevice} onClick={() => unpairDevice()}>
 						Unpair
 					</ActionButton>
 				</CardActions>
