@@ -8,12 +8,16 @@ export default function Parameters() {
 	const [hz, setHz] = useGlobalState('hz');
 	const [avg, setAvg] = useGlobalState('avg');
 	const [sfx, setSfx] = useGlobalState('sfx');
+	// The fields below only take their starting text from hz and avg: show the saved values
+	// by remounting them once the saved config has loaded.
+	const [configLoaded] = useGlobalState('configLoaded');
 	const [hzError, setHzError] = useState('');
 	const [avgError, setAvgError] = useState('');
 
 	return (
 		<SettingsCard icon={<SlidersHorizontal />} title="Parameters">
 			<TextField
+				key={`hz-${configLoaded}`}
 				error={!!hzError}
 				label="Poll Hz"
 				defaultValue={`${hz}`}
@@ -31,6 +35,7 @@ export default function Parameters() {
 				}}
 			/>
 			<TextField
+				key={`avg-${configLoaded}`}
 				error={!!avgError}
 				label="Avg Period"
 				defaultValue={`${avg}`}
