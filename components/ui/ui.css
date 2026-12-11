@@ -319,6 +319,11 @@
 		monospace;
 	color: var(--eu-muted);
 }
+.olm-field[data-readout] .olm-helper {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
 .olm-field[data-invalid] .olm-helper {
 	color: var(--eu-alert);
 }

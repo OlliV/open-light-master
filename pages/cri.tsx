@@ -2,14 +2,27 @@ import Carousel from 'components/Carousel';
 import CCT from 'components/CCT';
 import { Bar, gridColorAuto, pointRotationAuto, Scatter } from 'components/Chart';
 import Duv from 'components/Duv';
+import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { ChartBox, Page, Surface, Switch, TextField } from 'components/ui';
+import { ChartBox, Overline, Page, Segmented, Spacer, Stack, Surface, Switch, TextField, Toolbar } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
-import type { calcCRI } from 'lib/cri';
-import { useGlobalState } from 'lib/global';
+import { calcCRI } from 'lib/cri';
+import { type MemoryItem, useGlobalState, useMemoryRecall } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+type CRI = ReturnType<typeof calcCRI>;
+/** One recalled memory item to compare the live measurement against. */
+type RecallCri = { name: string; cri: CRI };
+
+function memoryToCri({ type, meas }: MemoryItem): CRI | null {
+	// @ts-expect-error meas is LM3Measurement for 'LM3' and RefMeasurement for 'ref'
+	if (type === 'LM3') return lm3CalcCRI(meas);
+	// @ts-expect-error see above
+	if (type === 'ref') return calcCRI(meas.CCT, meas.SPD);
+	return null;
+}
 
 const outline = chartColors.line2;
 const swatch = [
@@ -45,7 +58,7 @@ const swatchBorder = [
 	'rgb(0, 96, 68)',
 ];
 
-function CriText({ cri }: { cri: ReturnType<typeof calcCRI> }) {
+function CriText({ cri, recall }: { cri: CRI; recall?: RecallCri }) {
 	return (
 		<div>
 			{cri.R.map((r, i) => (
@@ -55,6 +68,7 @@ function CriText({ cri }: { cri: ReturnType<typeof calcCRI> }) {
 					readOnly
 					width="10ch"
 					value={`${Math.round(r)}`}
+					helperText={recall ? `${recall.name}: ${Math.round(recall.cri.R[i])}` : undefined}
 				/>
 			))}
 		</div>
@@ -63,11 +77,13 @@ function CriText({ cri }: { cri: ReturnType<typeof calcCRI> }) {
 
 const criBarLabels = ['Ra', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14'];
 
-function CriBars({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll: boolean }) {
+function CriBars({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; showAll: boolean }) {
+	const n = showAll ? criBarLabels.length : 9;
+
 	return (
 		<Bar
 			data={{
-				labels: showAll ? criBarLabels : criBarLabels.slice(0, 9),
+				labels: criBarLabels.slice(0, n),
 				datasets: [
 					{
 						label: 'CRI',
@@ -75,8 +91,20 @@ function CriBars({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll: b
 						borderWidth: 1,
 						borderColor: outline,
 						backgroundColor: (c) => (c.dataIndex === 0 ? chartColors.live : swatch[c.dataIndex - 1]),
-						data: showAll ? cri.R : cri.R.slice(0, 9),
+						data: cri.R.slice(0, n),
 					},
+					...(recall
+						? [
+								{
+									label: recall.name,
+									datalabels: { display: false },
+									borderWidth: 1,
+									borderColor: chartColors.blue,
+									backgroundColor: 'rgba(0,0,0,0)',
+									data: recall.cri.R.slice(0, n),
+								},
+							]
+						: []),
 				],
 			}}
 			options={{
@@ -110,7 +138,7 @@ function CriBars({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll: b
 	);
 }
 
-function CriChart({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll?: boolean }) {
+function CriChart({ cri, showAll }: { cri: CRI; showAll?: boolean }) {
 	return (
 		<Scatter
 			width={1}
@@ -177,17 +205,44 @@ export default function Cri() {
 	const [meas] = useGlobalState('res_lm_measurement');
 	const cri = useMemo(() => lm3CalcCRI(meas), [meas]);
 	const [chartShowAll, setChartShowAll] = useState(false);
+	const memoryRecall = useMemoryRecall();
+	const [isClient, setIsClient] = useState(false);
+	// Recalled items come from localStorage, which the server doesn't have.
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
+	// Compare against a single entry: the CRI charts get unreadable with more.
+	const candidates = isClient ? memoryRecall.filter((m) => m.type === 'LM3' || m.type === 'ref') : [];
+	const [pickedCreated, setPickedCreated] = useState<string>();
+	const picked = candidates.find((m) => `${m.created}` === pickedCreated) ?? candidates[0];
+	const recall = useMemo<RecallCri | undefined>(() => {
+		const c = picked && memoryToCri(picked);
+		return c ? { name: picked.name, cri: c } : undefined;
+	}, [picked]);
 
 	return (
 		<Page>
 			<MyHead />
 			<Title>OLM - CRI</Title>
 			<Surface>
-				<div>
+				<Toolbar>
 					<CCT value={meas.CCT} />
 					<Duv value={meas.Duv} />
-				</div>
-				<CriText cri={cri} />
+					<Spacer />
+					<Memory />
+				</Toolbar>
+				{candidates.length > 1 && (
+					<Stack direction="row" gap={12} style={{ margin: '8px' }}>
+						<Overline>Compare with</Overline>
+						<Segmented
+							label="Recalled measurement to compare with"
+							value={`${picked.created}`}
+							onValueChange={setPickedCreated}
+							options={candidates.map((m) => ({ value: `${m.created}`, label: m.name }))}
+						/>
+					</Stack>
+				)}
+				<CriText cri={cri} recall={recall} />
 				<div style={{ margin: '8px 8px 16px' }}>
 					<Switch after="Show R9-R14" onCheckedChange={setChartShowAll} />
 				</div>
@@ -196,7 +251,7 @@ export default function Cri() {
 						<CriChart cri={cri} showAll={chartShowAll} />
 					</ChartBox>
 					<ChartBox height={400}>
-						<CriBars cri={cri} showAll={chartShowAll} />
+						<CriBars cri={cri} recall={recall} showAll={chartShowAll} />
 					</ChartBox>
 				</Carousel>
 			</Surface>
