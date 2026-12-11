@@ -29,7 +29,7 @@ export async function pairDevice(
 	filters: any | null,
 	optionalServices: string[] | null,
 	connectCb: (dev: BtDevice) => Promise<void>,
-	onDisconnectedCb: () => void
+	onDisconnectedCb: (err: unknown) => void
 ) {
 	const options = {
 		acceptAllDevices: !filters,
@@ -51,30 +51,32 @@ export async function pairDevice(
 			})
 			.catch((err) => {
 				console.error(`> Bluetooth Device "${device.name}" reconnect failed: `, err);
-				onDisconnectedCb();
+				onDisconnectedCb(err);
 			});
+	};
+	const disconnect = () => {
+		console.log(`> Disconnecting ${device.name}`);
+		device.removeEventListener('gattserverdisconnected', onDisconnected);
+		device.gatt.disconnect();
 	};
 
 	device.addEventListener('gattserverdisconnected', onDisconnected);
-	let server: BluetoothRemoteGATTServer | null;
 	try {
-		server = await connect(device);
+		const server = await connect(device);
+		await connectCb({
+			device,
+			server,
+		});
 	} catch (err) {
+		// Don't hand back a device that isn't actually usable.
 		console.error('> Bluetooth Device connect failed');
-		server = null;
+		disconnect();
+		throw err;
 	}
-	connectCb({
-		device,
-		server,
-	});
 
 	return {
 		device,
-		disconnect: () => {
-			console.log(`> Disconnecting ${device.name}`);
-			device.removeEventListener('gattserverdisconnected', onDisconnected);
-			device.gatt.disconnect();
-		},
+		disconnect,
 	};
 }
 

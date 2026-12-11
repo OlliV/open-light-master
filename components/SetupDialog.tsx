@@ -1,9 +1,5 @@
-import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Button, Dialog } from 'components/ui';
+import { type ReactNode, useState } from 'react';
 
 export default function SetupDialog({
 	btnText,
@@ -16,28 +12,20 @@ export default function SetupDialog({
 }) {
 	const [open, setOpen] = useState(false);
 
-	const handleClickOpen = () => {
-		setOpen(true);
-	};
-
-	const handleClose = () => {
-		setOpen(false);
-	};
-
 	return (
-		<Fragment>
-			<Button variant="outlined" color="primary" onClick={handleClickOpen}>
+		<>
+			<Button variant="nominal" onClick={() => setOpen(true)}>
 				{btnText}
 			</Button>
-			<Dialog fullWidth={false} maxWidth="md" open={open} onClose={handleClose} aria-labelledby="dialog-title">
-				<DialogTitle id="dialog-title">{title}</DialogTitle>
-				<DialogContent>{children}</DialogContent>
-				<DialogActions>
-					<Button onClick={handleClose} color="primary">
-						Close
-					</Button>
-				</DialogActions>
+			<Dialog
+				open={open}
+				onOpenChange={setOpen}
+				title={title}
+				size="md"
+				actions={<Button onClick={() => setOpen(false)}>Close</Button>}
+			>
+				{children}
 			</Dialog>
-		</Fragment>
+		</>
 	);
 }

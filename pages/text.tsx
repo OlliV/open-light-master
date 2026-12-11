@@ -1,15 +1,12 @@
-import Container from '@mui/material/Container';
-import Paper from '@mui/material/Paper';
-import Box from '@mui/system/Box';
-import { DataGrid, type GridColDef, GridLogicOperator } from '@mui/x-data-grid';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { DataGrid, type GridColumn, Page, Surface } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { calcCRI } from 'lib/cri';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
-import { useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 const rowFormatter: { [key: string]: (value: never) => string } = {
 	CCT: (value: number) => `${Math.round(value)} K`,
@@ -43,66 +40,55 @@ const rowFormatter: { [key: string]: (value: never) => string } = {
 	Temperature: (value: number) => `${value.toFixed(2)} °C`,
 };
 
-const rowsSample = [{ id: 1, name: 'CCT', value: 5600 }];
+type Row = { id: number; name: string; value: number; [recall: `recall${number}`]: number };
 
-const columnsTemplate: GridColDef<(typeof rowsSample)[number]>[] = [
-	{ field: 'id', headerName: 'ID' },
-	{
-		field: 'name',
-		headerName: 'Name',
-		width: 120,
-		hideable: false,
-	},
-	{
-		field: 'value',
-		headerName: 'Current',
-		type: 'number',
-		width: 120,
-		sortable: false,
-		hideable: false,
-		getApplyQuickFilterFn: undefined,
-		valueFormatter: (value, { name }) => rowFormatter[name](value || 0),
-	},
-];
+// A value that can't be shown (the mired of 0 K, say) reads as a dash rather than "Infinity".
+const formatValue = (value: unknown, { name }: Row) =>
+	Number.isFinite(value as number) || !value
+		? (rowFormatter[name] as (v: number) => string)((value as number) || 0)
+		: '—';
 
-function DataArray({ rows, pageSize = 5, filter }: { rows: typeof rowsSample; pageSize?: number; filter?: any }) {
-	const recall = useMemoryRecall();
-	const columns = [
-		...columnsTemplate,
-		...recall.map((rvalue, i) => ({
-			...columnsTemplate[2],
-			field: `recall${i}`,
-			headerName: `${rvalue.name}`,
-			hideable: true,
-		})),
+function DataArray({
+	rows,
+	pageSize = 5,
+	defaultFilter,
+	actions,
+}: {
+	rows: Row[];
+	pageSize?: number | 'fit';
+	defaultFilter?: string;
+	actions?: ReactNode;
+}) {
+	const memoryRecall = useMemoryRecall();
+	const [isClient, setIsClient] = useState(false);
+	// Recalled items come from localStorage, which the server doesn't have.
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
+	const recall = isClient ? memoryRecall : [];
+	const columns: GridColumn<Row>[] = [
+		{ field: 'name', headerName: 'Name' },
+		{ field: 'value', headerName: 'Current', align: 'right', sortable: false, live: true, format: formatValue },
+		...recall.map(
+			(rvalue, i): GridColumn<Row> => ({
+				field: `recall${i}`,
+				headerName: `${rvalue.name}`,
+				align: 'right',
+				sortable: false,
+				format: formatValue,
+			})
+		),
 	];
 
 	return (
-		<Box sx={{ height: '100%', width: '100%' }}>
-			<DataGrid
-				rows={rows}
-				columns={columns}
-				initialState={{
-					pagination: {
-						paginationModel: {
-							pageSize: pageSize,
-						},
-					},
-					filter,
-				}}
-				columnVisibilityModel={{ id: false }}
-				pageSizeOptions={[pageSize]}
-				disableRowSelectionOnClick
-				disableDensitySelector
-				ignoreValueFormatterDuringExport
-				showToolbar
-				slotProps={{
-					toolbar: {
-						showQuickFilter: true,
-					},
-				}}
-			/>
-		</Box>
+		<DataGrid
+			rows={rows}
+			columns={columns}
+			pageSize={pageSize}
+			defaultFilter={defaultFilter}
+			exportName="olm"
+			actions={actions}
+		/>
 	);
 }
 
@@ -188,29 +174,14 @@ export default function Text() {
 	}, [meas, recall]);
 
 	return (
-		<Container maxWidth="md">
+		// Fills the viewport: the table shows as many rows per page as fit (DataGrid pageSize="fit").
+		<Page data-fit="">
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title>OLM - Text</Title>
-				<Paper>
-					<Box sx={{ width: '100%', height: 75 }}>
-						<Box sx={{ float: 'right', paddingTop: 1, paddingRight: 1, paddingBottom: 1 }}>
-							<Memory />
-						</Box>
-					</Box>
-					<DataArray
-						rows={rows}
-						pageSize={9}
-						filter={{
-							filterModel: {
-								items: [],
-								quickFilterValues: ['CCT', 'x', 'y', 'u', 'v', 'Illuminance', 'Ra'],
-								quickFilterLogicOperator: GridLogicOperator.Or,
-							},
-						}}
-					/>
-				</Paper>
-			</Box>
-		</Container>
+			<Title jp="測定値">OLM - Text</Title>
+			<Surface pad={false} className="olm-text-panel">
+				{/* Save/Recall share the grid's toolbar row, leaving the height to the rows */}
+				<DataArray rows={rows} pageSize="fit" defaultFilter="CCT x y u v Illuminance Ra" actions={<Memory />} />
+			</Surface>
+		</Page>
 	);
 }

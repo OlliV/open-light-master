@@ -15,17 +15,21 @@ import {
 } from 'chart.js';
 import Annotation from 'chartjs-plugin-annotation';
 import Datalabels from 'chartjs-plugin-datalabels';
-import { Bar, Line, Scatter } from 'react-chartjs-2';
+import { chartColors, chartFont } from 'lib/chartTheme';
+import type { ComponentProps } from 'react';
+import { Bar as BarChart, Line as LineChart, Scatter as ScatterChart } from 'react-chartjs-2';
 
-export type ScatterDataset = Parameters<typeof Scatter>[0]['data']['datasets'][0];
+export type ScatterDataset = Parameters<typeof ScatterChart>[0]['data']['datasets'][0];
 
 const customCanvasBackgroundColor = {
 	id: 'customCanvasBackgroundColor',
 	beforeDraw: (chart, args, options) => {
 		const { ctx } = chart;
+		// Transparent by default so the chart sits on the EVA-UI card.
+		if (!options.color) return;
 		ctx.save();
 		ctx.globalCompositeOperation = 'destination-over';
-		ctx.fillStyle = options.color || 'rgb(255,255,255)';
+		ctx.fillStyle = options.color;
 		ctx.fillRect(0, 0, chart.width, chart.height);
 		ctx.restore();
 	},
@@ -46,7 +50,7 @@ function pointRotationAuto(ctx: ScriptableContext<'line'>) {
 }
 
 function gridColorAuto({ tick }: ScriptableScaleContext) {
-	return tick.value === 0 ? 'black' : 'lightgrey';
+	return tick.value === 0 ? chartColors.line2 : chartColors.line;
 }
 
 function makeChartTitle(title: string): {
@@ -83,5 +87,29 @@ ChartJS.register(
 	Title,
 	Tooltip
 );
+
+ChartJS.defaults.color = chartColors.muted;
+ChartJS.defaults.borderColor = chartColors.line;
+ChartJS.defaults.font.family = chartFont;
+ChartJS.defaults.plugins.tooltip.backgroundColor = chartColors.card2;
+ChartJS.defaults.plugins.tooltip.borderColor = chartColors.line2;
+ChartJS.defaults.plugins.tooltip.borderWidth = 1;
+ChartJS.defaults.plugins.tooltip.cornerRadius = 0;
+ChartJS.defaults.plugins.tooltip.titleColor = chartColors.ink;
+ChartJS.defaults.plugins.tooltip.bodyColor = chartColors.ink;
+ChartJS.defaults.plugins.title.color = chartColors.muted;
+ChartJS.defaults.set('plugins.datalabels', { color: chartColors.muted });
+
+// Each canvas is a bloom source for the EVA-UI WebGPU post layer: the plotted
+// data glows in the Modern and Mono themes.
+function Bar(props: ComponentProps<typeof BarChart>) {
+	return <BarChart data-bloom="" {...props} />;
+}
+function Line(props: ComponentProps<typeof LineChart>) {
+	return <LineChart data-bloom="" {...props} />;
+}
+function Scatter(props: ComponentProps<typeof ScatterChart>) {
+	return <ScatterChart data-bloom="" {...props} />;
+}
 
 export { Bar, gridColorAuto, Line, makeChartTitle, pointRotationAuto, Scatter };

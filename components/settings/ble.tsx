@@ -1,29 +1,27 @@
-import SensorWindowIcon from '@mui/icons-material/SensorWindow';
-import Alert from '@mui/material/Alert';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import { ActionButton, iconStyle, SettingsCard } from 'components/settings/SettingsCard';
+import { ActionButton, KeyValue, SettingsCard } from 'components/settings/SettingsCard';
+import { type Severity, StatusPlate, type StatusTone } from 'components/ui';
 import { type Paired, pairDevice } from 'lib/ble';
 import { type GlobalState, useGlobalState } from 'lib/global';
-import { useEffect, useState } from 'react';
-
-type Severity = 'error' | 'info' | 'success' | 'warning';
+import { Bluetooth } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 type InfoMessage = {
 	message: string;
 	severity: Severity;
 };
 
-function DeviceStatus({ wait, severity, children }: { wait?: boolean; severity: Severity; children: any }) {
-	return (
-		<CardContent>
-			<Alert severity={severity}>{children}</Alert>
-		</CardContent>
-	);
+/** What the status plate says, from the pairing state and the last message. */
+function plateFor(isPairing: boolean, paired: boolean, severity: Severity): [StatusTone, string, string] {
+	if (isPairing) return ['warn', 'Pairing', '接続中'];
+	if (severity === 'error') return ['alert', 'Error', '異常'];
+	if (paired) return ['ok', 'Paired', '接続'];
+	if (severity === 'warning') return ['warn', 'Not paired', '未接続'];
+	return ['neutral', 'Not paired', '未接続'];
 }
 
 export default function Ble({
 	title,
+	index,
 	globalBtDeviceName,
 	filter,
 	optionalServices,
@@ -31,6 +29,8 @@ export default function Ble({
 	disconnectCb,
 }: {
 	title: string;
+	/** section number on the settings page */
+	index: string;
 	globalBtDeviceName: keyof GlobalState;
 	filter?: Parameters<typeof pairDevice>[0];
 	optionalServices: Parameters<typeof pairDevice>[1];
@@ -47,17 +47,20 @@ export default function Ble({
 	const [btDevice, setBtDevice] = useGlobalState(globalBtDeviceName);
 	const [info, setInfo] = useState<InfoMessage>(pairedWithMessage(btDevice));
 
-	const unpairDevice = () => {
+	const unpairDevice = (reason?: InfoMessage) => {
 		if (btDevice) {
-			if (btDevice.device.gatt.connected) {
-				btDevice.disconnect();
-			}
+			// Always call disconnect() so the reconnect listener is removed even if the link is already down.
+			btDevice.disconnect();
 			setBtDevice(null);
-			setInfo(pairedWithMessage(null));
+			setInfo(reason ?? pairedWithMessage(null));
 			disconnectCb(btDevice);
 			setIsPairing(false);
 		}
 	};
+	// The pairing callbacks outlive the render that created them, so they must
+	// call the latest unpairDevice, which sees the current btDevice.
+	const unpairDeviceRef = useRef(unpairDevice);
+	unpairDeviceRef.current = unpairDevice;
 
 	useEffect(() => {
 		navigator.bluetooth
@@ -70,7 +73,7 @@ export default function Ble({
 		if (pairingRequest) {
 			setPairingRequest(false);
 			setIsPairing(true);
-			if (btDevice && btDevice.device.gatt.connected) {
+			if (btDevice) {
 				unpairDevice();
 			}
 
@@ -81,17 +84,13 @@ export default function Ble({
 					const newBtDevice = await pairDevice(
 						filter || null,
 						optionalServices,
-						async ({ device: _device, server }) => {
-							try {
-								await connectCb(server);
-							} catch (err) {
-								console.error(err);
-								setInfo({ message: `${err}`, severity: 'error' });
-							}
+						async ({ server }) => {
+							await connectCb(server);
 						},
-						() => {
+						(err) => {
 							// Unpair if we can't reconnect.
-							unpairDevice();
+							console.error(err);
+							unpairDeviceRef.current({ message: `Connection lost: ${err}`, severity: 'error' });
 						}
 					);
 
@@ -117,29 +116,45 @@ export default function Ble({
 		setPairingRequest(true);
 	};
 
+	const [tone, plate, plateJp] = plateFor(isPairing, !!btDevice, info.severity);
+	// The plate and the device row say what the plain info messages say; show only progress,
+	// warnings and errors under them.
+	const note = info.severity === 'info' && !isPairing ? null : info.message;
+
 	return (
 		<SettingsCard
-			icon={<SensorWindowIcon sx={iconStyle} />}
+			index={index}
+			icon={<Bluetooth />}
 			title={title}
+			jp="装置"
+			meta={
+				<StatusPlate tone={tone} jp={plateJp}>
+					{plate}
+				</StatusPlate>
+			}
 			actions={
-				<CardActions>
+				<>
 					<ActionButton wait={isPairing} disabled={!btAvailable} onClick={scanDevices}>
 						Scan
 					</ActionButton>
-					<ActionButton wait={false} disabled={!btDevice} onClick={unpairDevice}>
+					<ActionButton variant="secondary" wait={false} disabled={!btDevice} onClick={() => unpairDevice()}>
 						Unpair
 					</ActionButton>
-				</CardActions>
+				</>
 			}
 		>
-			<DeviceStatus wait={isPairing} severity={info.severity}>
-				{info.message.split('\n').map((line, i) => (
-					<span key={i}>
-						{`${line}`}
-						<br />
-					</span>
-				))}
-			</DeviceStatus>
+			<dl className="olm-kv-list">
+				<KeyValue k="Device">{btDevice?.device.name ?? '—'}</KeyValue>
+				<KeyValue k="Bluetooth">{btAvailable ? 'Available' : 'Unavailable'}</KeyValue>
+			</dl>
+			{note && (
+				<p className="olm-settings-note" data-tone={tone}>
+					{note}
+				</p>
+			)}
+			{!btAvailable && (
+				<p className="olm-settings-note">This browser has no Web Bluetooth, or it is turned off.</p>
+			)}
 		</SettingsCard>
 	);
 }

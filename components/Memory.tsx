@@ -1,101 +1,135 @@
-import DeleteIcon from '@mui/icons-material/Delete';
-import MemoryIcon from '@mui/icons-material/Memory';
-import Autocomplete from '@mui/material/Autocomplete';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import ButtonGroup from '@mui/material/ButtonGroup';
-import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import Modal from '@mui/material/Modal';
-import Paper from '@mui/material/Paper';
-import type { SxProps, Theme } from '@mui/material/styles';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import { ActionButton, iconStyle, SettingsCard } from 'components/settings/SettingsCard';
+import { ActionButton, SettingsCard } from 'components/settings/SettingsCard';
+import { Button, Checkbox, Combobox, Dialog, IconButton, Stack, Text, TextField } from 'components/ui';
 import { type MemoryItem, useGlobalState } from 'lib/global';
 import { getDateTime } from 'lib/locale';
 import { calcRefMeas } from 'lib/spd';
 import * as std from 'lib/spdIlluminants';
-import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, MemoryStick, Trash2 } from 'lucide-react';
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const recallModalStyle = {
-	position: 'absolute' as 'absolute',
-	top: '50%',
-	left: '50%',
-	transform: 'translate(-50%, -50%)',
-	width: 425,
-	p: 4,
-};
+/**
+ * Rows per page so the list's section fits the settings grid: the space from the section's
+ * top to the grid's bottom, less the section's own chrome (head, actions, pager). Measured
+ * from the grid, not the section, so the count can grow again when the panel does.
+ */
+function useFitRows(listRef: RefObject<HTMLUListElement | null>, enabled: boolean, count: number): number {
+	const [rows, setRows] = useState(Number.POSITIVE_INFINITY);
 
-const addModalStyle = {
-	position: 'absolute' as 'absolute',
-	top: '50%',
-	left: '50%',
-	transform: 'translate(-50%, -50%)',
-	width: 400,
-	p: 4,
-};
+	useLayoutEffect(() => {
+		const list = listRef.current;
+		const card = list?.closest<HTMLElement>('.olm-settings-card');
+		const grid = list?.closest<HTMLElement>('.olm-settings-grid');
+		if (!enabled || !list || !card || !grid) return;
 
-function MemoryList({ sx = [] }: { sx?: SxProps<Theme> }) {
+		const measure = () => {
+			const item = list.querySelector<HTMLElement>('.olm-list-item');
+			const body = list.parentElement;
+			// a hidden section (another settings tab) has no size to measure
+			if (!item || !body || item.offsetHeight === 0) return;
+			const pager = card.querySelector<HTMLElement>('.olm-list-pager');
+			const room = grid.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+			// the section's fixed parts: head and actions, then the body's padding and the list's margin
+			const px = (v: string) => Number.parseFloat(v) || 0;
+			const b = getComputedStyle(body);
+			const fixed =
+				card.offsetHeight -
+				body.offsetHeight +
+				px(b.paddingTop) +
+				px(b.paddingBottom) +
+				px(getComputedStyle(list).marginTop);
+			const fitsAll = fixed + count * item.offsetHeight <= room;
+			setRows(
+				fitsAll
+					? Number.POSITIVE_INFINITY
+					: Math.max(1, Math.floor((room - fixed - PAGER_HEIGHT) / item.offsetHeight))
+			);
+		};
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(grid);
+		// the section is shown when its tab is picked: measure it then
+		ro.observe(card);
+		return () => ro.disconnect();
+	}, [listRef, enabled, count]);
+
+	return rows;
+}
+const PAGER_HEIGHT = 41;
+
+function MemoryList({ style, paginate }: { style?: CSSProperties; paginate?: boolean }) {
 	const [memory, setMemory] = useGlobalState('memory');
 	const [isClient, setIsClient] = useState(false);
+	const listRef = useRef<HTMLUListElement>(null);
+	const [page, setPage] = useState(0);
 
 	// Hack to avoid hydration errors.
 	useEffect(() => {
 		setIsClient(true);
 	}, []);
 
-	return (
-		<Paper sx={sx}>
-			<List dense component="div" role="list">
-				{!isClient
-					? ''
-					: memory.map((item: MemoryItem, i: number) => {
-							const labelId = `list-item-${i}-label`;
-							const toggle = () =>
-								setMemory(
-									memory.map((m: MemoryItem) =>
-										m == item ? { ...m, recall: !(m.recall ?? false) } : m
-									)
-								);
-							const deleteItem = () => setMemory(memory.filter((m: MemoryItem) => m != item));
+	const perPage = useFitRows(listRef, !!paginate && isClient, memory.length);
+	const pages = Number.isFinite(perPage) ? Math.max(1, Math.ceil(memory.length / perPage)) : 1;
+	const current = Math.min(page, pages - 1);
+	const start = Number.isFinite(perPage) ? current * perPage : 0;
+	const shown = Number.isFinite(perPage) ? memory.slice(start, start + perPage) : memory;
 
-							return (
-								<ListItem
-									key={i}
-									secondaryAction={
-										<IconButton edge="end" aria-label="delete" onClick={deleteItem}>
-											<DeleteIcon />
-										</IconButton>
-									}
+	return (
+		<>
+			<ul ref={listRef} className="olm-list" style={style}>
+				{isClient &&
+					shown.map((item: MemoryItem, j: number) => {
+						const i = start + j;
+						const id = `memory-item-${i}`;
+						const toggle = (recall: boolean) =>
+							setMemory(memory.map((m: MemoryItem) => (m === item ? { ...m, recall } : m)));
+						const deleteItem = () => setMemory(memory.filter((m: MemoryItem) => m !== item));
+
+						return (
+							<li key={`${item.created}-${i}`} className="olm-list-item">
+								<Checkbox id={id} checked={item.recall ?? false} onCheckedChange={toggle} />
+								<label htmlFor={id}>{item.name}</label>
+								<span
+									className="olm-list-tag"
+									title={item.type === 'ref' ? 'Reference illuminant' : 'LM3 measurement'}
 								>
-									<ListItemIcon>
-										<Checkbox
-											checked={item.recall}
-											tabIndex={-1}
-											disableRipple
-											slotProps={{
-												input: {
-													'aria-labelledby': labelId,
-												},
-											}}
-											onClick={toggle}
-										/>
-									</ListItemIcon>
-									<ListItemText id={labelId} primary={`${item.name}`} />
-								</ListItem>
-							);
-						})}
-			</List>
-		</Paper>
+									{item.type === 'ref' ? 'REF' : 'LM3'}
+								</span>
+								<IconButton label={`Delete ${item.name}`} size="small" onClick={deleteItem}>
+									<Trash2 />
+								</IconButton>
+							</li>
+						);
+					})}
+				{isClient && memory.length === 0 && (
+					<li className="olm-list-empty">
+						<Text muted>Nothing saved yet.</Text>
+					</li>
+				)}
+			</ul>
+			{pages > 1 && (
+				<div className="olm-list-pager">
+					<span className="olm-muted">
+						{start + 1}–{Math.min(memory.length, start + perPage)} of {memory.length}
+					</span>
+					<IconButton
+						label="Previous page"
+						size="small"
+						disabled={current === 0}
+						onClick={() => setPage(current - 1)}
+					>
+						<ChevronLeft />
+					</IconButton>
+					<IconButton
+						label="Next page"
+						size="small"
+						disabled={current >= pages - 1}
+						onClick={() => setPage(current + 1)}
+					>
+						<ChevronRight />
+					</IconButton>
+				</div>
+			)}
+		</>
 	);
 }
 
@@ -114,38 +148,25 @@ export default function Memory() {
 				meas: Object.freeze(meas),
 			},
 		]);
-	const [openRecallModal, setOpenRecallModal] = useState(false);
-	const handleOpen = () => setOpenRecallModal(true);
-	const handleClose = () => {
-		setOpenRecallModal(false);
-	};
+	const [openRecall, setOpenRecall] = useState(false);
 
 	return (
-		<ButtonGroup variant="contained" disableElevation aria-label="Memory function">
-			<TextField label="Name" variant="outlined" onChange={(e) => setName(e.currentTarget.value)} />
-			<Button onClick={handleSave}>Save</Button>
-			<Button onClick={handleOpen}>Recall</Button>
-			<Modal
-				open={openRecallModal}
-				onClose={handleClose}
-				aria-labelledby="modal-modal-title"
-				aria-describedby="modal-modal-description"
+		<Stack direction="row" gap={8} align="flex-end" role="group" aria-label="Memory function">
+			<TextField label="Name" value={name} onValueChange={setName} width="18ch" style={{ margin: 0 }} />
+			<Button variant="primary" sfx="confirm" onClick={handleSave}>
+				Save
+			</Button>
+			<Button onClick={() => setOpenRecall(true)}>Recall</Button>
+			<Dialog
+				open={openRecall}
+				onOpenChange={setOpenRecall}
+				title="Recall"
+				description="Select the measurement(s) to be recalled."
+				actions={<Button onClick={() => setOpenRecall(false)}>Close</Button>}
 			>
-				<Box sx={recallModalStyle}>
-					<Card>
-						<CardContent>
-							<Typography gutterBottom variant="h5" component="div">
-								Recall
-							</Typography>
-							<Typography variant="body2" color="text.secondary">
-								Select the measurement(s) to be recalled.
-							</Typography>
-							<MemoryList sx={{ width: 330, height: 300, overflow: 'auto' }} />
-						</CardContent>
-					</Card>
-				</Box>
-			</Modal>
-		</ButtonGroup>
+				<MemoryList style={{ height: 300 }} />
+			</Dialog>
+		</Stack>
 	);
 }
 
@@ -221,9 +242,20 @@ const SPDs: {
 type ArrayElement<ArrayType extends readonly unknown[]> = ArrayType extends readonly (infer ElementType)[]
 	? ElementType
 	: never;
-function SelectReferenceIlluminant({ onAdd }: { onAdd: (label: string, spd: Float64Array) => void }) {
-	const [selected, setSelected] = useState<ArrayElement<typeof SPDs>>();
+type RefIlluminant = ArrayElement<typeof SPDs>;
+
+function SelectReferenceIlluminant({
+	open,
+	onOpenChange,
+	onAdd,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onAdd: (label: string, spd: Float64Array) => void;
+}) {
+	const [selected, setSelected] = useState<RefIlluminant>();
 	const [CCT, setCCT] = useState(6500);
+	const hasCCT = !!selected && typeof selected.SPD === 'function';
 	const handleAdd = () => {
 		if (typeof selected.SPD === 'function') {
 			onAdd(`${selected.label} ${CCT.toFixed(0)} K`, selected.SPD(CCT));
@@ -233,57 +265,54 @@ function SelectReferenceIlluminant({ onAdd }: { onAdd: (label: string, spd: Floa
 	};
 
 	return (
-		<Box sx={addModalStyle}>
-			<Card>
-				<CardContent>
-					<Typography gutterBottom variant="h5" component="div">
-						Add Illuminant
-					</Typography>
-					<Autocomplete
-						autoSelect
-						disablePortal
-						disableClearable
-						options={SPDs}
-						sx={{ width: 300 }}
-						renderInput={(params) => <TextField {...params} label="Name" />}
-						onChange={(_event, value, _reason) => setSelected(value)}
-					/>
-					<TextField
-						label="CCT"
-						disabled={!selected || typeof selected.SPD !== 'function'}
-						sx={{ m: 1, width: '15ch' }}
-						slotProps={{
-							input: {
-								endAdornment: <InputAdornment position="end">K</InputAdornment>,
-							},
-						}}
-						onChange={(e) => {
-							const v = e.target.value;
-							const num = Number(v);
-							if (!Number.isNaN(num)) setCCT(num);
-						}}
-					/>
-					<Box sx={{ height: '5ex' }}>
-						<Typography variant="body2" color="text.secondary">
-							{selected?.desc}
-						</Typography>
-					</Box>
-				</CardContent>
-				<CardActions>
-					<Button disabled={!selected} onClick={handleAdd}>
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Add Illuminant"
+			actions={
+				<>
+					<Button onClick={() => onOpenChange(false)}>Close</Button>
+					<Button variant="primary" sfx="confirm" disabled={!selected} onClick={handleAdd}>
 						Add
 					</Button>
-				</CardActions>
-			</Card>
-		</Box>
+				</>
+			}
+		>
+			<Stack direction="row" gap={0} align="flex-start">
+				<Combobox<RefIlluminant>
+					label="Name"
+					options={SPDs}
+					getKey={(o) => o.label}
+					getLabel={(o) => o.label}
+					onSelect={(o) => setSelected(o)}
+					width={260}
+					placeholder="Search illuminants"
+				/>
+				<TextField
+					label="CCT"
+					disabled={!hasCCT}
+					width="12ch"
+					defaultValue={`${CCT}`}
+					inputMode="numeric"
+					end="K"
+					onValueChange={(v) => {
+						const num = Number(v);
+						if (v !== '' && !Number.isNaN(num)) setCCT(num);
+					}}
+				/>
+			</Stack>
+			<Text muted style={{ minHeight: '3em', margin: '0 8px' }}>
+				{selected?.desc}
+			</Text>
+		</Dialog>
 	);
 }
 
 export function MemorySettings() {
 	const [memory, setMemory] = useGlobalState('memory');
-	const [openAddModal, setOpenAddModal] = useState(false);
-	const handleOpen = () => setOpenAddModal(true);
-	const handleClose = () => setOpenAddModal(false);
+	// the count is only known once the saved memory has loaded
+	const [configLoaded] = useGlobalState('configLoaded');
+	const [openAdd, setOpenAdd] = useState(false);
 	const handleAdd = (label: string, spd: Float64Array) => {
 		setMemory([
 			...memory,
@@ -297,25 +326,24 @@ export function MemorySettings() {
 		]);
 	};
 
+	const recalled = memory.filter((m: MemoryItem) => m.recall).length;
+
 	return (
 		<SettingsCard
-			icon={<MemoryIcon sx={iconStyle} />}
+			index="03"
+			icon={<MemoryStick />}
 			title="Memory"
+			jp="記憶"
+			meta={configLoaded ? `${recalled} / ${memory.length} recalled` : null}
 			actions={
-				<CardActions>
-					<ActionButton onClick={handleOpen}>Add Illuminant</ActionButton>
-				</CardActions>
+				<>
+					<ActionButton onClick={() => setOpenAdd(true)}>Add illuminant</ActionButton>
+					<span className="olm-settings-hint">Ticked entries are compared on the measurement pages.</span>
+				</>
 			}
 		>
-			<MemoryList sx={{ overflow: 'auto', height: '10em' }} />
-			<Modal
-				open={openAddModal}
-				onClose={handleClose}
-				aria-labelledby="modal-modal-title"
-				aria-describedby="modal-modal-description"
-			>
-				<SelectReferenceIlluminant onAdd={handleAdd} />
-			</Modal>
+			<MemoryList paginate />
+			<SelectReferenceIlluminant open={openAdd} onOpenChange={setOpenAdd} onAdd={handleAdd} />
 		</SettingsCard>
 	);
 }

@@ -1,0 +1,2082 @@
+/*
+ * Open Light Master UI layer.
+ *
+ * Parts that EVA-UI does not ship (app bar, icon button, layout, list,
+ * data grid, combobox popup, spinner, count badge, carousel) built from the
+ * EVA-UI tokens so they follow the active theme. Everything is scoped to
+ * .eu-shell like the library itself. The --fx-* tokens exist only in the
+ * Modern and Mono themes, so each one falls back to its --eu-* equivalent
+ * and the Original theme keeps working.
+ */
+
+.eu-shell {
+	--olm-card: var(--fx-card, var(--eu-surface));
+	--olm-card-2: var(--fx-card-2, var(--eu-surface-2));
+	--olm-line: var(--fx-line, var(--eu-border-soft));
+	--olm-line-2: var(--fx-line-2, var(--eu-border));
+	--olm-live: var(--fx-yellow, var(--eu-accent));
+	--olm-label: var(--fx-yellow-mid, var(--eu-accent));
+	/* recalled data, as in the charts (chartColors.blue) */
+	--olm-recall: #8f9bdc;
+	--olm-appbar-h: 56px;
+}
+
+/* ---- layout ------------------------------------------------------------- */
+
+.olm-page {
+	width: 100%;
+	max-width: 900px;
+	margin: 0 auto;
+	padding: 0 16px 32px;
+}
+
+.olm-surface {
+	position: relative;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	color: var(--eu-ink);
+}
+.olm-surface[data-pad="true"] {
+	padding: 16px;
+}
+.olm-surface + .olm-surface {
+	margin-top: 12px;
+}
+
+.olm-row {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.olm-col {
+	display: flex;
+	flex-direction: column;
+}
+.olm-spacer {
+	flex: 1 1 auto;
+}
+.olm-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 8px;
+}
+.olm-toolbar > .olm-spacer {
+	min-width: 8px;
+}
+
+/* ---- type --------------------------------------------------------------- */
+
+.olm-heading {
+	margin: 0 0 12px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font:
+		600 16px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-heading svg {
+	width: 16px;
+	height: 16px;
+	color: var(--olm-live);
+}
+.olm-text {
+	margin: 0;
+	font:
+		400 14px / 1.45 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+}
+.olm-muted {
+	margin: 0;
+	font:
+		400 12px / 1.5 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-overline {
+	font:
+		600 11px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--olm-label);
+}
+
+/* ---- app bar ------------------------------------------------------------ */
+
+.olm-appbar {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: 50;
+	height: var(--olm-appbar-h);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 8px;
+	background: var(--eu-bg);
+	border-bottom: 1px solid var(--olm-line);
+	color: var(--eu-ink);
+}
+.olm-appbar-title {
+	margin: 0 0 0 4px;
+	/* one line: an extra (Japanese) title that doesn't fit wraps out of view */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	height: 15px;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	font:
+		600 15px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+.olm-appbar-name {
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.olm-appbar-offset {
+	height: calc(var(--olm-appbar-h) + 16px);
+}
+.olm-appbar-status {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 6px;
+	color: var(--eu-muted);
+}
+
+/* ---- icon button -------------------------------------------------------- */
+
+.olm-icon-btn {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 1px solid transparent;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+.olm-icon-btn svg {
+	width: 20px;
+	height: 20px;
+}
+.olm-icon-btn[data-size="small"] {
+	width: 32px;
+	height: 32px;
+}
+.olm-icon-btn[data-size="small"] svg {
+	width: 16px;
+	height: 16px;
+}
+.olm-icon-btn:disabled {
+	opacity: 0.36;
+	cursor: not-allowed;
+}
+.olm-icon-btn:focus-visible {
+	outline: 1px solid var(--olm-live);
+	outline-offset: -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+	.olm-icon-btn:not(:disabled):hover {
+		background: var(--olm-card-2);
+		border-color: var(--olm-line);
+		color: var(--olm-live);
+	}
+}
+.olm-icon-btn:not(:disabled):active {
+	scale: 0.95;
+}
+
+/* the count on the notifications bell */
+.olm-count {
+	position: absolute;
+	top: 4px;
+	right: 2px;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	display: grid;
+	place-items: center;
+	background: var(--eu-alert);
+	color: var(--eu-bg);
+	font:
+		600 10px / 1 var(--eva-mono),
+		monospace;
+}
+
+/* ---- buttons ------------------------------------------------------------ */
+
+.eu-btn {
+	position: relative;
+}
+.eu-btn svg {
+	width: 16px;
+	height: 16px;
+}
+.eu-btn[data-busy="true"] > :not(.olm-spinner) {
+	visibility: hidden;
+}
+.olm-btn-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.olm-spinner {
+	width: 18px;
+	height: 18px;
+	border: 2px solid var(--olm-line-2);
+	border-top-color: var(--olm-live);
+	animation: olm-spin 800ms linear infinite;
+}
+.eu-btn > .olm-spinner {
+	position: absolute;
+	top: calc(50% - 9px);
+	left: calc(50% - 9px);
+}
+@keyframes olm-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.olm-spinner {
+		animation-duration: 2400ms;
+	}
+}
+
+/* ---- text fields -------------------------------------------------------- */
+
+.olm-field {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 25ch;
+	margin: 8px;
+	vertical-align: top;
+}
+.olm-field .eu-field-label {
+	color: var(--olm-label);
+}
+.olm-field .eu-field-label[data-required]::after {
+	content: " *";
+	color: var(--eu-alert);
+}
+.olm-field .eu-input-group {
+	align-items: center;
+}
+.olm-adorn {
+	padding: 0 8px;
+	font:
+		400 13px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: nowrap;
+	user-select: none;
+}
+.olm-adorn:first-child {
+	padding-right: 0;
+}
+.olm-adorn:last-child {
+	padding-left: 0;
+}
+.olm-field .eu-input {
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+/* The focus ring goes round the whole field, unit included, not just the
+ * input inside it; the Modern theme would otherwise draw it on the input. */
+.eu-shell .olm-field .eu-input:focus-visible {
+	outline: none;
+}
+.olm-field .eu-input-group:has(.eu-input:focus-visible) {
+	outline: 1px solid var(--fx-yellow, var(--olm-live));
+	outline-offset: 2px;
+}
+.olm-field .eu-input-group:focus-within {
+	border-bottom-color: var(--olm-live);
+}
+/* a read-only field is a readout of a live value */
+.olm-field[data-readout] .eu-input {
+	color: var(--olm-live);
+	cursor: default;
+}
+.olm-field[data-disabled] {
+	opacity: 0.45;
+}
+.olm-field[data-invalid] .eu-field-label {
+	color: var(--eu-alert);
+}
+.olm-field[data-invalid] .eu-input-group {
+	border-bottom-color: var(--eu-alert);
+}
+.olm-field[data-invalid] .eu-input {
+	color: var(--eu-alert);
+}
+.olm-select .eu-select-trigger {
+	gap: 8px;
+	min-height: 35px;
+	font-weight: 500;
+}
+.olm-select .eu-select-trigger > span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.olm-select .eu-select-trigger svg {
+	flex: 0 0 auto;
+	width: 16px;
+	height: 16px;
+	color: var(--eu-muted);
+}
+.olm-helper {
+	min-height: 1.4em;
+	margin: 0;
+	font:
+		400 11px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-field[data-readout] .olm-helper {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.olm-field[data-invalid] .olm-helper {
+	color: var(--eu-alert);
+}
+
+/* ---- switch & checkbox -------------------------------------------------- */
+
+.olm-switch-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	font:
+		500 13px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-switch-label[data-dim] {
+	color: var(--eu-muted);
+}
+.olm-switch-label .eu-switch {
+	flex: 0 0 auto;
+}
+.eu-check-box {
+	flex: 0 0 auto;
+}
+
+/* ---- list --------------------------------------------------------------- */
+
+.olm-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow: auto;
+	background: var(--olm-card-2);
+}
+.olm-list-item {
+	display: grid;
+	grid-template-columns: 18px minmax(0, 1fr) auto auto;
+	min-height: 44px;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 4px 4px 12px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-list-item:last-child {
+	border-bottom: 0;
+}
+.olm-list-item label {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font:
+		400 13px / 1.3 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+	cursor: pointer;
+}
+.olm-list-tag {
+	padding: 3px 5px 2px;
+	border: 1px solid var(--olm-line-2);
+	font:
+		400 10px / 1 var(--eva-mono),
+		monospace;
+	letter-spacing: 0.08em;
+	color: var(--eu-muted);
+}
+.olm-list-empty {
+	padding: 12px;
+}
+
+/* ---- alerts & notifications --------------------------------------------- */
+
+.eu-alert {
+	width: 100%;
+}
+.eu-alert[data-variant="info"] .eu-alert-rail {
+	background: var(--fx-blue, var(--eu-blue));
+}
+.eu-alert[data-variant="info"] :is(.eu-alert-title, .olm-alert-icon) {
+	color: var(--fx-blue-lit, var(--eu-blue));
+}
+.olm-alert-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+.olm-alert-icon {
+	flex: 0 0 auto;
+	color: var(--eu-accent);
+}
+.olm-alert-icon svg {
+	width: 18px;
+	height: 18px;
+}
+.eu-alert[data-variant="nominal"] .olm-alert-icon {
+	color: var(--eu-mint);
+}
+.eu-alert[data-variant="emergency"] .olm-alert-icon {
+	color: var(--eu-alert);
+}
+.olm-alert-text {
+	flex: 1 1 auto;
+	margin: 0;
+	font:
+		400 12.5px / 1.45 var(--eva-mono),
+		monospace;
+	color: var(--eu-ink);
+	white-space: pre-line;
+}
+.olm-alert-close {
+	margin: -6px -8px -6px 0;
+}
+
+.olm-notifications.eu-popover {
+	width: min(360px, calc(100vw - 24px));
+	max-width: none;
+	padding: 8px;
+}
+.olm-notifications .eu-alert + .eu-alert {
+	margin-top: 8px;
+}
+
+/* ---- dialog ------------------------------------------------------------- */
+
+.eu-dialog[data-size="md"] {
+	width: min(640px, calc(100vw - 32px));
+}
+.eu-dialog .eu-dialog-desc:last-child {
+	margin-bottom: 0;
+}
+.olm-dialog-body {
+	margin-bottom: 18px;
+}
+
+/* ---- combobox ----------------------------------------------------------- */
+
+.olm-combobox .eu-input-group {
+	align-items: center;
+}
+.olm-combo-trigger {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	color: var(--eu-muted);
+	cursor: pointer;
+}
+.olm-combo-trigger svg {
+	width: 16px;
+	height: 16px;
+}
+.olm-combo-content {
+	z-index: 80;
+	width: var(--anchor-width, 300px);
+	max-height: min(320px, var(--available-height, 320px));
+	overflow: auto;
+	border: 1px solid var(--olm-line-2);
+	background: var(--fx-overlay, var(--eu-surface));
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+	padding: 4px;
+}
+.olm-combo-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px;
+	font:
+		400 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+	cursor: pointer;
+}
+.olm-combo-item[data-highlighted] {
+	background: color-mix(in srgb, var(--olm-live) 10%, transparent);
+	color: var(--olm-live);
+}
+.olm-combo-item[data-selected] {
+	color: var(--olm-live);
+}
+/* stays mounted (and visible to screen readers) as a live region; no room while empty */
+.olm-combo-empty:empty {
+	padding: 0;
+}
+.olm-combo-item svg {
+	width: 14px;
+	height: 14px;
+}
+.olm-combo-empty {
+	padding: 10px;
+	font:
+		400 12px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+
+/* ---- data grid (table + quick filter + columns + pager) ----------------- */
+
+.olm-grid-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-grid-search {
+	flex: 1 1 240px;
+	max-width: 420px;
+}
+.olm-grid-search .olm-adorn svg {
+	width: 14px;
+	height: 14px;
+	vertical-align: middle;
+}
+.olm-grid .eu-table-wrap {
+	border: 0;
+}
+.olm-grid .eu-table th[data-align="right"],
+.olm-grid .eu-table td[data-align="right"] {
+	text-align: right;
+}
+.olm-grid .eu-table th button {
+	all: unset;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.olm-grid .eu-table th button:focus-visible {
+	outline: 1px solid var(--olm-live);
+}
+.olm-grid .eu-table th svg {
+	width: 12px;
+	height: 12px;
+}
+.olm-grid .eu-table td {
+	color: var(--eu-ink);
+}
+.olm-grid .eu-table td[data-live] {
+	color: var(--olm-live);
+}
+.olm-grid .eu-table tbody tr:hover td {
+	background: color-mix(in srgb, var(--eu-ink) 3%, transparent);
+}
+.olm-grid-footer {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 6px 12px;
+	border-top: 1px solid var(--olm-line);
+}
+/* pageSize="fit": the table takes the height left between the toolbar and the pager */
+.olm-grid[data-fit] {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.olm-grid[data-fit] .eu-table-wrap {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+}
+/* one line per row, so the rows that fit can be counted; wide tables scroll sideways */
+.olm-grid[data-fit] .eu-table :is(th, td) {
+	white-space: nowrap;
+}
+/* the row names stay in view while the values scroll sideways */
+.olm-grid .eu-table :is(th, td):first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--olm-card);
+	box-shadow: inset -1px 0 var(--olm-line);
+}
+/* Text page: the memory controls over a grid that fills the rest of the panel. */
+.olm-text-panel {
+	display: flex;
+	flex-direction: column;
+}
+.olm-grid-actions {
+	flex: 0 1 320px;
+	min-width: 0;
+	display: flex;
+	justify-content: flex-end;
+}
+/* name, Save and Recall on one row, the name taking what is left */
+.olm-grid-actions > [role="group"] {
+	flex: 1 1 auto;
+	min-width: 0;
+	flex-wrap: nowrap;
+}
+.olm-grid-actions .olm-field {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto !important;
+	margin: 0 !important;
+}
+
+/* ---- matrix table ------------------------------------------------------- */
+
+/* SSI matrix: an N x N grid filling the instrument screen (pages/ssi.tsx). */
+.olm-ssi {
+	container: ssi / size;
+	width: 100%;
+	height: 100%;
+	display: grid;
+	/* the row names get the room of two and a bit value columns; the column numbers need little height */
+	grid-template-columns: minmax(0, 2.4fr) repeat(var(--n, 1), minmax(0, 1fr));
+	grid-template-rows: minmax(0, 0.5fr) repeat(var(--n, 1), minmax(0, 1fr));
+	gap: 2px;
+	border-collapse: separate;
+	font-family: var(--eu-font-mono, ui-monospace, monospace);
+}
+.olm-ssi :is(thead, tbody, tr) {
+	display: contents;
+}
+.olm-ssi :is(th, td) {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	padding: 0 6px;
+	font-variant-numeric: tabular-nums;
+}
+.olm-ssi th {
+	font-size: clamp(9px, calc(28cqmin / (var(--n, 1) + 1)), 20px);
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	color: var(--olm-recall);
+}
+.olm-ssi th[data-live] {
+	color: var(--olm-label);
+}
+.olm-ssi thead th {
+	justify-content: center;
+	align-items: end;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-ssi tbody th {
+	gap: 4px;
+	padding: 0 4px;
+	text-align: left;
+	border-right: 1px solid var(--olm-line);
+	line-height: 1.2;
+	white-space: normal;
+}
+.olm-ssi-idx {
+	flex: none;
+	opacity: 0.6;
+}
+/* a long name wraps onto a second line before it is cut */
+.olm-ssi-name {
+	min-width: 0;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: break-word; /* at spaces; inside a word only when it cannot fit a line */
+}
+/* visible to screen readers only */
+.olm-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.olm-ssi .olm-ssi-corner {
+	justify-content: start;
+	color: var(--olm-label);
+	opacity: 0.6;
+	border-right: 1px solid var(--olm-line);
+}
+.olm-ssi td {
+	justify-content: center;
+	padding: 0 2px; /* the values are centred: keep room for three digits in a busy matrix */
+	font-size: clamp(11px, calc(40cqmin / (var(--n, 1) + 1)), 48px);
+	color: var(--olm-live);
+	/* shaded by the value: 100 (the same spectrum) is the brightest */
+	background: color-mix(in oklab, var(--olm-live) calc(var(--v, 0) * 0.3%), transparent);
+	border-radius: 2px;
+}
+
+/* ---- home menu ---------------------------------------------------------- */
+
+/* The menu fills the screen under the app bar and never scrolls. Rows stay
+ * balanced: 4 + 4 on landscape screens, 3 + 3 + 2 (last row centred) on
+ * portrait ones, 2 × 4 only when three columns would be too narrow to tap.
+ * Cards take the largest size that fits, capped so the pointer or thumb
+ * never travels far. */
+.olm-menu {
+	flex: 1 1 auto;
+	min-height: 0;
+	container-type: size;
+	display: grid;
+	place-items: center;
+}
+.olm-menu-grid {
+	--gap: 8px;
+	--cols: 3;
+	--rows: 3;
+	--card: min(
+		176px,
+		(100cqw - (var(--cols) - 1) * var(--gap)) /
+		var(--cols),
+		(100cqh - (var(--rows) - 1) * var(--gap)) /
+		var(--rows)
+	);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--gap);
+	width: calc(var(--cols) * var(--card) + (var(--cols) - 1) * var(--gap));
+}
+.olm-menu-grid > .olm-menu-item {
+	flex: none;
+	width: var(--card);
+}
+@container (min-aspect-ratio: 1) {
+	.olm-menu-grid {
+		--cols: 4;
+		--rows: 2;
+	}
+}
+@container (max-width: 259px) and (max-aspect-ratio: 1) {
+	.olm-menu-grid {
+		--cols: 2;
+		--rows: 4;
+	}
+}
+.olm-menu-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	aspect-ratio: 1;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	font:
+		600 13px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+.olm-menu-item svg {
+	width: 26px;
+	height: 26px;
+	color: var(--olm-live);
+	stroke-width: 1.5;
+}
+.olm-menu-item:focus-visible {
+	outline: 1px solid var(--olm-live);
+	outline-offset: -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+	.olm-menu-item:hover {
+		background: var(--olm-card-2);
+		border-color: var(--olm-line-2);
+		color: var(--olm-live);
+	}
+}
+.olm-menu-item:active {
+	scale: 0.98;
+}
+
+/* ---- settings cards ----------------------------------------------------- */
+
+.olm-plate {
+	display: inline-block;
+	padding: 5px 9px 4px;
+	border: 1.5px solid currentColor;
+	border-radius: var(--fx-radius, 0);
+	font:
+		700 11px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+.olm-plate[data-tone="neutral"] {
+	color: var(--eu-muted);
+}
+.olm-plate[data-tone="ok"] {
+	color: var(--eu-mint);
+}
+.olm-plate[data-tone="warn"] {
+	color: var(--olm-live);
+}
+.olm-plate[data-tone="alert"] {
+	color: var(--eu-alert-lift);
+	background: var(--eu-alert);
+	border-color: var(--eu-alert);
+}
+
+/*
+ * Settings: three sections laid out by the panel's size, like the instrument pages.
+ * Narrow (phones): one section at a time, picked with tabs; even a tall phone can't stack
+ * all three. From 600px: device and parameters on the left, memory on the right. Wide, or
+ * a landscape phone: three columns.
+ */
+.olm-settings {
+	container: settings / size;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.olm-settings-grid {
+	height: 100%;
+	max-width: 1400px;
+	margin: 0 auto;
+	display: grid;
+	gap: 8px;
+	/* rows grow to their content and shrink to fit: no stretched, empty cards */
+	align-content: start;
+	grid-template:
+		"device" auto
+		"parameters" auto
+		"memory" minmax(0, max-content)
+		/ minmax(0, 1fr);
+}
+.olm-settings-tabs {
+	grid-area: tabs;
+	display: none;
+	flex-wrap: nowrap;
+}
+.olm-settings-tabs .eu-tab {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 44px;
+}
+.olm-settings-slot {
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+}
+.olm-settings-slot[data-area="device"] {
+	grid-area: device;
+}
+.olm-settings-slot[data-area="parameters"] {
+	grid-area: parameters;
+}
+.olm-settings-slot[data-area="memory"] {
+	grid-area: memory;
+}
+@container settings (max-width: 599px) {
+	.olm-settings-grid {
+		grid-template: "tabs" auto "panel" minmax(0, max-content) / minmax(0, 1fr);
+	}
+	.olm-settings-tabs {
+		display: flex;
+	}
+	.olm-settings-slot[data-area] {
+		grid-area: panel;
+	}
+	.olm-settings-slot:not([data-active]) {
+		display: none;
+	}
+}
+@container settings (min-width: 600px) {
+	.olm-settings-grid {
+		grid-template:
+			"device memory" auto
+			"parameters memory" minmax(0, max-content)
+			/ minmax(0, 1fr) minmax(0, 1.2fr);
+	}
+}
+@container settings (min-width: 1000px) {
+	.olm-settings-grid {
+		grid-template: "device parameters memory" minmax(0, max-content) / minmax(0, 1fr) minmax(0, 1fr) minmax(
+				0,
+				1.2fr
+			);
+	}
+}
+/* landscape phones: too short to stack, too narrow for three columns: tabs in a rail */
+@container settings (min-width: 600px) and (max-height: 459px) {
+	.olm-settings-grid {
+		grid-template: "tabs panel" minmax(0, 1fr) / 168px minmax(0, 1fr);
+	}
+	.olm-settings-tabs {
+		display: flex;
+		flex-direction: column;
+		align-self: start;
+	}
+	.olm-settings-tabs .eu-tab {
+		flex: none;
+		text-align: left;
+		border-right: 0;
+		border-bottom: 1px solid var(--eu-border-soft);
+	}
+	.olm-settings-tabs .eu-tab:last-child {
+		border-bottom: 0;
+	}
+	.olm-settings-slot[data-area] {
+		grid-area: panel;
+	}
+	.olm-settings-slot:not([data-active]) {
+		display: none;
+	}
+	/* short panel: tighter head and button bar, so more entries fit */
+	.olm-settings .olm-settings-head {
+		padding-block: 12px 10px;
+	}
+	.olm-settings .olm-settings-actions {
+		padding-block: 10px;
+	}
+	.olm-settings .olm-settings-hint {
+		display: none;
+	}
+}
+
+/* a section: an EVA-UI dashboard card */
+.olm-settings-card {
+	--olm-pad: 24px;
+	container: settings-card / inline-size;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	border-radius: var(--fx-radius-card, 0);
+	box-shadow: var(--fx-shadow, none);
+}
+.olm-settings-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 18px var(--olm-pad) 14px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-settings-index {
+	flex: none;
+	font:
+		400 12px / 1 var(--eva-mono),
+		monospace;
+	letter-spacing: 0.08em;
+	color: var(--olm-label);
+}
+.olm-settings-title {
+	min-width: 0;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	/* one line: the Japanese title wraps out of view when the status needs the room */
+	flex-wrap: wrap;
+	height: 28px;
+	overflow: hidden;
+	font:
+		600 18px / 28px var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--fx-white, var(--eu-ink));
+}
+.olm-settings-title svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	color: var(--olm-live);
+}
+.olm-settings-meta {
+	margin-left: auto;
+	font:
+		400 12px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: nowrap;
+}
+.olm-settings-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px var(--olm-pad) 16px;
+}
+.olm-settings-actions {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	padding: 16px var(--olm-pad);
+	border-top: 1px solid var(--olm-line);
+}
+.olm-settings-actions .eu-btn {
+	min-width: 112px;
+	min-height: 40px;
+}
+.olm-settings-hint {
+	flex: 1 1 160px;
+	font:
+		400 12px / 1.45 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-settings-note {
+	margin: 12px 0 0;
+	font:
+		400 12px / 1.5 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+.olm-settings-note[data-tone="warn"] {
+	color: var(--olm-live);
+}
+.olm-settings-note[data-tone="alert"] {
+	color: var(--eu-alert);
+}
+@container settings-card (max-width: 360px) {
+	.olm-settings-card {
+		--olm-pad: 16px;
+	}
+	.olm-settings-actions .eu-btn {
+		flex: 1 1 0;
+		min-width: max-content;
+	}
+	/* the hint moves under the buttons */
+	.olm-settings-hint {
+		flex-basis: 100%;
+	}
+}
+
+/* a setting: name and explanation on the left, control on the right */
+.olm-setting-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-setting-row:last-child {
+	border-bottom: 0;
+}
+.olm-setting-text {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.olm-setting-title {
+	font:
+		600 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-setting-desc {
+	text-wrap: balance;
+	font:
+		400 12px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-setting-control {
+	flex: none;
+	display: flex;
+	justify-content: flex-end;
+}
+.olm-setting-control .olm-field {
+	width: 104px;
+	margin: 0;
+}
+/* the row's visible name labels the field; its own label is kept for screen readers */
+.olm-setting-control .eu-field-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.olm-setting-control .eu-input {
+	min-height: 40px;
+	/* 16px keeps phones from zooming in on focus */
+	font-size: 16px;
+	text-align: right;
+}
+.olm-setting-control .olm-helper:empty {
+	display: none;
+}
+.olm-setting-control .olm-switch-label {
+	margin: 0;
+}
+
+/* key/value readouts */
+.olm-kv-list {
+	margin: 0;
+}
+.olm-kv {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-kv dt {
+	flex: none;
+	font:
+		600 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--eu-muted);
+}
+.olm-kv dd {
+	min-width: 0;
+	margin: 0;
+	font:
+		400 13px / 1.3 var(--eva-mono),
+		monospace;
+	color: var(--eu-ink);
+	text-align: right;
+	overflow-wrap: anywhere;
+}
+
+.olm-settings-body > .olm-list {
+	margin-top: 12px;
+	overflow: visible;
+}
+/* the memory list pages when its section can't show every entry (see useFitRows) */
+.olm-list-pager {
+	box-sizing: border-box;
+	height: 41px;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding-top: 8px;
+}
+
+/* ---- carousel ----------------------------------------------------------- */
+
+.olm-carousel {
+	position: relative;
+}
+.olm-carousel-viewport {
+	position: relative;
+	overflow: hidden;
+}
+.olm-carousel-track {
+	display: flex;
+	transition: transform 500ms var(--eu-ease-out);
+}
+.olm-carousel-slide {
+	flex: 0 0 100%;
+	min-width: 0;
+}
+.olm-carousel-nav {
+	position: absolute;
+	top: 0;
+	z-index: 1;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	padding: 0 8px;
+}
+.olm-carousel-nav .olm-icon-btn {
+	background: var(--olm-card-2);
+	border-color: var(--olm-line);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+.olm-carousel-nav:hover .olm-icon-btn,
+.olm-carousel-nav .olm-icon-btn:focus-visible {
+	opacity: 1;
+}
+/* Touch: swipe instead of arrows (they would cover the slide), and larger dots. */
+@media (hover: none) {
+	.olm-carousel-nav {
+		display: none;
+	}
+	.olm-carousel-viewport {
+		touch-action: pan-y;
+	}
+	.olm-carousel-dots {
+		gap: 12px;
+	}
+	.olm-carousel-dot {
+		width: 26px;
+	}
+	.olm-carousel-dot::before {
+		margin: -14px -4px;
+		height: 31px;
+	}
+}
+.olm-carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 12px;
+}
+.olm-carousel-dot {
+	width: 18px;
+	height: 3px;
+	padding: 0;
+	border: 0;
+	background: var(--olm-line-2);
+	cursor: pointer;
+}
+.olm-carousel-dot[aria-current="true"] {
+	background: var(--olm-live);
+}
+.olm-carousel-dot::before {
+	content: "";
+	display: block;
+	margin: -8px 0;
+	height: 19px;
+}
+
+/* ---- toggle ------------------------------------------------------------ */
+
+.olm-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+/* small enough for a front-panel button next to a screen; as heavy as the Modern
+   theme's 12 px rule for every toggle, so the small size wins */
+.eu-shell[data-fui][data-fui][data-fui] .olm-toggle[data-size="small"],
+.olm-toggle[data-size="small"] {
+	padding: 3px 7px;
+	font-size: 10px;
+	letter-spacing: 0.08em;
+}
+.olm-led {
+	flex: 0 0 auto;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--olm-live) 22%, transparent);
+	transition:
+		background-color 120ms ease,
+		box-shadow 120ms ease;
+}
+.olm-toggle[data-pressed] .olm-led {
+	background: var(--olm-live);
+	box-shadow: 0 0 6px var(--olm-live);
+}
+
+/* controls on the instrument panel under a chart's screen */
+.olm-chart-panel {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	gap: 6px;
+}
+.olm-toggle:disabled,
+.olm-toggle[data-disabled] {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+/* ---- instrument page ----------------------------------------------------- */
+
+/* A page that fills the viewport instead of scrolling (<Page data-fit>). */
+.olm-page[data-fit] {
+	max-width: none;
+	height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	padding: 0 8px 8px;
+}
+.olm-page[data-fit] > .olm-appbar-offset {
+	flex: none;
+	height: calc(var(--olm-appbar-h) + 8px);
+}
+.olm-page[data-fit] > .olm-surface {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+/*
+ * A square scope with readouts and controls around it, like an instrument's front panel.
+ * The panel's own aspect ratio picks the arrangement (per page, by data-panel below), and
+ * the scope is always the largest square that fits.
+ */
+.olm-instrument {
+	container: instrument / size;
+	display: flex;
+}
+.olm-instrument-grid {
+	--olm-gap: 8px;
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	gap: var(--olm-gap);
+	padding: var(--olm-gap);
+}
+.olm-instrument-readouts {
+	grid-area: readouts;
+	display: flex;
+	gap: var(--olm-gap);
+}
+.olm-instrument-readouts .olm-field {
+	flex: 1 1 0;
+	min-width: 0;
+	width: auto !important; /* the readouts set a width for the old toolbar */
+	margin: 0;
+}
+.olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	font-size: clamp(15px, 6cqw, 30px);
+	height: auto;
+	padding-block: 2px;
+}
+.olm-instrument-controls {
+	grid-area: controls;
+	min-width: 0;
+}
+.olm-instrument-controls > [role="group"] {
+	flex-wrap: nowrap;
+}
+.olm-instrument-controls .olm-field {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto !important;
+	margin: 0 !important;
+}
+.olm-instrument-scope {
+	grid-area: scope;
+	container: scope / size;
+	min-width: 0;
+	min-height: 0;
+	display: grid;
+	place-items: center;
+}
+.olm-instrument-screen {
+	position: relative;
+	width: min(100cqw, 100cqh);
+	height: min(100cqw, 100cqh);
+}
+/* Chart.js never grows a chart taller than its container, so the container needs a
+   height of its own; one that follows the canvas would only ever let it shrink. */
+.olm-instrument-screen > .olm-chart {
+	height: 100%;
+}
+/* A carousel of charts fills the screen; each chart fills its slide. */
+.olm-instrument-screen > .olm-carousel {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+}
+.olm-instrument-screen .olm-carousel-viewport {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.olm-instrument-screen .olm-carousel-track,
+.olm-instrument-screen .olm-carousel-slide,
+.olm-instrument-screen .olm-carousel-slide > .olm-chart {
+	height: 100%;
+}
+.olm-instrument-screen .olm-carousel-dots {
+	/* left, so the panel toggle in the screen's bottom-right corner never covers them */
+	justify-content: flex-start;
+	padding-left: 4px;
+	margin-top: 6px;
+	min-height: 16px;
+	align-items: center;
+}
+
+/* A side of the panel: its items join the grid, unless a layout makes it a column. */
+.olm-instrument-side {
+	display: contents;
+}
+
+/* Side columns are narrow: stack the memory controls. */
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument-controls {
+		align-self: end;
+	}
+	.olm-instrument-controls > [role="group"] {
+		flex-wrap: wrap;
+	}
+	.olm-instrument-controls .olm-field {
+		flex-basis: 100%;
+	}
+	.olm-instrument-controls .eu-btn {
+		flex: 1 1 0;
+	}
+}
+
+/*
+ * WB, Spectrum, SSI and Flicker: readouts, scope, controls (memory, or Flicker's sampling).
+ *   taller than 2:3     scope / large meter readouts / controls
+ *   up to 5:4           readouts / scope / controls (controls at the bottom, within thumb reach)
+ *   from 5:4            scope | readouts over controls
+ *   from 8:5            readouts | scope | controls
+ */
+.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument-grid {
+	grid-template:
+		"readouts" auto
+		"scope" minmax(0, 1fr)
+		"controls" auto
+		/ minmax(0, 1fr);
+}
+@container instrument (max-aspect-ratio: 5 / 4) {
+	/* the scope is as wide as the panel: spare height goes above the controls */
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-scope {
+		place-items: start center;
+	}
+}
+/* Tall phones: the height left over under the full-width scope becomes large
+   meter-style readouts right above the controls, within thumb reach. */
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-grid {
+		grid-template:
+			"scope" auto
+			"readouts" minmax(0, 1fr)
+			"controls" auto
+			/ minmax(0, 1fr);
+	}
+	/* a size container has no height of its own, so give the scope its square */
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-scope {
+		height: calc(100cqw - 2 * var(--olm-gap));
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts {
+		container: readouts / size;
+		flex-direction: column;
+		justify-content: space-evenly;
+		gap: 0;
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts
+		.olm-field {
+		flex: none;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: end;
+		gap: 12px;
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts
+		.olm-field[data-readout]
+		.eu-input {
+		font-size: clamp(16px, 15cqh, 48px);
+		text-align: right;
+	}
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-grid {
+		grid-template:
+			"scope readouts" auto
+			"scope controls" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts
+		.olm-field[data-readout]
+		.eu-input {
+		font-size: clamp(15px, min(3.2cqw, 6cqh), 28px);
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-grid {
+		grid-template:
+			"readouts scope controls" minmax(0, 1fr)
+			/ minmax(150px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
+	}
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+		.olm-instrument-readouts {
+		align-self: start;
+	}
+}
+
+/* Flicker: the sampling options share the controls row with the Measure button */
+.olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-seg {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-wrap: nowrap;
+	align-self: stretch;
+}
+.olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-seg-item {
+	flex: 1 1 0;
+	min-width: 0;
+	padding-inline: 6px;
+	white-space: nowrap;
+}
+.olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-btn {
+	flex: none;
+}
+/* tall phones: five meter rows share the height WB's three get */
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument[data-panel="flicker"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(14px, 11cqh, 40px);
+	}
+}
+/* a narrow panel keeps the button's icon; its name stays in aria-label */
+@container instrument (max-width: 340px) {
+	.olm-instrument[data-panel="flicker"] .olm-btn-label {
+		display: none;
+	}
+}
+
+/*
+ * Exposure: a light meter. The EV / shutter / aperture display takes the space; the
+ * settings (priority, ISO, gain) sit below it, or beside it on a wide panel.
+ */
+.olm-exposure {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template: "meter" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
+	gap: 8px;
+	padding: 8px;
+}
+.olm-exposure-meter {
+	grid-area: meter;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: center;
+	gap: clamp(8px, 4cqh, 32px) clamp(8px, 4cqw, 32px);
+}
+/* fields fill their grid cells instead of the default 25ch inline width */
+.olm-exposure .olm-field {
+	width: auto;
+	min-width: 0;
+	margin: 0;
+}
+.olm-exposure-meter > .olm-field:first-child {
+	grid-column: 1 / -1;
+}
+.olm-exposure-meter .eu-field-label {
+	font-size: clamp(11px, 2.2cqmin, 15px);
+}
+.olm-exposure-meter .eu-input,
+.olm-exposure-meter .olm-adorn {
+	font-size: clamp(20px, min(9cqw, 7cqh), 72px);
+	line-height: 1.15;
+}
+.olm-exposure-meter > .olm-field:first-child .eu-input {
+	font-size: clamp(40px, min(24cqw, 18cqh), 180px);
+}
+.olm-exposure-meter .olm-adorn {
+	color: var(--eu-muted);
+}
+.olm-exposure-controls {
+	container: exposure-controls / inline-size;
+	grid-area: controls;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: end;
+	gap: 8px;
+}
+.olm-exposure-controls .eu-seg {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: nowrap;
+}
+.olm-exposure-controls .eu-seg-item {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 44px;
+	padding-inline: 6px;
+	white-space: nowrap;
+}
+.olm-exposure-controls .eu-input,
+.olm-exposure-controls .olm-adorn {
+	min-height: 44px;
+	font-size: 18px;
+}
+/* a narrow settings column: "Aperture" / "Shutter" (the group is named Priority) */
+@container exposure-controls (max-width: 320px) {
+	.olm-exposure-controls .olm-seg-long {
+		display: none;
+	}
+}
+.olm-exposure .olm-adorn {
+	display: flex;
+	align-items: center;
+}
+/* wide panels: the meter on the left, the settings in a column on the right */
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-exposure {
+		grid-template: "meter controls" minmax(0, 1fr) / minmax(0, 1fr) minmax(220px, 32%);
+	}
+	.olm-exposure-meter .eu-input,
+	.olm-exposure-meter .olm-adorn {
+		font-size: clamp(20px, min(6cqw, 11cqh), 72px);
+	}
+	.olm-exposure-meter > .olm-field:first-child .eu-input {
+		font-size: clamp(40px, min(15cqw, 30cqh), 180px);
+	}
+	.olm-exposure-controls {
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+	}
+}
+
+/*
+ * Color: two groups of readouts (L*a*b*, and hue, chroma, sat) and the round scope.
+ *   taller than 2:3     scope / L*a*b* / hue, chroma, sat as large meter rows
+ *   up to 5:4           L*a*b* / hue, chroma, sat / scope
+ *   from 5:4            scope | both groups stacked
+ *   from 8:5            L*a*b* | scope | hue, chroma, sat
+ */
+.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="lab"] {
+	grid-area: lab;
+}
+.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="hcs"] {
+	grid-area: hcs;
+}
+/* a* and b* are lower case by definition: "A*" would read as another quantity */
+.olm-instrument[data-panel="color"] [data-group="lab"] .eu-field-label {
+	text-transform: none;
+}
+.olm-instrument[data-panel="color"] .olm-instrument-grid {
+	grid-template:
+		"lab" auto
+		"hcs" auto
+		"scope" minmax(0, 1fr)
+		/ minmax(0, 1fr);
+}
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		/* the two groups sit together, centred in the height left under the scope */
+		grid-template:
+			"scope" auto
+			"." minmax(0, 1fr)
+			"lab" auto
+			"hcs" auto
+			"." minmax(0, 1fr)
+			/ minmax(0, 1fr);
+		row-gap: 0;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="lab"] {
+		margin-bottom: 16px;
+	}
+	/* a size container has no height of its own, so give the scope its square */
+	.olm-instrument[data-panel="color"] .olm-instrument-scope {
+		height: calc(100cqw - 2 * var(--olm-gap));
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, 8cqw, 40px);
+	}
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		grid-template:
+			"scope lab" auto
+			"scope hcs" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field {
+		flex: none;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(3.2cqw, 5cqh), 28px);
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		grid-template:
+			"lab scope hcs" minmax(0, 1fr)
+			/ minmax(130px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(130px, 1fr);
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts {
+		align-self: center;
+	}
+	/* each side holds only three readouts: let them grow into the column */
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(2.6cqw, 9cqh), 34px);
+	}
+}
+
+/*
+ * CRI: readouts (CCT, Duv, Ra), source, scope (the two CRI charts), the R1-R14 tiles, memory.
+ *   up to 5:4           readouts / source / scope / R tiles / controls
+ *   from 5:4            scope | readouts, source, R tiles, controls
+ *   from 8:5            readouts, source | scope | R tiles, controls
+ */
+.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+	grid-template:
+		"readouts" auto
+		"source" auto
+		"scope" minmax(0, 1fr)
+		"rgrid" auto
+		"controls" auto
+		/ minmax(0, 1fr);
+}
+.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	font-size: clamp(15px, 5cqw, 26px);
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+		grid-template:
+			"scope readouts" auto
+			"scope source" auto
+			"scope rgrid" auto
+			"scope controls" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(250px, 1fr);
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, 2cqw, 22px);
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	/* each side is a column of its own, so a tall item on one side never stretches the other */
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+		grid-template:
+			"start scope end" minmax(0, 1fr)
+			/ minmax(180px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(180px, 1fr);
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side {
+		display: flex;
+		flex-direction: column;
+		gap: var(--olm-gap);
+		min-width: 0;
+		min-height: 0;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="start"] {
+		grid-area: start;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="end"] {
+		grid-area: end;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side .olm-instrument-controls {
+		margin-top: auto;
+	}
+	/* the side columns are narrow but tall: stack the readouts, and use larger tiles */
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(2cqw, 4cqh), 28px);
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd {
+		font-size: clamp(14px, 1.6cqw, 22px);
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd.olm-rtile-recall {
+		font-size: 12px;
+	}
+}
+
+/* Source switch and illuminant picker: they keep their space in either mode. */
+.olm-cri-source {
+	grid-area: source;
+	container: source / inline-size;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--olm-gap);
+}
+/* the switch says what it is; drop its label when the row is narrow */
+@container source (max-width: 380px) {
+	.olm-cri-source .olm-overline {
+		display: none;
+	}
+}
+.olm-cri-source .olm-select-slot {
+	flex: 1 1 100px;
+	min-width: 0;
+}
+.olm-cri-source .olm-select {
+	width: 100% !important;
+	margin: 0;
+}
+
+/* R1-R14 as compact tiles: label, value, recalled value, and the test colour's swatch. */
+.olm-cri-rgrid {
+	grid-area: rgrid;
+	container: rgrid / inline-size;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.olm-cri-rgrid-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	min-height: 20px;
+}
+.olm-cri-legend {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font:
+		500 11px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-cri-legend::before {
+	content: "";
+	width: 10px;
+	height: 10px;
+	border: 1.5px solid var(--olm-recall);
+}
+.olm-rtiles {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 4px;
+	margin: 0;
+}
+@container rgrid (max-width: 260px) {
+	.olm-rtiles {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+.olm-rtiles[data-screen] {
+	container: rtiles / size;
+	height: 100%;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-auto-rows: minmax(0, 1fr);
+	gap: 6px;
+}
+.olm-rtiles[data-screen] .olm-rtile {
+	justify-content: center;
+}
+.olm-rtiles[data-screen] .olm-rtile dt {
+	font-size: clamp(10px, 4cqmin, 14px);
+}
+.olm-rtiles[data-screen] .olm-rtile dd {
+	font-size: clamp(16px, 9cqmin, 40px);
+}
+.olm-rtiles[data-screen] .olm-rtile dd.olm-rtile-recall {
+	font-size: clamp(11px, 4.5cqmin, 18px);
+}
+.olm-rtile {
+	min-width: 0;
+	padding: 5px 4px 4px;
+	border-top: 3px solid var(--olm-swatch, var(--olm-line-2));
+	background: var(--olm-card-2);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+}
+.olm-rtile dt {
+	font:
+		500 10px / 1 var(--eva-mono),
+		monospace;
+	color: var(--olm-label);
+}
+.olm-rtile dd {
+	margin: 0;
+	font:
+		500 clamp(14px, 4.4cqw, 19px) / 1.1 var(--eva-mono),
+		monospace;
+	color: var(--olm-live);
+	font-variant-numeric: tabular-nums;
+}
+.olm-rtile dd.olm-rtile-recall {
+	min-height: 1.1em;
+	font-size: 11px;
+	color: var(--olm-recall);
+}
+
+/* Touch: full-size tap targets */
+@media (pointer: coarse) {
+	/* as heavy as the Modern theme's 40 px button rule */
+	.eu-shell[data-fui] .olm-instrument .eu-btn {
+		min-height: 44px;
+	}
+	/* small panel buttons keep their look, but get an invisible 44 px tap area */
+	.olm-toggle[data-size="small"] {
+		position: relative;
+	}
+	.olm-toggle[data-size="small"]::after {
+		content: "";
+		position: absolute;
+		inset: -13px -6px;
+	}
+}
+
+/* ---- reserved slots ---------------------------------------------------- */
+
+/* keeps its box while hidden, so showing it later moves nothing */
+.olm-reserve[data-hidden] {
+	visibility: hidden;
+}
+/* the CRI source switch and the illuminant picker share one row of fixed height */
+.olm-source-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	min-height: 68px;
+}
+
+/* ---- charts ------------------------------------------------------------- */
+
+.olm-chart {
+	position: relative;
+	width: 100%;
+}
+
+/* CRI phase plot: EVA-UI's EvaPhasePlot, centred in the scope's square screen */
+.olm-phase,
+.olm-phase-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 8px 12px;
+	box-sizing: border-box;
+}
+.olm-phase > svg {
+	max-height: 100%;
+}
+/* 14 leads sit 10.5 units apart in EVA's viewBox, closer than its label type (and its
+   15 px phone override, evangelion-sync.css): smaller labels keep them apart. */
+.eu-shell .olm-phase[data-rows="14"] .eu-sync-lbl {
+	font-size: 10px !important;
+}
+.olm-phase-empty {
+	color: var(--fx-grey, #888);
+	font: 500 11px var(--eva-mono, monospace);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+/* ---- Japanese secondary labels (<Jp>) ----------------------------------- */
+/* EVA-UI's *-jp labels: heavy mincho, muted, condensed to about 0.8 of its width. */
+.olm-jp {
+	display: inline-block;
+	margin-left: 0.6em;
+	font:
+		800 1em / 1 var(--eva-mincho),
+		serif;
+	letter-spacing: 0.04em;
+	text-transform: none;
+	color: var(--eu-muted);
+	transform: scaleX(0.8);
+	transform-origin: left center;
+	white-space: nowrap;
+}
+.olm-appbar-jp {
+	margin-left: 12px;
+	font-size: 14px;
+}
+.olm-menu-label {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 7px;
+}
+.olm-menu-jp {
+	margin: 0;
+	font-size: 12px;
+	transform-origin: center;
+}
+.olm-settings-jp {
+	margin-left: 2px;
+	font-size: 15px;
+}
+/* on the plate the state word takes the plate's tone, like EVA-UI's sync plates */
+.olm-plate-jp {
+	margin-left: 6px;
+	font-size: 11px;
+	color: inherit;
+	opacity: 0.85;
+}
+
+/* ---- button icons (<Button icon>) ---------------------------------------- */
+/* The label's box is trimmed to its capitals, so the flex row centres the icon on the
+   letters themselves rather than on the font's ascender and descender space. */
+.eu-btn[data-icon] {
+	gap: 8px;
+}
+.eu-btn[data-icon] .olm-btn-label {
+	text-box: trim-both cap alphabetic;
+}
+.olm-btn-icon {
+	display: inline-flex;
+	flex: none;
+}
+.olm-btn-icon svg {
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	stroke-width: 2.25;
+}
