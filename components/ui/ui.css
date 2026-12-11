@@ -1268,6 +1268,11 @@
 	display: flex;
 	gap: 6px;
 }
+.olm-toggle:disabled,
+.olm-toggle[data-disabled] {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
 
 /* ---- instrument page ----------------------------------------------------- */
 

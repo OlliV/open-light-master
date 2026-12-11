@@ -329,6 +329,7 @@ export function Toggle({
 	size = 'medium',
 	led,
 	title,
+	disabled,
 	children,
 }: {
 	pressed: boolean;
@@ -336,6 +337,7 @@ export function Toggle({
 	size?: 'small' | 'medium';
 	led?: boolean;
 	title?: string;
+	disabled?: boolean;
 	children: ReactNode;
 }) {
 	return (
@@ -343,6 +345,7 @@ export function Toggle({
 			className="eu-toggle olm-toggle"
 			data-size={size}
 			pressed={pressed}
+			disabled={disabled}
 			onPressedChange={withSfx('cut', (p: boolean) => onPressedChange(p))}
 			title={title}
 		>
