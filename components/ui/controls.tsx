@@ -14,6 +14,7 @@ import {
 	SelectValue,
 } from '@ui-sdk/react/select';
 import { Switch as EvaSwitch, SwitchThumb } from '@ui-sdk/react/switch';
+import { Toggle as EvaToggle } from '@ui-sdk/react/toggle';
 import { ChevronDown } from 'lucide-react';
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from 'react';
 import { cx } from './layout';
@@ -287,6 +288,39 @@ export function Select({
 				</SelectContent>
 			</EvaSelect>
 		</Field>
+	);
+}
+
+/**
+ * EVA-UI Toggle: a button that stays pressed. With `led`, a small indicator lamp lights
+ * while it is pressed, like a front-panel button on an instrument.
+ */
+export function Toggle({
+	pressed,
+	onPressedChange,
+	size = 'medium',
+	led,
+	title,
+	children,
+}: {
+	pressed: boolean;
+	onPressedChange: (pressed: boolean) => void;
+	size?: 'small' | 'medium';
+	led?: boolean;
+	title?: string;
+	children: ReactNode;
+}) {
+	return (
+		<EvaToggle
+			className="eu-toggle olm-toggle"
+			data-size={size}
+			pressed={pressed}
+			onPressedChange={(p: boolean) => onPressedChange(p)}
+			title={title}
+		>
+			{led && <span className="olm-led" aria-hidden />}
+			{children}
+		</EvaToggle>
 	);
 }
 

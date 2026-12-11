@@ -745,6 +745,45 @@
 	height: 19px;
 }
 
+/* ---- toggle ------------------------------------------------------------ */
+
+.olm-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+/* small enough for a front-panel button next to a screen; as heavy as the Modern
+   theme's 12 px rule for every toggle, so the small size wins */
+.eu-shell[data-fui][data-fui][data-fui] .olm-toggle[data-size="small"],
+.olm-toggle[data-size="small"] {
+	padding: 3px 7px;
+	font-size: 10px;
+	letter-spacing: 0.08em;
+}
+.olm-led {
+	flex: 0 0 auto;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--olm-live) 22%, transparent);
+	transition:
+		background-color 120ms ease,
+		box-shadow 120ms ease;
+}
+.olm-toggle[data-pressed] .olm-led {
+	background: var(--olm-live);
+	box-shadow: 0 0 6px var(--olm-live);
+}
+
+/* controls on the instrument panel under a chart's screen */
+.olm-chart-panel {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	gap: 6px;
+}
+
 /* ---- reserved slots ---------------------------------------------------- */
 
 /* keeps its box while hidden, so showing it later moves nothing */

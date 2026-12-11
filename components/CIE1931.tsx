@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { ChartBox } from 'components/ui';
+import { ChartBox, Toggle } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
 import planckianCalc_xy from 'lib/planckian';
@@ -425,6 +425,20 @@ export default function CIE1931({
 					},
 				}}
 			/>
+			<div className="olm-chart-panel">
+				<Toggle
+					size="small"
+					led
+					// Shows where the trace is heading, so it lights as soon as it is pressed.
+					pressed={slewTo ?? zoom}
+					onPressedChange={(p) => {
+						if (slewTo === null && p !== zoom) setSlewTo(p);
+					}}
+					title="Magnify the plot ×2 around the Planckian locus (or click the plot)"
+				>
+					MAG ×2
+				</Toggle>
+			</div>
 		</ChartBox>
 	);
 }
