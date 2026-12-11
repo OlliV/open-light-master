@@ -19,6 +19,8 @@ export const chartColors = Object.freeze({
 	alert: '#e0361c',
 	/** second series */
 	blue: '#8f9bdc',
+	/** recalled points: the recall blue, dimmed so the live point stays the brightest */
+	blueDim: 'rgba(143, 155, 220, 0.55)',
 	/** card surface, for fills that sit on the card */
 	card: '#18181b',
 	card2: '#27272a',

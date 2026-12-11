@@ -280,8 +280,9 @@ export default function CIE1931({
 		...(secondaryPoints || []).map((point) => ({
 			label: point.label,
 			data: [{ x: point.Ex, y: point.Ey }],
-			borderColor: chartColors.muted,
-			pointRadius: 2,
+			borderColor: chartColors.blueDim,
+			backgroundColor: chartColors.blueDim,
+			pointRadius: 3,
 			datalabels: { display: false },
 			tooltip: {
 				callbacks: {
