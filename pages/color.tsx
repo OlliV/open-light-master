@@ -1,7 +1,7 @@
 import MyHead from 'components/MyHead';
 import Polar from 'components/Polar';
 import Title from 'components/Title';
-import { ChartBox, Page, Surface, TextField } from 'components/ui';
+import { Page, Surface, TextField } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { chartColors } from 'lib/chartTheme';
 import { useGlobalState } from 'lib/global';
@@ -48,34 +48,39 @@ export default function Text() {
 	const [, okC, okH] = Oklab2Oklch(...XYZD65toOklab(X, Y, Z));
 
 	return (
-		<Page>
+		// Fills the viewport like WB and CRI: the two groups of readouts move around the
+		// round scope with the panel's aspect ratio (see .olm-instrument in ui.css).
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - Color</Title>
-			<Surface>
-				<div>
-					<TextField
-						label="L*a*b*"
-						readOnly
-						width="28ch"
-						value={`${Lab[0].toFixed(3)}, ${Lab[1].toFixed(3)}, ${Lab[2].toFixed(3)}`}
-					/>
-					<TextField label="Hue" readOnly width="10ch" value={`${posHab}`} end="°" />
-					<TextField label="Chroma" readOnly width="10ch" value={`${Math.round(chroma)}`} />
-					<TextField label="Sat" readOnly width="10ch" value={`${Math.round(sat * 100)}`} end="%" />
+			<Surface pad={false} className="olm-instrument" data-panel="color">
+				<div className="olm-instrument-grid">
+					<div className="olm-instrument-readouts" data-group="lab">
+						<TextField label="L*" readOnly value={Lab[0].toFixed(1)} />
+						<TextField label="a*" readOnly value={Lab[1].toFixed(1)} />
+						<TextField label="b*" readOnly value={Lab[2].toFixed(1)} />
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<Polar
+								title="Hue vs Sat"
+								pointer={{
+									borderColor: chartColors.ink,
+									backgroundColor: `oklch(65% ${okC} ${(okH * 180) / Math.PI})`,
+									r: sat,
+									angle: okH,
+								}}
+								// @ts-expect-error
+								datasets={[wls]}
+							/>
+						</div>
+					</div>
+					<div className="olm-instrument-readouts" data-group="hcs">
+						<TextField label="Hue" readOnly value={`${posHab}`} end="°" />
+						<TextField label="Chroma" readOnly value={`${Math.round(chroma)}`} />
+						<TextField label="Sat" readOnly value={`${Math.round(sat * 100)}`} end="%" />
+					</div>
 				</div>
-				<ChartBox height={400} maxWidth={400}>
-					<Polar
-						title="Hue vs Sat"
-						pointer={{
-							borderColor: chartColors.ink,
-							backgroundColor: `oklch(65% ${okC} ${(okH * 180) / Math.PI})`,
-							r: sat,
-							angle: okH,
-						}}
-						// @ts-expect-error
-						datasets={[wls]}
-					/>
-				</ChartBox>
 			</Surface>
 		</Page>
 	);

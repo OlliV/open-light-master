@@ -1006,6 +1006,85 @@
 }
 
 /*
+ * Color: two groups of readouts (L*a*b*, and hue, chroma, sat) and the round scope.
+ *   taller than 2:3     scope / L*a*b* / hue, chroma, sat as large meter rows
+ *   up to 5:4           L*a*b* / hue, chroma, sat / scope
+ *   from 5:4            scope | both groups stacked
+ *   from 8:5            L*a*b* | scope | hue, chroma, sat
+ */
+.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="lab"] {
+	grid-area: lab;
+}
+.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="hcs"] {
+	grid-area: hcs;
+}
+/* a* and b* are lower case by definition: "A*" would read as another quantity */
+.olm-instrument[data-panel="color"] [data-group="lab"] .eu-field-label {
+	text-transform: none;
+}
+.olm-instrument[data-panel="color"] .olm-instrument-grid {
+	grid-template:
+		"lab" auto
+		"hcs" auto
+		"scope" minmax(0, 1fr)
+		/ minmax(0, 1fr);
+}
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		/* the two groups sit together, centred in the height left under the scope */
+		grid-template:
+			"scope" auto
+			"." minmax(0, 1fr)
+			"lab" auto
+			"hcs" auto
+			"." minmax(0, 1fr)
+			/ minmax(0, 1fr);
+		row-gap: 0;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts[data-group="lab"] {
+		margin-bottom: 16px;
+	}
+	/* a size container has no height of its own, so give the scope its square */
+	.olm-instrument[data-panel="color"] .olm-instrument-scope {
+		height: calc(100cqw - 2 * var(--olm-gap));
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, 8cqw, 40px);
+	}
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		grid-template:
+			"scope lab" auto
+			"scope hcs" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field {
+		flex: none;
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(3.2cqw, 5cqh), 28px);
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	.olm-instrument[data-panel="color"] .olm-instrument-grid {
+		grid-template:
+			"lab scope hcs" minmax(0, 1fr)
+			/ minmax(130px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(130px, 1fr);
+	}
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts {
+		align-self: center;
+	}
+	/* each side holds only three readouts: let them grow into the column */
+	.olm-instrument[data-panel="color"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(2.6cqw, 9cqh), 34px);
+	}
+}
+
+/*
  * CRI: readouts (CCT, Duv, Ra), source, scope (the two CRI charts), the R1-R14 tiles, memory.
  *   up to 5:4           readouts / source / scope / R tiles / controls
  *   from 5:4            scope | readouts, source, R tiles, controls
