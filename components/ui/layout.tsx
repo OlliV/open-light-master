@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 function cx(...names: (string | false | null | undefined)[]) {
 	return names.filter(Boolean).join(' ');
@@ -14,12 +14,7 @@ export function Page({ children, className, ...props }: HTMLAttributes<HTMLEleme
 }
 
 /** A card surface in the active EVA theme (replaces MUI `Paper`/`Card`). */
-export function Surface({
-	pad = true,
-	className,
-	children,
-	...props
-}: HTMLAttributes<HTMLElement> & { pad?: boolean }) {
+export function Surface({ pad = true, className, children, ...props }: ComponentProps<'section'> & { pad?: boolean }) {
 	return (
 		<section className={cx('olm-surface', className)} data-pad={pad} {...props}>
 			{children}

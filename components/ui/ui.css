@@ -16,6 +16,8 @@
 	--olm-line-2: var(--fx-line-2, var(--eu-border));
 	--olm-live: var(--fx-yellow, var(--eu-accent));
 	--olm-label: var(--fx-yellow-mid, var(--eu-accent));
+	/* recalled data, as in the charts (chartColors.blue) */
+	--olm-recall: #8f9bdc;
 	--olm-appbar-h: 56px;
 }
 
@@ -716,9 +718,23 @@
 .olm-carousel-nav .olm-icon-btn:focus-visible {
 	opacity: 1;
 }
+/* Touch: swipe instead of arrows (they would cover the slide), and larger dots. */
 @media (hover: none) {
-	.olm-carousel-nav .olm-icon-btn {
-		opacity: 0.7;
+	.olm-carousel-nav {
+		display: none;
+	}
+	.olm-carousel-viewport {
+		touch-action: pan-y;
+	}
+	.olm-carousel-dots {
+		gap: 12px;
+	}
+	.olm-carousel-dot {
+		width: 26px;
+	}
+	.olm-carousel-dot::before {
+		margin: -14px -4px;
+		height: 31px;
 	}
 }
 .olm-carousel-dots {
@@ -805,11 +821,8 @@
 
 /*
  * A square scope with readouts and controls around it, like an instrument's front panel.
- * The panel's own aspect ratio picks the arrangement:
- *   portrait            readouts / scope / controls (controls at the bottom, within thumb reach)
- *   from 5:4            scope | readouts over controls
- *   from 8:5            readouts | scope | controls
- * The scope is always the largest square that fits.
+ * The panel's own aspect ratio picks the arrangement (per page, by data-panel below), and
+ * the scope is always the largest square that fits.
  */
 .olm-instrument {
 	container: instrument / size;
@@ -822,11 +835,6 @@
 	display: grid;
 	gap: var(--olm-gap);
 	padding: var(--olm-gap);
-	grid-template:
-		"readouts" auto
-		"scope" minmax(0, 1fr)
-		"controls" auto
-		/ minmax(0, 1fr);
 }
 .olm-instrument-readouts {
 	grid-area: readouts;
@@ -838,6 +846,11 @@
 	min-width: 0;
 	width: auto !important; /* the readouts set a width for the old toolbar */
 	margin: 0;
+}
+.olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	font-size: clamp(15px, 6cqw, 30px);
+	height: auto;
+	padding-block: 2px;
 }
 .olm-instrument-controls {
 	grid-area: controls;
@@ -861,6 +874,7 @@
 	place-items: center;
 }
 .olm-instrument-screen {
+	position: relative;
 	width: min(100cqw, 100cqh);
 	height: min(100cqw, 100cqh);
 }
@@ -869,66 +883,37 @@
 .olm-instrument-screen > .olm-chart {
 	height: 100%;
 }
-
-/* Portrait: the scope is as wide as the panel, so spare height goes to large, meter-like
-   readouts on top and to the space above the controls, which stay at the bottom. */
-.olm-instrument-readouts .olm-field[data-readout] .eu-input {
-	font-size: clamp(15px, 6cqw, 30px);
-	height: auto;
-	padding-block: 2px;
+/* A carousel of charts fills the screen; each chart fills its slide. */
+.olm-instrument-screen > .olm-carousel {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
 }
-@container instrument (max-aspect-ratio: 5 / 4) {
-	.olm-instrument-scope {
-		place-items: start center;
-	}
+.olm-instrument-screen .olm-carousel-viewport {
+	flex: 1 1 auto;
+	min-height: 0;
 }
-
-/* Tall phones: the scope (as wide as the panel) goes on top, and the height left over
-   becomes large meter-style readouts right above the controls, within thumb reach. */
-@container instrument (max-aspect-ratio: 2 / 3) {
-	.olm-instrument-grid {
-		grid-template:
-			"scope" auto
-			"readouts" minmax(0, 1fr)
-			"controls" auto
-			/ minmax(0, 1fr);
-	}
-	/* a size container has no height of its own, so give the scope its square */
-	.olm-instrument-scope {
-		height: calc(100cqw - 2 * var(--olm-gap));
-	}
-	.olm-instrument-readouts {
-		container: readouts / size;
-		flex-direction: column;
-		justify-content: space-evenly;
-		gap: 0;
-	}
-	.olm-instrument-readouts .olm-field {
-		flex: none;
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: end;
-		gap: 12px;
-	}
-	.olm-instrument-readouts .olm-field[data-readout] .eu-input {
-		font-size: clamp(16px, 15cqh, 48px);
-		text-align: right;
-	}
+.olm-instrument-screen .olm-carousel-track,
+.olm-instrument-screen .olm-carousel-slide,
+.olm-instrument-screen .olm-carousel-slide > .olm-chart {
+	height: 100%;
+}
+.olm-instrument-screen .olm-carousel-dots {
+	/* left, so the panel toggle in the screen's bottom-right corner never covers them */
+	justify-content: flex-start;
+	padding-left: 4px;
+	margin-top: 6px;
+	min-height: 16px;
+	align-items: center;
 }
 
+/* A side of the panel: its items join the grid, unless a layout makes it a column. */
+.olm-instrument-side {
+	display: contents;
+}
+
+/* Side columns are narrow: stack the memory controls. */
 @container instrument (min-aspect-ratio: 5 / 4) {
-	.olm-instrument-grid {
-		grid-template:
-			"scope readouts" auto
-			"scope controls" minmax(0, 1fr)
-			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
-	}
-	.olm-instrument-readouts {
-		flex-direction: column;
-	}
-	.olm-instrument-readouts .olm-field[data-readout] .eu-input {
-		font-size: clamp(15px, min(3.2cqw, 6cqh), 28px);
-	}
 	.olm-instrument-controls {
 		align-self: end;
 	}
@@ -942,15 +927,270 @@
 		flex: 1 1 0;
 	}
 }
+
+/*
+ * WB: readouts, scope, memory controls.
+ *   taller than 2:3     scope / large meter readouts / controls
+ *   up to 5:4           readouts / scope / controls (controls at the bottom, within thumb reach)
+ *   from 5:4            scope | readouts over controls
+ *   from 8:5            readouts | scope | controls
+ */
+.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+	grid-template:
+		"readouts" auto
+		"scope" minmax(0, 1fr)
+		"controls" auto
+		/ minmax(0, 1fr);
+}
+@container instrument (max-aspect-ratio: 5 / 4) {
+	/* the scope is as wide as the panel: spare height goes above the controls */
+	.olm-instrument[data-panel="wb"] .olm-instrument-scope {
+		place-items: start center;
+	}
+}
+/* Tall phones: the height left over under the full-width scope becomes large
+   meter-style readouts right above the controls, within thumb reach. */
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+		grid-template:
+			"scope" auto
+			"readouts" minmax(0, 1fr)
+			"controls" auto
+			/ minmax(0, 1fr);
+	}
+	/* a size container has no height of its own, so give the scope its square */
+	.olm-instrument[data-panel="wb"] .olm-instrument-scope {
+		height: calc(100cqw - 2 * var(--olm-gap));
+	}
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
+		container: readouts / size;
+		flex-direction: column;
+		justify-content: space-evenly;
+		gap: 0;
+	}
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field {
+		flex: none;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: end;
+		gap: 12px;
+	}
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(16px, 15cqh, 48px);
+		text-align: right;
+	}
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+		grid-template:
+			"scope readouts" auto
+			"scope controls" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
+	}
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(3.2cqw, 6cqh), 28px);
+	}
+}
 @container instrument (min-aspect-ratio: 8 / 5) {
-	.olm-instrument-grid {
+	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
 		grid-template:
 			"readouts scope controls" minmax(0, 1fr)
 			/ minmax(150px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
 	}
-	.olm-instrument-readouts {
+	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
 		align-self: start;
 	}
+}
+
+/*
+ * CRI: readouts (CCT, Duv, Ra), source, scope (the two CRI charts), the R1-R14 tiles, memory.
+ *   up to 5:4           readouts / source / scope / R tiles / controls
+ *   from 5:4            scope | readouts, source, R tiles, controls
+ *   from 8:5            readouts, source | scope | R tiles, controls
+ */
+.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+	grid-template:
+		"readouts" auto
+		"source" auto
+		"scope" minmax(0, 1fr)
+		"rgrid" auto
+		"controls" auto
+		/ minmax(0, 1fr);
+}
+.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	font-size: clamp(15px, 5cqw, 26px);
+}
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+		grid-template:
+			"scope readouts" auto
+			"scope source" auto
+			"scope rgrid" auto
+			"scope controls" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(250px, 1fr);
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, 2cqw, 22px);
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	/* each side is a column of its own, so a tall item on one side never stretches the other */
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+		grid-template:
+			"start scope end" minmax(0, 1fr)
+			/ minmax(180px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(180px, 1fr);
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side {
+		display: flex;
+		flex-direction: column;
+		gap: var(--olm-gap);
+		min-width: 0;
+		min-height: 0;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="start"] {
+		grid-area: start;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="end"] {
+		grid-area: end;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-side .olm-instrument-controls {
+		margin-top: auto;
+	}
+	/* the side columns are narrow but tall: stack the readouts, and use larger tiles */
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(2cqw, 4cqh), 28px);
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd {
+		font-size: clamp(14px, 1.6cqw, 22px);
+	}
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd.olm-rtile-recall {
+		font-size: 12px;
+	}
+}
+
+/* Source switch and illuminant picker: they keep their space in either mode. */
+.olm-cri-source {
+	grid-area: source;
+	container: source / inline-size;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--olm-gap);
+}
+/* the switch says what it is; drop its label when the row is narrow */
+@container source (max-width: 380px) {
+	.olm-cri-source .olm-overline {
+		display: none;
+	}
+}
+.olm-cri-source .olm-select-slot {
+	flex: 1 1 100px;
+	min-width: 0;
+}
+.olm-cri-source .olm-select {
+	width: 100% !important;
+	margin: 0;
+}
+
+/* R1-R14 as compact tiles: label, value, recalled value, and the test colour's swatch. */
+.olm-cri-rgrid {
+	grid-area: rgrid;
+	container: rgrid / inline-size;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.olm-cri-rgrid-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	min-height: 20px;
+}
+.olm-cri-legend {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font:
+		500 11px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-cri-legend::before {
+	content: "";
+	width: 10px;
+	height: 10px;
+	border: 1.5px solid var(--olm-recall);
+}
+.olm-rtiles {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 4px;
+	margin: 0;
+}
+@container rgrid (max-width: 260px) {
+	.olm-rtiles {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+.olm-rtiles[data-screen] {
+	container: rtiles / size;
+	height: 100%;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-auto-rows: minmax(0, 1fr);
+	gap: 6px;
+}
+.olm-rtiles[data-screen] .olm-rtile {
+	justify-content: center;
+}
+.olm-rtiles[data-screen] .olm-rtile dt {
+	font-size: clamp(10px, 4cqmin, 14px);
+}
+.olm-rtiles[data-screen] .olm-rtile dd {
+	font-size: clamp(16px, 9cqmin, 40px);
+}
+.olm-rtiles[data-screen] .olm-rtile dd.olm-rtile-recall {
+	font-size: clamp(11px, 4.5cqmin, 18px);
+}
+.olm-rtile {
+	min-width: 0;
+	padding: 5px 4px 4px;
+	border-top: 3px solid var(--olm-swatch, var(--olm-line-2));
+	background: var(--olm-card-2);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+}
+.olm-rtile dt {
+	font:
+		500 10px / 1 var(--eva-mono),
+		monospace;
+	color: var(--olm-label);
+}
+.olm-rtile dd {
+	margin: 0;
+	font:
+		500 clamp(14px, 4.4cqw, 19px) / 1.1 var(--eva-mono),
+		monospace;
+	color: var(--olm-live);
+	font-variant-numeric: tabular-nums;
+}
+.olm-rtile dd.olm-rtile-recall {
+	min-height: 1.1em;
+	font-size: 11px;
+	color: var(--olm-recall);
 }
 
 /* Touch: full-size tap targets */

@@ -1,6 +1,6 @@
 import { IconButton } from 'components/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Children, type ReactNode, useState } from 'react';
+import { Children, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 
 /**
  * A minimal sliding carousel with prev/next buttons (shown on hover) and
@@ -8,13 +8,34 @@ import { Children, type ReactNode, useState } from 'react';
  */
 export default function Carousel({ children }: { children: ReactNode }) {
 	const slides = Children.toArray(children);
-	const [active, setActive] = useState(0);
+	const [selected, setActive] = useState(0);
 	const n = slides.length;
+	// The slides can change (a page may add or drop one as space allows): stay on a real one.
+	const active = Math.min(selected, n - 1);
 	const go = (i: number) => setActive(((i % n) + n) % n);
+	// Touch screens have no hover for the arrows: a horizontal swipe changes the slide.
+	const swipe = useRef<{ x: number; y: number } | null>(null);
+	const onPointerDown = (e: PointerEvent) => {
+		if (e.pointerType !== 'mouse') swipe.current = { x: e.clientX, y: e.clientY };
+	};
+	const onPointerUp = (e: PointerEvent) => {
+		const s = swipe.current;
+		swipe.current = null;
+		if (!s) return;
+		const dx = e.clientX - s.x;
+		if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - s.y)) go(active + (dx < 0 ? 1 : -1));
+	};
 
 	return (
 		<div className="olm-carousel">
-			<div className="olm-carousel-viewport">
+			<div
+				className="olm-carousel-viewport"
+				onPointerDown={onPointerDown}
+				onPointerUp={onPointerUp}
+				onPointerCancel={() => {
+					swipe.current = null;
+				}}
+			>
 				<div className="olm-carousel-track" style={{ transform: `translateX(-${active * 100}%)` }}>
 					{slides.map((slide, i) => (
 						<div key={i} className="olm-carousel-slide" aria-hidden={i !== active} inert={i !== active}>

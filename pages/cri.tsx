@@ -5,26 +5,13 @@ import Duv from 'components/Duv';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import {
-	ChartBox,
-	Overline,
-	Page,
-	Segmented,
-	Select,
-	Spacer,
-	Stack,
-	Surface,
-	Switch,
-	Text,
-	TextField,
-	Toolbar,
-} from 'components/ui';
+import { ChartBox, Overline, Page, Segmented, Select, Stack, Surface, Text, TextField, Toggle } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcCRI } from 'lib/cri';
 import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 
 type CRI = ReturnType<typeof calcCRI>;
 /** One recalled memory item to compare the live measurement against. */
@@ -72,22 +59,39 @@ const swatchBorder = [
 	'rgb(0, 96, 68)',
 ];
 
-function CriText({ cri, recall, reserve }: { cri: CRI; recall?: RecallCri; reserve?: boolean }) {
+/** CRI readouts as compact tiles: R1-R14 with the test colour's swatch and the recalled value. */
+function CriTiles({
+	cri,
+	recall,
+	reserve,
+	screen,
+}: {
+	cri: CRI;
+	recall?: RecallCri;
+	reserve?: boolean;
+	/** Fill the scope's screen (a carousel slide) instead of a strip beside it. */
+	screen?: boolean;
+}) {
 	return (
-		<div>
-			{cri.R.map((r, i) => (
-				<TextField
-					key={`cri${i}`}
-					label={`R${i === 0 ? 'a' : i}`}
-					readOnly
-					width="10ch"
-					value={`${Math.round(r)}`}
-					helperText={
-						recall ? `${recall.name}: ${Math.round(recall.cri.R[i])}` : reserve ? '\u00a0' : undefined
-					}
-				/>
-			))}
-		</div>
+		<dl className="olm-rtiles" data-screen={screen ? '' : undefined}>
+			{cri.R.slice(1).map((r, j) => {
+				const i = j + 1;
+				return (
+					<div
+						key={`cri${i}`}
+						className="olm-rtile"
+						style={{ '--olm-swatch': swatch[j] } as CSSProperties}
+						title={`R${i}${recall ? ` · ${recall.name}: ${Math.round(recall.cri.R[i])}` : ''}`}
+					>
+						<dt>R{i}</dt>
+						<dd data-bloom="text">{`${Math.round(r)}`}</dd>
+						{(recall || reserve) && (
+							<dd className="olm-rtile-recall">{recall ? `${Math.round(recall.cri.R[i])}` : ''}</dd>
+						)}
+					</div>
+				);
+			})}
+		</dl>
 	);
 }
 
@@ -124,6 +128,7 @@ function CriBars({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; showA
 				],
 			}}
 			options={{
+				maintainAspectRatio: false,
 				indexAxis: 'y',
 				elements: {
 					bar: {
@@ -157,8 +162,6 @@ function CriBars({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; showA
 function CriChart({ cri, showAll }: { cri: CRI; showAll?: boolean }) {
 	return (
 		<Scatter
-			width={1}
-			height={1}
 			data={{
 				datasets: cri.UVPairs.slice(0, showAll ? cri.UVPairs.length : 8).map(({ ref, test }, i) => ({
 					label: `R${i + 1}`,
@@ -175,6 +178,7 @@ function CriChart({ cri, showAll }: { cri: CRI; showAll?: boolean }) {
 				})),
 			}}
 			options={{
+				maintainAspectRatio: false,
 				plugins: {
 					tooltip: {
 						enabled: true,
@@ -219,10 +223,33 @@ function CriChart({ cri, showAll }: { cri: CRI; showAll?: boolean }) {
 
 type Source = 'live' | 'sim';
 
+/**
+ * On a small panel the R1-R14 tiles would leave the scope too little room, so they move
+ * into the scope's carousel as a third screen (the bar chart shows the same values).
+ * Portrait: when the tiles would shrink the scope below 70 % of the panel's width
+ * (everything but the scope takes about 370 px with them). Side by side: under 600 px tall.
+ */
+function useCompactPanel() {
+	const ref = useRef<HTMLElement>(null);
+	const [compact, setCompact] = useState(false);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			const { width: w, height: h } = entry.contentRect;
+			setCompact(w / h < 5 / 4 ? h - 370 < 0.7 * w : h < 600);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+	return [ref, compact] as const;
+}
+
 export default function Cri() {
 	const [meas] = useGlobalState('res_lm_measurement');
 	const liveCri = useMemo(() => lm3CalcCRI(meas), [meas]);
 	const [chartShowAll, setChartShowAll] = useState(false);
+	const [panelRef, compact] = useCompactPanel();
 	const memoryRecall = useMemoryRecall();
 	const refIlluminants = useRefIlluminants();
 	const [isClient, setIsClient] = useState(false);
@@ -254,83 +281,114 @@ export default function Cri() {
 	}, [picked]);
 
 	return (
-		<Page>
+		// Fills the viewport like the WB page: see .olm-instrument[data-panel="cri"] in ui.css.
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - CRI</Title>
-			<Surface>
-				<Toolbar>
-					<CCT value={subject.CCT} />
-					<Duv value={subject.Duv} />
-					<Spacer />
-					<Memory />
-				</Toolbar>
-				{/* The rows below keep their size in either mode, so switching the source moves nothing. */}
-				<div className="olm-source-row">
-					<Stack direction="row" gap={12} style={{ margin: '8px' }}>
-						<Overline>Source</Overline>
-						<Segmented<Source>
-							label="CRI source"
-							value={source}
-							onValueChange={setSource}
-							options={[
-								{ value: 'live', label: 'Live' },
-								{ value: 'sim', label: 'Simulated' },
-							]}
-						/>
-					</Stack>
-					{source === 'sim' && !sim ? (
-						<Text muted style={{ margin: '8px' }}>
-							No illuminants yet. Add one in{' '}
-							<Link href="/setup" style={{ textDecoration: 'underline' }}>
-								Setup → Memory → Add Illuminant
-							</Link>
-							.
-						</Text>
-					) : (
-						<div className="olm-reserve" data-hidden={simulating ? undefined : ''} inert={!simulating}>
-							<Select
-								label="Illuminant"
-								value={sim ? `${sim.created}` : undefined}
-								onValueChange={setSimCreated}
-								options={illuminants.map((m) => ({ value: `${m.created}`, label: m.name }))}
-								width="22ch"
+			<Surface ref={panelRef} pad={false} className="olm-instrument" data-panel="cri">
+				<div className="olm-instrument-grid">
+					{/* The sides are columns of their own on wide panels; elsewhere their items join the grid. */}
+					<div className="olm-instrument-side" data-side="start">
+						<div className="olm-instrument-readouts">
+							<CCT value={subject.CCT} />
+							<Duv value={subject.Duv} />
+							<TextField
+								label="Ra"
+								readOnly
+								value={`${Math.round(subject.cri.R[0])}`}
+								helperText={
+									recall
+										? `${recall.name}: ${Math.round(recall.cri.R[0])}`
+										: recalled.length > 0
+											? '\u00a0'
+											: undefined
+								}
 							/>
 						</div>
-					)}
+						{/* Keeps its size in either mode, so switching the source moves nothing. */}
+						<div className="olm-cri-source">
+							<Stack direction="row" gap={12}>
+								<Overline>Source</Overline>
+								<Segmented<Source>
+									label="CRI source"
+									value={source}
+									onValueChange={setSource}
+									options={[
+										{ value: 'live', label: 'Live' },
+										{ value: 'sim', label: 'Simulated' },
+									]}
+								/>
+							</Stack>
+							{source === 'sim' && !sim ? (
+								<Text muted>
+									No illuminants yet. Add one in{' '}
+									<Link href="/setup" style={{ textDecoration: 'underline' }}>
+										Setup → Memory → Add Illuminant
+									</Link>
+									.
+								</Text>
+							) : (
+								<div
+									className="olm-reserve olm-select-slot"
+									data-hidden={simulating ? undefined : ''}
+									inert={!simulating}
+								>
+									<Select
+										label="Illuminant"
+										value={sim ? `${sim.created}` : undefined}
+										onValueChange={setSimCreated}
+										options={illuminants.map((m) => ({ value: `${m.created}`, label: m.name }))}
+									/>
+								</div>
+							)}
+						</div>
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<Carousel>
+								<ChartBox>
+									<CriChart cri={subject.cri} showAll={chartShowAll} />
+								</ChartBox>
+								<ChartBox>
+									<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
+								</ChartBox>
+								{compact && (
+									<CriTiles cri={subject.cri} recall={recall} reserve={recalled.length > 0} screen />
+								)}
+							</Carousel>
+							<div className="olm-chart-panel">
+								<Toggle size="small" led pressed={chartShowAll} onPressedChange={setChartShowAll}>
+									R9–R14
+								</Toggle>
+							</div>
+						</div>
+					</div>
+					<div className="olm-instrument-side" data-side="end">
+						<div className="olm-cri-rgrid">
+							<div className="olm-cri-rgrid-head">
+								<Overline>R1–R14</Overline>
+								{recall && <span className="olm-cri-legend">{recall.name}</span>}
+								{recalled.length > 1 && (
+									<div className="olm-reserve" data-hidden={picked ? undefined : ''} inert={!picked}>
+										<Segmented
+											label="Recalled measurement to compare with"
+											value={picked ? `${picked.created}` : ''}
+											onValueChange={setPickedCreated}
+											options={(candidates.length ? candidates : recalled).map((m) => ({
+												value: `${m.created}`,
+												label: m.name,
+											}))}
+										/>
+									</div>
+								)}
+							</div>
+							{!compact && <CriTiles cri={subject.cri} recall={recall} reserve={recalled.length > 0} />}
+						</div>
+						<div className="olm-instrument-controls">
+							<Memory />
+						</div>
+					</div>
 				</div>
-				{recalled.length > 1 && (
-					<Stack
-						direction="row"
-						gap={12}
-						style={{ margin: '8px' }}
-						className="olm-reserve"
-						data-hidden={picked ? undefined : ''}
-						inert={!picked}
-					>
-						<Overline>Compare with</Overline>
-						<Segmented
-							label="Recalled measurement to compare with"
-							value={picked ? `${picked.created}` : ''}
-							onValueChange={setPickedCreated}
-							options={(candidates.length ? candidates : recalled).map((m) => ({
-								value: `${m.created}`,
-								label: m.name,
-							}))}
-						/>
-					</Stack>
-				)}
-				<CriText cri={subject.cri} recall={recall} reserve={recalled.length > 0} />
-				<div style={{ margin: '8px 8px 16px' }}>
-					<Switch after="Show R9-R14" onCheckedChange={setChartShowAll} />
-				</div>
-				<Carousel>
-					<ChartBox height={400}>
-						<CriChart cri={subject.cri} showAll={chartShowAll} />
-					</ChartBox>
-					<ChartBox height={400}>
-						<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
-					</ChartBox>
-				</Carousel>
 			</Surface>
 		</Page>
 	);

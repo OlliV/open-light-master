@@ -24,7 +24,7 @@ export default function Text() {
 		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - WB</Title>
-			<Surface pad={false} className="olm-instrument">
+			<Surface pad={false} className="olm-instrument" data-panel="wb">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">
 						<CCT value={meas.CCT} />
