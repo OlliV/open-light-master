@@ -23,7 +23,7 @@ export default function Text() {
 		// panel's aspect ratio (see .olm-instrument in ui.css), so the page never needs to scroll.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - WB</Title>
+			<Title jp="色温度">OLM - WB</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="wb">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">

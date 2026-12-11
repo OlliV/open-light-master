@@ -178,7 +178,7 @@ export default function Spectrum() {
 		// Fills the viewport with the same panel layout as WB: readout, square scope, memory.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - Spectrum</Title>
+			<Title jp="分光分布">OLM - Spectrum</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="spectrum">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">

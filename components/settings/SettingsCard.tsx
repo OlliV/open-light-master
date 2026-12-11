@@ -1,4 +1,4 @@
-import { Button } from 'components/ui';
+import { Button, Jp } from 'components/ui';
 import { type ReactNode, useId } from 'react';
 
 export function ActionButton({
@@ -29,6 +29,7 @@ export function SettingsCard({
 	index,
 	icon,
 	title,
+	jp,
 	meta,
 	actions,
 	children,
@@ -37,6 +38,8 @@ export function SettingsCard({
 	index: string;
 	icon: ReactNode;
 	title: string;
+	/** Japanese secondary title, EVA-UI style */
+	jp?: string;
 	/** short status text on the right of the head */
 	meta?: ReactNode;
 	actions?: ReactNode;
@@ -53,6 +56,7 @@ export function SettingsCard({
 				<h2 id={titleId} className="olm-settings-title">
 					{icon}
 					{title}
+					{jp && <Jp className="olm-settings-jp">{jp}</Jp>}
 				</h2>
 				{meta != null && <span className="olm-settings-meta">{meta}</span>}
 			</header>

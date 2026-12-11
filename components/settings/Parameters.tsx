@@ -15,7 +15,7 @@ export default function Parameters() {
 	const [avgError, setAvgError] = useState('');
 
 	return (
-		<SettingsCard index="02" icon={<SlidersHorizontal />} title="Parameters">
+		<SettingsCard index="02" icon={<SlidersHorizontal />} title="Parameters" jp="設定値">
 			<SettingRow title="Poll rate" description={'LM3 readings per second, 1\u00a0to\u00a0100.'}>
 				<TextField
 					key={`hz-${configLoaded}`}

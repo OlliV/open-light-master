@@ -632,7 +632,7 @@ export default function Cri() {
 		// Fills the viewport like the WB page: see .olm-instrument[data-panel="cri"] in ui.css.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - CRI</Title>
+			<Title jp="演色評価数">OLM - CRI</Title>
 			<Surface ref={panelRef} pad={false} className="olm-instrument" data-panel="cri">
 				<div className="olm-instrument-grid">
 					{/* The sides are columns of their own on wide panels; elsewhere their items join the grid. */}

@@ -1,5 +1,5 @@
 import MeasControl from 'components/MeasControl';
-import { IconButton, Spacer } from 'components/ui';
+import { IconButton, Jp, Spacer } from 'components/ui';
 import { ChevronFirst, Settings } from 'lucide-react';
 import { useRouter } from 'next/router';
 import Notifications from './Notifications';
@@ -8,10 +8,13 @@ import PowerStatus from './PowerStatus';
 export default function Title({
 	disableBack,
 	href,
+	jp,
 	children,
 }: {
 	disableBack?: boolean;
 	href?: string;
+	/** Japanese secondary title, EVA-UI style */
+	jp?: string;
 	children: any;
 }) {
 	const router = useRouter();
@@ -37,7 +40,11 @@ export default function Title({
 				>
 					<ChevronFirst />
 				</IconButton>
-				<h1 className="olm-appbar-title">{children}</h1>
+				{/* on a narrow bar the Japanese title drops out first, then the English one is cut short */}
+				<h1 className="olm-appbar-title">
+					<span className="olm-appbar-name">{children}</span>
+					{jp && <Jp className="olm-appbar-jp">{jp}</Jp>}
+				</h1>
 				<Spacer />
 				<MeasControl />
 				<PowerStatus />

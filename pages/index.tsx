@@ -7,30 +7,32 @@ export default function Home() {
 	return (
 		<Page>
 			<MyHead />
-			<Title disableBack>OLM</Title>
+			<Title disableBack jp="分光照度計">
+				OLM
+			</Title>
 			<nav className="olm-menu" aria-label="Tools">
-				<MenuItem href="/exposure" icon={<Aperture />}>
+				<MenuItem href="/exposure" jp="露出" icon={<Aperture />}>
 					Exposure
 				</MenuItem>
-				<MenuItem href="/wb" icon={<Lightbulb />}>
+				<MenuItem href="/wb" jp="色温度" icon={<Lightbulb />}>
 					WB
 				</MenuItem>
-				<MenuItem href="/cri" icon={<Rainbow />}>
+				<MenuItem href="/cri" jp="演色評価数" icon={<Rainbow />}>
 					CRI
 				</MenuItem>
-				<MenuItem href="/color" icon={<Contrast />}>
+				<MenuItem href="/color" jp="色彩" icon={<Contrast />}>
 					Color
 				</MenuItem>
-				<MenuItem href="/spectrum" icon={<ChartColumn />}>
+				<MenuItem href="/spectrum" jp="分光分布" icon={<ChartColumn />}>
 					Spectrum
 				</MenuItem>
-				<MenuItem href="/ssi" icon={<Diff />}>
+				<MenuItem href="/ssi" jp="分光類似度" icon={<Diff />}>
 					SSI
 				</MenuItem>
-				<MenuItem href="/text" icon={<Brackets />}>
+				<MenuItem href="/text" jp="測定値" icon={<Brackets />}>
 					Text
 				</MenuItem>
-				<MenuItem href="/flicker" icon={<AudioWaveform />}>
+				<MenuItem href="/flicker" jp="明滅" icon={<AudioWaveform />}>
 					Flicker
 				</MenuItem>
 			</nav>

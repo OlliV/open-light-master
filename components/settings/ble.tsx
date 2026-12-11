@@ -11,12 +11,12 @@ type InfoMessage = {
 };
 
 /** What the status plate says, from the pairing state and the last message. */
-function plateFor(isPairing: boolean, paired: boolean, severity: Severity): [StatusTone, string] {
-	if (isPairing) return ['warn', 'Pairing'];
-	if (severity === 'error') return ['alert', 'Error'];
-	if (paired) return ['ok', 'Paired'];
-	if (severity === 'warning') return ['warn', 'Not paired'];
-	return ['neutral', 'Not paired'];
+function plateFor(isPairing: boolean, paired: boolean, severity: Severity): [StatusTone, string, string] {
+	if (isPairing) return ['warn', 'Pairing', '接続中'];
+	if (severity === 'error') return ['alert', 'Error', '異常'];
+	if (paired) return ['ok', 'Paired', '接続'];
+	if (severity === 'warning') return ['warn', 'Not paired', '未接続'];
+	return ['neutral', 'Not paired', '未接続'];
 }
 
 export default function Ble({
@@ -116,7 +116,7 @@ export default function Ble({
 		setPairingRequest(true);
 	};
 
-	const [tone, plate] = plateFor(isPairing, !!btDevice, info.severity);
+	const [tone, plate, plateJp] = plateFor(isPairing, !!btDevice, info.severity);
 	// The plate and the device row say what the plain info messages say; show only progress,
 	// warnings and errors under them.
 	const note = info.severity === 'info' && !isPairing ? null : info.message;
@@ -126,7 +126,12 @@ export default function Ble({
 			index={index}
 			icon={<Bluetooth />}
 			title={title}
-			meta={<StatusPlate tone={tone}>{plate}</StatusPlate>}
+			jp="装置"
+			meta={
+				<StatusPlate tone={tone} jp={plateJp}>
+					{plate}
+				</StatusPlate>
+			}
 			actions={
 				<>
 					<ActionButton wait={isPairing} disabled={!btAvailable} onClick={scanDevices}>

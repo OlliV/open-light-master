@@ -97,7 +97,7 @@ export default function Text() {
 		// Fills the viewport with the same panel layout as WB: readouts, square screen, memory.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - SSI</Title>
+			<Title jp="分光類似度">OLM - SSI</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="ssi">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">

@@ -69,7 +69,9 @@ export default function Setup() {
 	return (
 		<Page data-fit="">
 			<MyHead title="Setup" />
-			<Title href="/">Setup</Title>
+			<Title href="/" jp="設定">
+				Setup
+			</Title>
 			<div className="olm-settings">
 				<div className="olm-settings-grid">
 					<div

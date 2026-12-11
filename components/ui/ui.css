@@ -125,14 +125,25 @@
 }
 .olm-appbar-title {
 	margin: 0 0 0 4px;
+	/* one line: an extra (Japanese) title that doesn't fit wraps out of view */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	height: 15px;
+	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 	font:
 		600 15px / 1 var(--eva-telop),
 		sans-serif;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
+}
+.olm-appbar-name {
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .olm-appbar-offset {
 	height: calc(var(--olm-appbar-h) + 16px);
@@ -964,6 +975,10 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	/* one line: the Japanese title wraps out of view when the status needs the room */
+	flex-wrap: wrap;
+	height: 28px;
+	overflow: hidden;
 	font:
 		600 18px / 28px var(--eva-telop),
 		sans-serif;
@@ -1956,4 +1971,46 @@
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	text-align: center;
+}
+
+/* ---- Japanese secondary labels (<Jp>) ----------------------------------- */
+/* EVA-UI's *-jp labels: heavy mincho, muted, condensed to about 0.8 of its width. */
+.olm-jp {
+	display: inline-block;
+	margin-left: 0.6em;
+	font:
+		800 1em / 1 var(--eva-mincho),
+		serif;
+	letter-spacing: 0.04em;
+	text-transform: none;
+	color: var(--eu-muted);
+	transform: scaleX(0.8);
+	transform-origin: left center;
+	white-space: nowrap;
+}
+.olm-appbar-jp {
+	margin-left: 12px;
+	font-size: 14px;
+}
+.olm-menu-label {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 7px;
+}
+.olm-menu-jp {
+	margin: 0;
+	font-size: 12px;
+	transform-origin: center;
+}
+.olm-settings-jp {
+	margin-left: 2px;
+	font-size: 15px;
+}
+/* on the plate the state word takes the plate's tone, like EVA-UI's sync plates */
+.olm-plate-jp {
+	margin-left: 6px;
+	font-size: 11px;
+	color: inherit;
+	opacity: 0.85;
 }

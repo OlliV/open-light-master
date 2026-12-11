@@ -333,6 +333,7 @@ export function MemorySettings() {
 			index="03"
 			icon={<MemoryStick />}
 			title="Memory"
+			jp="記憶"
 			meta={configLoaded ? `${recalled} / ${memory.length} recalled` : null}
 			actions={
 				<>

@@ -63,7 +63,7 @@ export default function Exposure() {
 		// settings sit below it (beside it in landscape), within thumb reach.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - Exposure</Title>
+			<Title jp="露出">OLM - Exposure</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="exposure">
 				<form className="olm-exposure" noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
 					<fieldset className="olm-exposure-meter" aria-label="Exposure">

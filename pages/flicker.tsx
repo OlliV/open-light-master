@@ -183,7 +183,7 @@ export default function Flicker() {
 		// and the sampling controls where the other pages have Save/Recall.
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - Flicker</Title>
+			<Title jp="明滅">OLM - Flicker</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="flicker">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">

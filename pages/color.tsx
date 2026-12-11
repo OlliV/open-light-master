@@ -52,7 +52,7 @@ export default function Text() {
 		// round scope with the panel's aspect ratio (see .olm-instrument in ui.css).
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - Color</Title>
+			<Title jp="色彩">OLM - Color</Title>
 			<Surface pad={false} className="olm-instrument" data-panel="color">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts" data-group="lab">

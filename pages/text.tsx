@@ -177,7 +177,7 @@ export default function Text() {
 		// Fills the viewport: the table shows as many rows per page as fit (DataGrid pageSize="fit").
 		<Page data-fit="">
 			<MyHead />
-			<Title>OLM - Text</Title>
+			<Title jp="測定値">OLM - Text</Title>
 			<Surface pad={false} className="olm-text-panel">
 				{/* Save/Recall share the grid's toolbar row, leaving the height to the rows */}
 				<DataArray rows={rows} pageSize="fit" defaultFilter="CCT x y u v Illuminance Ra" actions={<Memory />} />
