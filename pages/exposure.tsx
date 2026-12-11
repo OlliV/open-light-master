@@ -1,6 +1,6 @@
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { Page, Surface, Switch, TextField } from 'components/ui';
+import { Page, Segmented, Surface, TextField } from 'components/ui';
 import { calcEV, calcFstop, calcShutter, closestAperture, closestShutter } from 'lib/exposure';
 import { useGlobalState } from 'lib/global';
 import { useCallback, useMemo, useState } from 'react';
@@ -30,6 +30,8 @@ export default function Exposure() {
 	const [invalid, setInvalid] = useState(0);
 	const updateParam = useCallback(
 		(newEv: number, newShutter: number, newAperture: number) => {
+			// nothing to compute before the first reading: keep the settings as they are
+			if (!Number.isFinite(newEv)) return;
 			if (auto === 0) {
 				const autoShutter = calcShutter(newEv, newAperture);
 				setParam([autoShutter, newAperture]);
@@ -53,40 +55,19 @@ export default function Exposure() {
 		updateParam(ev, newShutter, newAperture);
 	};
 
+	// before the first reading EV is -Infinity, and so is whatever is computed from it
+	const noReading = !Number.isFinite(ev);
+
 	return (
-		<Page>
+		// A light meter: the EV, shutter and aperture display fills the panel, and the
+		// settings sit below it (beside it in landscape), within thumb reach.
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - Exposure</Title>
-			<Surface>
-				<form noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
-					<div>
-						<TextField label="EV" readOnly value={`${Math.round(ev)}`} />
-						<TextField
-							label="ISO"
-							required
-							inputMode="numeric"
-							error={Number.isNaN(iso)}
-							defaultValue={`${iso}`}
-							onValueChange={(v) => setIso(parseInt(v))}
-						/>
-						<TextField
-							label="Gain"
-							inputMode="decimal"
-							error={Number.isNaN(gain)}
-							defaultValue={`${gain}`}
-							onValueChange={(v) => setGain(Number(v))}
-						/>
-					</div>
-					<div style={{ margin: '8px' }}>
-						<Switch
-							label="Compute aperture instead of shutter"
-							before="Shutter"
-							after="Aperture"
-							defaultChecked={false}
-							onCheckedChange={(checked) => setAuto(Number(checked))}
-						/>
-					</div>
-					<div>
+			<Surface pad={false} className="olm-instrument" data-panel="exposure">
+				<form className="olm-exposure" noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+					<fieldset className="olm-exposure-meter" aria-label="Exposure">
+						<TextField label="EV" readOnly value={noReading ? '—' : `${Math.round(ev)}`} />
 						<TextField
 							label="Shutter"
 							start="1/"
@@ -94,7 +75,7 @@ export default function Exposure() {
 							inputMode="decimal"
 							readOnly={auto === 0}
 							error={!!(invalid & 1)}
-							value={shutterStr}
+							value={auto === 0 && noReading ? '—' : shutterStr}
 							onValueChange={(v) => {
 								setShutterStr(v);
 								const num = 1 / Number(v);
@@ -108,12 +89,54 @@ export default function Exposure() {
 							inputMode="decimal"
 							readOnly={auto === 1}
 							error={!!(invalid & 2)}
-							value={apertureStr}
+							value={auto === 1 && noReading ? '—' : apertureStr}
 							onValueChange={(v) => {
 								setApertureStr(v);
 								const num = Number(v);
 								if (!Number.isNaN(num)) updateExposure(shutter, num);
 							}}
+						/>
+					</fieldset>
+					<div className="olm-exposure-controls">
+						{/* like a camera's A and S modes: you set one, the meter computes the other */}
+						<Segmented<'aperture' | 'shutter'>
+							label="Priority"
+							value={auto ? 'shutter' : 'aperture'}
+							onValueChange={(v) => setAuto(v === 'shutter' ? 1 : 0)}
+							options={[
+								{
+									value: 'aperture',
+									label: (
+										<>
+											Aperture<span className="olm-seg-long"> priority</span>
+										</>
+									),
+								},
+								{
+									value: 'shutter',
+									label: (
+										<>
+											Shutter<span className="olm-seg-long"> priority</span>
+										</>
+									),
+								},
+							]}
+						/>
+						<TextField
+							label="ISO"
+							required
+							inputMode="numeric"
+							error={Number.isNaN(iso)}
+							defaultValue={`${iso}`}
+							onValueChange={(v) => setIso(parseInt(v, 10))}
+						/>
+						<TextField
+							label="Gain"
+							end="dB"
+							inputMode="decimal"
+							error={Number.isNaN(gain)}
+							defaultValue={`${gain}`}
+							onValueChange={(v) => setGain(Number(v))}
 						/>
 					</div>
 				</form>

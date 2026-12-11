@@ -1171,6 +1171,106 @@
 }
 
 /*
+ * Exposure: a light meter. The EV / shutter / aperture display takes the space; the
+ * settings (priority, ISO, gain) sit below it, or beside it on a wide panel.
+ */
+.olm-exposure {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template: "meter" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
+	gap: 8px;
+	padding: 8px;
+}
+.olm-exposure-meter {
+	grid-area: meter;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: center;
+	gap: clamp(8px, 4cqh, 32px) clamp(8px, 4cqw, 32px);
+}
+/* fields fill their grid cells instead of the default 25ch inline width */
+.olm-exposure .olm-field {
+	width: auto;
+	min-width: 0;
+	margin: 0;
+}
+.olm-exposure-meter > .olm-field:first-child {
+	grid-column: 1 / -1;
+}
+.olm-exposure-meter .eu-field-label {
+	font-size: clamp(11px, 2.2cqmin, 15px);
+}
+.olm-exposure-meter .eu-input,
+.olm-exposure-meter .olm-adorn {
+	font-size: clamp(20px, min(9cqw, 7cqh), 72px);
+	line-height: 1.15;
+}
+.olm-exposure-meter > .olm-field:first-child .eu-input {
+	font-size: clamp(40px, min(24cqw, 18cqh), 180px);
+}
+.olm-exposure-meter .olm-adorn {
+	color: var(--eu-muted);
+}
+.olm-exposure-controls {
+	container: exposure-controls / inline-size;
+	grid-area: controls;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: end;
+	gap: 8px;
+}
+.olm-exposure-controls .eu-seg {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: nowrap;
+}
+.olm-exposure-controls .eu-seg-item {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 44px;
+	padding-inline: 6px;
+	white-space: nowrap;
+}
+.olm-exposure-controls .eu-input,
+.olm-exposure-controls .olm-adorn {
+	min-height: 44px;
+	font-size: 18px;
+}
+/* a narrow settings column: "Aperture" / "Shutter" (the group is named Priority) */
+@container exposure-controls (max-width: 320px) {
+	.olm-exposure-controls .olm-seg-long {
+		display: none;
+	}
+}
+.olm-exposure .olm-adorn {
+	display: flex;
+	align-items: center;
+}
+/* wide panels: the meter on the left, the settings in a column on the right */
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-exposure {
+		grid-template: "meter controls" minmax(0, 1fr) / minmax(0, 1fr) minmax(220px, 32%);
+	}
+	.olm-exposure-meter .eu-input,
+	.olm-exposure-meter .olm-adorn {
+		font-size: clamp(20px, min(6cqw, 11cqh), 72px);
+	}
+	.olm-exposure-meter > .olm-field:first-child .eu-input {
+		font-size: clamp(40px, min(15cqw, 30cqh), 180px);
+	}
+	.olm-exposure-controls {
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+	}
+}
+
+/*
  * Color: two groups of readouts (L*a*b*, and hue, chroma, sat) and the round scope.
  *   taller than 2:3     scope / L*a*b* / hue, chroma, sat as large meter rows
  *   up to 5:4           L*a*b* / hue, chroma, sat / scope
