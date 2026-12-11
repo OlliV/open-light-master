@@ -301,8 +301,14 @@
 	min-width: 0;
 	font-variant-numeric: tabular-nums;
 }
-.olm-field .eu-input:focus-visible {
+/* The focus ring goes round the whole field, unit included, not just the
+ * input inside it; the Modern theme would otherwise draw it on the input. */
+.eu-shell .olm-field .eu-input:focus-visible {
 	outline: none;
+}
+.olm-field .eu-input-group:has(.eu-input:focus-visible) {
+	outline: 1px solid var(--fx-yellow, var(--olm-live));
+	outline-offset: 2px;
 }
 .olm-field .eu-input-group:focus-within {
 	border-bottom-color: var(--olm-live);
