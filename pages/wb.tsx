@@ -5,7 +5,7 @@ import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Tint from 'components/Tint';
 import Title from 'components/Title';
-import { Page, Spacer, Surface, Toolbar } from 'components/ui';
+import { Page, Surface } from 'components/ui';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 
 export default function Text() {
@@ -19,18 +19,33 @@ export default function Text() {
 	}));
 
 	return (
-		<Page>
+		// Fills the viewport: the readouts and controls move around the square scope with the
+		// panel's aspect ratio (see .olm-instrument in ui.css), so the page never needs to scroll.
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - WB</Title>
-			<Surface>
-				<Toolbar>
-					<CCT value={meas.CCT} />
-					<Duv value={meas.Duv} />
-					<Tint value={meas.tint} />
-					<Spacer />
-					<Memory />
-				</Toolbar>
-				<CIE1931 Ex={meas.Ex} Ey={meas.Ey} CCT={meas.CCT} Duv={meas.Duv} secondaryPoints={secondary} />
+			<Surface pad={false} className="olm-instrument">
+				<div className="olm-instrument-grid">
+					<div className="olm-instrument-readouts">
+						<CCT value={meas.CCT} />
+						<Duv value={meas.Duv} />
+						<Tint value={meas.tint} />
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<CIE1931
+								Ex={meas.Ex}
+								Ey={meas.Ey}
+								CCT={meas.CCT}
+								Duv={meas.Duv}
+								secondaryPoints={secondary}
+							/>
+						</div>
+					</div>
+					<div className="olm-instrument-controls">
+						<Memory />
+					</div>
+				</div>
 			</Surface>
 		</Page>
 	);

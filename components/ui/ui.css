@@ -784,6 +784,192 @@
 	gap: 6px;
 }
 
+/* ---- instrument page ----------------------------------------------------- */
+
+/* A page that fills the viewport instead of scrolling (<Page data-fit>). */
+.olm-page[data-fit] {
+	max-width: none;
+	height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	padding: 0 8px 8px;
+}
+.olm-page[data-fit] > .olm-appbar-offset {
+	flex: none;
+	height: calc(var(--olm-appbar-h) + 8px);
+}
+.olm-page[data-fit] > .olm-surface {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+/*
+ * A square scope with readouts and controls around it, like an instrument's front panel.
+ * The panel's own aspect ratio picks the arrangement:
+ *   portrait            readouts / scope / controls (controls at the bottom, within thumb reach)
+ *   from 5:4            scope | readouts over controls
+ *   from 8:5            readouts | scope | controls
+ * The scope is always the largest square that fits.
+ */
+.olm-instrument {
+	container: instrument / size;
+	display: flex;
+}
+.olm-instrument-grid {
+	--olm-gap: 8px;
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	gap: var(--olm-gap);
+	padding: var(--olm-gap);
+	grid-template:
+		"readouts" auto
+		"scope" minmax(0, 1fr)
+		"controls" auto
+		/ minmax(0, 1fr);
+}
+.olm-instrument-readouts {
+	grid-area: readouts;
+	display: flex;
+	gap: var(--olm-gap);
+}
+.olm-instrument-readouts .olm-field {
+	flex: 1 1 0;
+	min-width: 0;
+	width: auto !important; /* the readouts set a width for the old toolbar */
+	margin: 0;
+}
+.olm-instrument-controls {
+	grid-area: controls;
+	min-width: 0;
+}
+.olm-instrument-controls > [role="group"] {
+	flex-wrap: nowrap;
+}
+.olm-instrument-controls .olm-field {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto !important;
+	margin: 0 !important;
+}
+.olm-instrument-scope {
+	grid-area: scope;
+	container: scope / size;
+	min-width: 0;
+	min-height: 0;
+	display: grid;
+	place-items: center;
+}
+.olm-instrument-screen {
+	width: min(100cqw, 100cqh);
+	height: min(100cqw, 100cqh);
+}
+/* Chart.js never grows a chart taller than its container, so the container needs a
+   height of its own; one that follows the canvas would only ever let it shrink. */
+.olm-instrument-screen > .olm-chart {
+	height: 100%;
+}
+
+/* Portrait: the scope is as wide as the panel, so spare height goes to large, meter-like
+   readouts on top and to the space above the controls, which stay at the bottom. */
+.olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	font-size: clamp(15px, 6cqw, 30px);
+	height: auto;
+	padding-block: 2px;
+}
+@container instrument (max-aspect-ratio: 5 / 4) {
+	.olm-instrument-scope {
+		place-items: start center;
+	}
+}
+
+/* Tall phones: the scope (as wide as the panel) goes on top, and the height left over
+   becomes large meter-style readouts right above the controls, within thumb reach. */
+@container instrument (max-aspect-ratio: 2 / 3) {
+	.olm-instrument-grid {
+		grid-template:
+			"scope" auto
+			"readouts" minmax(0, 1fr)
+			"controls" auto
+			/ minmax(0, 1fr);
+	}
+	/* a size container has no height of its own, so give the scope its square */
+	.olm-instrument-scope {
+		height: calc(100cqw - 2 * var(--olm-gap));
+	}
+	.olm-instrument-readouts {
+		container: readouts / size;
+		flex-direction: column;
+		justify-content: space-evenly;
+		gap: 0;
+	}
+	.olm-instrument-readouts .olm-field {
+		flex: none;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: end;
+		gap: 12px;
+	}
+	.olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(16px, 15cqh, 48px);
+		text-align: right;
+	}
+}
+
+@container instrument (min-aspect-ratio: 5 / 4) {
+	.olm-instrument-grid {
+		grid-template:
+			"scope readouts" auto
+			"scope controls" minmax(0, 1fr)
+			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
+	}
+	.olm-instrument-readouts {
+		flex-direction: column;
+	}
+	.olm-instrument-readouts .olm-field[data-readout] .eu-input {
+		font-size: clamp(15px, min(3.2cqw, 6cqh), 28px);
+	}
+	.olm-instrument-controls {
+		align-self: end;
+	}
+	.olm-instrument-controls > [role="group"] {
+		flex-wrap: wrap;
+	}
+	.olm-instrument-controls .olm-field {
+		flex-basis: 100%;
+	}
+	.olm-instrument-controls .eu-btn {
+		flex: 1 1 0;
+	}
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	.olm-instrument-grid {
+		grid-template:
+			"readouts scope controls" minmax(0, 1fr)
+			/ minmax(150px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
+	}
+	.olm-instrument-readouts {
+		align-self: start;
+	}
+}
+
+/* Touch: full-size tap targets */
+@media (pointer: coarse) {
+	/* as heavy as the Modern theme's 40 px button rule */
+	.eu-shell[data-fui] .olm-instrument .eu-btn {
+		min-height: 44px;
+	}
+	/* small panel buttons keep their look, but get an invisible 44 px tap area */
+	.olm-toggle[data-size="small"] {
+		position: relative;
+	}
+	.olm-toggle[data-size="small"]::after {
+		content: "";
+		position: absolute;
+		inset: -13px -6px;
+	}
+}
+
 /* ---- reserved slots ---------------------------------------------------- */
 
 /* keeps its box while hidden, so showing it later moves nothing */

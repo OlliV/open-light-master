@@ -335,7 +335,7 @@ export default function CIE1931({
 	];
 
 	return (
-		<ChartBox minWidth={300}>
+		<ChartBox>
 			<Scatter
 				ref={chartRef}
 				plugins={[phosphor, graticule]}
