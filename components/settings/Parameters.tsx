@@ -1,4 +1,4 @@
-import { TextField } from 'components/ui';
+import { TextField, Checkbox } from 'components/ui';
 import { useGlobalState } from 'lib/global';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { SettingsCard } from './SettingsCard';
 export default function Parameters() {
 	const [hz, setHz] = useGlobalState('hz');
 	const [avg, setAvg] = useGlobalState('avg');
+	const [sfx, setSfx] = useGlobalState('sfx');
 	const [hzError, setHzError] = useState('');
 	const [avgError, setAvgError] = useState('');
 
@@ -45,6 +46,12 @@ export default function Parameters() {
 					}
 				}}
 			/>
+			<ul className="olm-list">
+				<li className="olm-list-item">
+					<Checkbox checked={sfx} onCheckedChange={(v) => setSfx(v)} />
+					<label className="eu-field-label">Sound Effects</label>
+				</li>
+			</ul>
 		</SettingsCard>
 	);
 }

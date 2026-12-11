@@ -91,6 +91,7 @@ export type GlobalState = {
 	// Settings
 	hz: number;
 	avg: number;
+	sfx: boolean;
 	// Memory function
 	memory: Array<MemoryItem | RefMemoryItem | LM3MemoryItem>;
 };
@@ -136,6 +137,7 @@ const initialState: GlobalState = {
 	// Settings
 	hz: 1,
 	avg: 1,
+	sfx: true,
 	// Memory feature
 	memory: [],
 	// Load config from local storage
@@ -144,7 +146,7 @@ const initialState: GlobalState = {
 
 const { useGlobalState: _useGlobalState, getGlobalState, setGlobalState } = createGlobalState(initialState);
 
-type ConfigKey = 'avg' | 'hz' | 'memory';
+type ConfigKey = 'avg' | 'hz' | 'sfx' | 'memory';
 
 type SetStateAction<S> = S | ((prevState: S) => S);
 function useGlobalState<StateKey extends keyof GlobalState>(
@@ -155,7 +157,7 @@ function useGlobalState<StateKey extends keyof GlobalState>(
 	const setAndSaveValue = (value: Parameters<typeof setValue>[0]) => {
 		setValue(value);
 
-		if (['hz', 'avg', 'memory'].includes(key)) {
+		if (['hz', 'avg', 'sfx', 'memory'].includes(key)) {
 			// Defer saving to not disturb the render loop.
 			globalThis.scheduler.postTask(() => saveConfig(), {
 				priority: 'background',
@@ -170,6 +172,7 @@ function saveConfig() {
 	const config: { [k in ConfigKey]: any } = {
 		hz: getGlobalState('hz'),
 		avg: getGlobalState('avg'),
+		sfx: getGlobalState('sfx'),
 		memory: getGlobalState('memory'),
 	};
 	localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
