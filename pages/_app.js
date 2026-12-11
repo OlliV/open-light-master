@@ -1,5 +1,6 @@
 import 'components/evangelion/styles/evangelion.css';
 import 'components/evangelion/styles/evangelion-themes.css';
+import 'components/evangelion/styles/evangelion-sync.css';
 import 'components/ui/ui.css';
 import '../styles/globals.css';
 import { EvaPostLayer } from 'components/evangelion/post/post-layer';

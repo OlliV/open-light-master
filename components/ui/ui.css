@@ -1930,3 +1930,30 @@
 	position: relative;
 	width: 100%;
 }
+
+/* CRI phase plot: EVA-UI's EvaPhasePlot, centred in the scope's square screen */
+.olm-phase,
+.olm-phase-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 8px 12px;
+	box-sizing: border-box;
+}
+.olm-phase > svg {
+	max-height: 100%;
+}
+/* 14 leads sit 10.5 units apart in EVA's viewBox, closer than its label type (and its
+   15 px phone override, evangelion-sync.css): smaller labels keep them apart. */
+.eu-shell .olm-phase[data-rows="14"] .eu-sync-lbl {
+	font-size: 10px !important;
+}
+.olm-phase-empty {
+	color: var(--fx-grey, #888);
+	font: 500 11px var(--eva-mono, monospace);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	text-align: center;
+}

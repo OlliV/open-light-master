@@ -3,6 +3,7 @@ import Carousel from 'components/Carousel';
 import CCT from 'components/CCT';
 import { Bar, Scatter } from 'components/Chart';
 import Duv from 'components/Duv';
+import { EvaPhasePlot } from 'components/evangelion/sync/phase-plot';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import { phosphor, slewScales } from 'components/phosphor';
@@ -520,6 +521,52 @@ function CriChart({ cri, showAll, mag }: { cri: CRI; showAll?: boolean; mag?: bo
 	);
 }
 
+/** ΔRi scale and tolerance of the phase plot: ΔRi 5 is about ΔE 1.1. */
+const PHASE_RANGE = 20;
+const PHASE_LIMIT = 5;
+
+/**
+ * EVA-UI's phase plot as a match meter: one lead per sample, bending down to how far its
+ * Ri is from the recalled light's. Two lamps that render colours alike meet at ±0;
+ * samples past the band don't match. Beyond the scale a lead is pinned to the edge.
+ */
+function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; showAll: boolean }) {
+	const n = showAll ? 14 : 8;
+	const channels = useMemo(() => Array.from({ length: n }, (_, i) => ({ id: `R${i + 1}`, label: `R${i + 1}` })), [n]);
+	const deltas = useMemo(
+		() => (recall ? cri.R.slice(0, n).map((r, i) => r - recall.cri.R[i]) : []),
+		[cri, recall, n]
+	);
+	const valid = deltas.length === n && deltas.every(Number.isFinite);
+	// The model reads offsets as degrees and wraps them at ±180, so pin them to the scale first.
+	const offsets = useMemo(
+		() => Object.fromEntries(deltas.map((d, i) => [`R${i + 1}`, Math.max(-PHASE_RANGE, Math.min(PHASE_RANGE, d))])),
+		[deltas]
+	);
+	if (!valid) {
+		return (
+			<div className="olm-phase-empty">
+				{recall ? 'No reading to compare' : 'Recall a measurement to compare with'}
+			</div>
+		);
+	}
+	const off = deltas.filter((d) => Math.abs(d) > PHASE_LIMIT).length;
+	return (
+		<div className="olm-phase" data-rows={n}>
+			<EvaPhasePlot
+				channels={channels}
+				offsets={offsets}
+				range={PHASE_RANGE}
+				threshold={PHASE_LIMIT}
+				caption={`ΔRi vs ${recall?.name}`}
+				captionJp="演色差"
+				unit="ΔRi"
+				ariaLabel={`Ri difference from ${recall?.name}: ${off} of ${n} samples beyond ±${PHASE_LIMIT}`}
+			/>
+		</div>
+	);
+}
+
 type Source = 'live' | 'sim';
 
 /**
@@ -653,6 +700,7 @@ export default function Cri() {
 								<ChartBox>
 									<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
 								</ChartBox>
+								<CriPhase cri={subject.cri} recall={recall} showAll={chartShowAll} />
 								{compact && (
 									<CriTiles cri={subject.cri} recall={recall} reserve={recalled.length > 0} screen />
 								)}
