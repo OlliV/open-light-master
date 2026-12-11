@@ -175,27 +175,33 @@ function saveConfig() {
 	localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
 }
 
+/** A 'ref' item's SPD comes back from localStorage as a plain object; make it a Float64Array again. */
+function restoreSPD(v: MemoryItem): MemoryItem {
+	if (v.type == 'ref') {
+		return {
+			...v,
+			meas: {
+				...v.meas,
+				// @ts-expect-error
+				SPD: new Float64Array(Object.values(v.meas.SPD)),
+			},
+		};
+	}
+	return v;
+}
+
 function useMemoryRecall(): MemoryItem[] {
 	const [memory] = useGlobalState('memory');
+	return useMemo(() => memory.filter((m: MemoryItem) => m.recall).map(restoreSPD), [memory]);
+}
+
+/** Every user-created standard illuminant (Setup → Memory → Add Illuminant), recalled or not. */
+function useRefIlluminants(): RefMemoryItem[] {
+	const [memory] = useGlobalState('memory');
 	return useMemo(
-		() =>
-			memory
-				.filter((m: MemoryItem) => m.recall)
-				.map((v) => {
-					if (v.type == 'ref') {
-						return {
-							...v,
-							meas: {
-								...v.meas,
-								// @ts-expect-error
-								SPD: new Float64Array(Object.values(v.meas.SPD)),
-							},
-						};
-					}
-					return v;
-				}),
+		() => memory.filter((m: MemoryItem) => m.type === 'ref').map(restoreSPD) as RefMemoryItem[],
 		[memory]
 	);
 }
 
-export { getGlobalState, setGlobalState /* saveConfig */, useGlobalState, useMemoryRecall };
+export { getGlobalState, setGlobalState /* saveConfig */, useGlobalState, useMemoryRecall, useRefIlluminants };

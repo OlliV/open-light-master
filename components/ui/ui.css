@@ -311,6 +311,22 @@
 .olm-field[data-invalid] .eu-input {
 	color: var(--eu-alert);
 }
+.olm-select .eu-select-trigger {
+	gap: 8px;
+	min-height: 35px;
+	font-weight: 500;
+}
+.olm-select .eu-select-trigger > span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.olm-select .eu-select-trigger svg {
+	flex: 0 0 auto;
+	width: 16px;
+	height: 16px;
+	color: var(--eu-muted);
+}
 .olm-helper {
 	min-height: 1.4em;
 	margin: 0;

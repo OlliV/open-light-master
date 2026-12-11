@@ -5,11 +5,25 @@ import Duv from 'components/Duv';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { ChartBox, Overline, Page, Segmented, Spacer, Stack, Surface, Switch, TextField, Toolbar } from 'components/ui';
+import {
+	ChartBox,
+	Overline,
+	Page,
+	Segmented,
+	Select,
+	Spacer,
+	Stack,
+	Surface,
+	Switch,
+	Text,
+	TextField,
+	Toolbar,
+} from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcCRI } from 'lib/cri';
-import { type MemoryItem, useGlobalState, useMemoryRecall } from 'lib/global';
+import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
 type CRI = ReturnType<typeof calcCRI>;
@@ -201,18 +215,35 @@ function CriChart({ cri, showAll }: { cri: CRI; showAll?: boolean }) {
 	);
 }
 
+type Source = 'live' | 'sim';
+
 export default function Cri() {
 	const [meas] = useGlobalState('res_lm_measurement');
-	const cri = useMemo(() => lm3CalcCRI(meas), [meas]);
+	const liveCri = useMemo(() => lm3CalcCRI(meas), [meas]);
 	const [chartShowAll, setChartShowAll] = useState(false);
 	const memoryRecall = useMemoryRecall();
+	const refIlluminants = useRefIlluminants();
 	const [isClient, setIsClient] = useState(false);
-	// Recalled items come from localStorage, which the server doesn't have.
+	// Memory comes from localStorage, which the server doesn't have.
 	useEffect(() => {
 		setIsClient(true);
 	}, []);
+
+	// Live: the LM3. Simulated: one of the user's standard illuminants, computed from its SPD.
+	const [source, setSource] = useState<Source>('live');
+	const illuminants = isClient ? refIlluminants : [];
+	const [simCreated, setSimCreated] = useState<string>();
+	const sim = illuminants.find((m) => `${m.created}` === simCreated) ?? illuminants[0];
+	const simCri = useMemo(() => sim && calcCRI(sim.meas.CCT, sim.meas.SPD), [sim]);
+	const simulating = source === 'sim' && !!sim;
+	const subject = simulating
+		? { CCT: sim.meas.CCT, Duv: sim.meas.Duv, cri: simCri }
+		: { CCT: meas.CCT, Duv: meas.Duv, cri: liveCri };
+
 	// Compare against a single entry: the CRI charts get unreadable with more.
-	const candidates = isClient ? memoryRecall.filter((m) => m.type === 'LM3' || m.type === 'ref') : [];
+	const candidates = (isClient ? memoryRecall : []).filter(
+		(m) => (m.type === 'LM3' || m.type === 'ref') && !(simulating && m.created === sim.created)
+	);
 	const [pickedCreated, setPickedCreated] = useState<string>();
 	const picked = candidates.find((m) => `${m.created}` === pickedCreated) ?? candidates[0];
 	const recall = useMemo<RecallCri | undefined>(() => {
@@ -225,9 +256,39 @@ export default function Cri() {
 			<MyHead />
 			<Title>OLM - CRI</Title>
 			<Surface>
+				<Stack direction="row" gap={12} style={{ margin: '0 8px 8px' }}>
+					<Overline>Source</Overline>
+					<Segmented<Source>
+						label="CRI source"
+						value={source}
+						onValueChange={setSource}
+						options={[
+							{ value: 'live', label: 'Live' },
+							{ value: 'sim', label: 'Simulated' },
+						]}
+					/>
+				</Stack>
+				{source === 'sim' && !sim && (
+					<Text muted style={{ margin: '0 8px 8px' }}>
+						No illuminants yet. Add one in{' '}
+						<Link href="/setup" style={{ textDecoration: 'underline' }}>
+							Setup → Memory → Add Illuminant
+						</Link>
+						.
+					</Text>
+				)}
 				<Toolbar>
-					<CCT value={meas.CCT} />
-					<Duv value={meas.Duv} />
+					{simulating && (
+						<Select
+							label="Illuminant"
+							value={`${sim.created}`}
+							onValueChange={setSimCreated}
+							options={illuminants.map((m) => ({ value: `${m.created}`, label: m.name }))}
+							width="22ch"
+						/>
+					)}
+					<CCT value={subject.CCT} />
+					<Duv value={subject.Duv} />
 					<Spacer />
 					<Memory />
 				</Toolbar>
@@ -242,16 +303,16 @@ export default function Cri() {
 						/>
 					</Stack>
 				)}
-				<CriText cri={cri} recall={recall} />
+				<CriText cri={subject.cri} recall={recall} />
 				<div style={{ margin: '8px 8px 16px' }}>
 					<Switch after="Show R9-R14" onCheckedChange={setChartShowAll} />
 				</div>
 				<Carousel>
 					<ChartBox height={400}>
-						<CriChart cri={cri} showAll={chartShowAll} />
+						<CriChart cri={subject.cri} showAll={chartShowAll} />
 					</ChartBox>
 					<ChartBox height={400}>
-						<CriBars cri={cri} recall={recall} showAll={chartShowAll} />
+						<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
 					</ChartBox>
 				</Carousel>
 			</Surface>

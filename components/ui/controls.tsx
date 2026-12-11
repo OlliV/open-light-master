@@ -3,7 +3,18 @@ import { CheckboxIndicator, Checkbox as EvaCheckbox } from '@ui-sdk/react/checkb
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Input, InputGroup } from '@ui-sdk/react/input';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
+import {
+	Select as EvaSelect,
+	SelectContent,
+	SelectItem,
+	SelectItemIndicator,
+	SelectItemText,
+	SelectList,
+	SelectTrigger,
+	SelectValue,
+} from '@ui-sdk/react/select';
 import { Switch as EvaSwitch, SwitchThumb } from '@ui-sdk/react/switch';
+import { ChevronDown } from 'lucide-react';
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from 'react';
 import { cx } from './layout';
 
@@ -233,6 +244,49 @@ export function Segmented<T extends string>({
 				</SegmentedControlItem>
 			))}
 		</SegmentedControl>
+	);
+}
+
+/** EVA-UI Select: one value from a popup list, labelled like a text field. */
+export function Select({
+	label,
+	value,
+	onValueChange,
+	options,
+	width,
+	disabled,
+}: {
+	label: string;
+	value: string | undefined;
+	onValueChange: (value: string) => void;
+	options: { value: string; label: string }[];
+	width?: CSSProperties['width'];
+	disabled?: boolean;
+}) {
+	return (
+		<Field className="olm-field olm-select" disabled={disabled} style={{ width }}>
+			<FieldLabel className="eu-field-label">{label}</FieldLabel>
+			<EvaSelect
+				items={options}
+				value={value ?? null}
+				onValueChange={(v: string | null) => v != null && onValueChange(v)}
+			>
+				<SelectTrigger className="eu-select-trigger">
+					<SelectValue />
+					<ChevronDown aria-hidden />
+				</SelectTrigger>
+				<SelectContent className="eu-select-content" sideOffset={4}>
+					<SelectList className="eu-select-list">
+						{options.map((o) => (
+							<SelectItem key={o.value} value={o.value} className="eu-select-item">
+								<SelectItemIndicator className="eu-select-ind">■</SelectItemIndicator>
+								<SelectItemText>{o.label}</SelectItemText>
+							</SelectItem>
+						))}
+					</SelectList>
+				</SelectContent>
+			</EvaSelect>
+		</Field>
 	);
 }
 
