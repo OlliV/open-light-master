@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { ChartBox, Toggle } from 'components/ui';
+import { ChartBox, playSfx, Toggle } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
 import planckianCalc_xy from 'lib/planckian';
@@ -421,7 +421,10 @@ export default function CIE1931({
 						},
 					},
 					onClick() {
-						if (slewTo === null) setSlewTo(!zoom);
+						if (slewTo !== null) return;
+						setSlewTo(!zoom);
+						// the same cue as pressing the MAG ×2 toggle
+						playSfx('cut');
 					},
 				}}
 			/>

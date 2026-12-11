@@ -15,22 +15,44 @@ import {
 } from '@ui-sdk/react/select';
 import { Switch as EvaSwitch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Toggle as EvaToggle } from '@ui-sdk/react/toggle';
+import { playSfx } from 'components/evangelion/sfx';
 import { ChevronDown } from 'lucide-react';
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from 'react';
 import { cx } from './layout';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'nominal' | 'emergency' | 'monolith';
 
+/**
+ * EVA-UI sound cues, by purpose: `click` a press, `select` a choice changes, `confirm` an
+ * action completes, `cut` a hard state change such as a toggle, `alert` an alarm raises.
+ * They play only while the SFX setting is on.
+ */
+export type Sfx = Parameters<typeof playSfx>[0];
+export { playSfx };
+
+/** Wrap a handler so it also plays a cue; `false` keeps the control silent. */
+function withSfx<A extends unknown[]>(sfx: Sfx | false, handler?: (...args: A) => void) {
+	return (...args: A) => {
+		handler?.(...args);
+		// after the handler, so turning the SFX setting on is heard and turning it off is not
+		if (sfx) playSfx(sfx);
+	};
+}
+
 /** EVA-UI Button. `busy` shows a spinner and blocks presses. */
 export function Button({
 	variant = 'secondary',
 	busy,
 	disabled,
+	sfx = 'click',
+	onClick,
 	children,
 	...props
 }: Omit<ComponentProps<typeof EvaButton>, 'className' | 'children'> & {
 	variant?: ButtonVariant;
 	busy?: boolean;
+	/** Cue on press: `confirm` for a button that completes an action. */
+	sfx?: Sfx | false;
 	children?: ReactNode;
 }) {
 	return (
@@ -39,6 +61,7 @@ export function Button({
 			data-variant={variant}
 			data-busy={busy ? 'true' : undefined}
 			disabled={disabled || busy}
+			onClick={withSfx(sfx, onClick)}
 			{...props}
 		>
 			<span>{children}</span>
@@ -56,12 +79,16 @@ export function IconButton({
 	label,
 	size = 'medium',
 	className,
+	sfx = 'click',
+	onClick,
 	children,
 	...props
 }: Omit<ComponentProps<typeof EvaButton>, 'aria-label' | 'className'> & {
 	label: string;
 	size?: 'small' | 'medium';
 	className?: string;
+	/** Cue on press. */
+	sfx?: Sfx | false;
 }) {
 	return (
 		<EvaButton
@@ -69,6 +96,7 @@ export function IconButton({
 			data-size={size}
 			aria-label={label}
 			title={label}
+			onClick={withSfx(sfx, onClick)}
 			{...props}
 		>
 			{children}
@@ -184,7 +212,7 @@ export function Switch({
 				className="eu-switch"
 				checked={checked}
 				defaultChecked={defaultChecked}
-				onCheckedChange={onCheckedChange ? (v) => onCheckedChange(v) : undefined}
+				onCheckedChange={withSfx('cut', (v: boolean) => onCheckedChange?.(v))}
 				aria-label={label}
 			>
 				<SwitchThumb className="eu-switch-thumb" />
@@ -212,7 +240,7 @@ export function Checkbox({
 			id={id}
 			className="eu-check-box"
 			checked={checked ?? false}
-			onCheckedChange={onCheckedChange ? (v) => onCheckedChange(v === true) : undefined}
+			onCheckedChange={withSfx('cut', (v: boolean | 'indeterminate') => onCheckedChange?.(v === true))}
 			{...aria}
 		>
 			<CheckboxIndicator className="eu-check-ind">■</CheckboxIndicator>
@@ -236,7 +264,7 @@ export function Segmented<T extends string>({
 		<SegmentedControl
 			className="eu-seg"
 			value={value}
-			onValueChange={(v) => v != null && onValueChange(v as T)}
+			onValueChange={(v: string | null) => v != null && withSfx('select', onValueChange)(v as T)}
 			aria-label={label}
 		>
 			{options.map((o) => (
@@ -270,7 +298,7 @@ export function Select({
 			<EvaSelect
 				items={options}
 				value={value ?? null}
-				onValueChange={(v: string | null) => v != null && onValueChange(v)}
+				onValueChange={(v: string | null) => v != null && withSfx('select', onValueChange)(v)}
 			>
 				<SelectTrigger className="eu-select-trigger">
 					<SelectValue />
@@ -315,7 +343,7 @@ export function Toggle({
 			className="eu-toggle olm-toggle"
 			data-size={size}
 			pressed={pressed}
-			onPressedChange={(p: boolean) => onPressedChange(p)}
+			onPressedChange={withSfx('cut', (p: boolean) => onPressedChange(p))}
 			title={title}
 		>
 			{led && <span className="olm-led" aria-hidden />}

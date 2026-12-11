@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { IconButton, TextField } from './controls';
+import { IconButton, playSfx, TextField } from './controls';
 
 export type GridColumn<Row> = {
 	field: string;
@@ -123,7 +123,7 @@ export function DataGrid<Row extends { id: number | string }>({
 	return (
 		<div className="olm-grid" data-fit={fit ? '' : undefined}>
 			<div className="olm-grid-toolbar">
-				<IconButton label="Export CSV" onClick={exportCsv}>
+				<IconButton label="Export CSV" sfx="confirm" onClick={exportCsv}>
 					<Download />
 				</IconButton>
 				<div className="olm-spacer" />
@@ -158,7 +158,13 @@ export function DataGrid<Row extends { id: number | string }>({
 									{c.sortable === false ? (
 										c.headerName
 									) : (
-										<button type="button" onClick={() => toggleSort(c.field)}>
+										<button
+											type="button"
+											onClick={() => {
+												toggleSort(c.field);
+												playSfx('select');
+											}}
+										>
 											{c.headerName}
 											{sort?.field === c.field &&
 												(sort.dir === 1 ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />)}

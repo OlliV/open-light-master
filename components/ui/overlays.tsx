@@ -20,7 +20,7 @@ import { InputGroup } from '@ui-sdk/react/input';
 import { Popover as EvaPopover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Check, ChevronDown, X } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import { IconButton } from './controls';
+import { IconButton, playSfx } from './controls';
 import { cx } from './layout';
 
 /**
@@ -77,7 +77,7 @@ export function IconPopover({
 }) {
 	return (
 		<EvaPopover>
-			<PopoverTrigger className="olm-icon-btn" aria-label={label} title={label}>
+			<PopoverTrigger className="olm-icon-btn" aria-label={label} title={label} onClick={() => playSfx('click')}>
 				{icon}
 				{badge ? <span className="olm-count">{badge}</span> : null}
 			</PopoverTrigger>
@@ -100,7 +100,7 @@ export function ButtonPopover({
 }) {
 	return (
 		<EvaPopover>
-			<PopoverTrigger className="eu-btn" data-variant="secondary">
+			<PopoverTrigger className="eu-btn" data-variant="secondary" onClick={() => playSfx('click')}>
 				{trigger}
 			</PopoverTrigger>
 			<PopoverContent className={cx('eu-popover', className)} side="bottom" align="end" sideOffset={8}>
@@ -179,7 +179,12 @@ export function Combobox<T>({
 	const byKey = new Map(options.map((o) => [getKey(o), o]));
 
 	return (
-		<EvaCombobox onValueChange={(key: string | null) => onSelect(key == null ? undefined : byKey.get(key))}>
+		<EvaCombobox
+			onValueChange={(key: string | null) => {
+				onSelect(key == null ? undefined : byKey.get(key));
+				if (key != null) playSfx('select');
+			}}
+		>
 			<div className="olm-field olm-combobox" style={{ width }}>
 				<ComboboxLabel className="eu-field-label">{label}</ComboboxLabel>
 				<InputGroup className="eu-input-group">

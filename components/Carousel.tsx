@@ -1,4 +1,4 @@
-import { IconButton } from 'components/ui';
+import { IconButton, playSfx } from 'components/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Children, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 
@@ -12,7 +12,12 @@ export default function Carousel({ children }: { children: ReactNode }) {
 	const n = slides.length;
 	// The slides can change (a page may add or drop one as space allows): stay on a real one.
 	const active = Math.min(selected, n - 1);
-	const go = (i: number) => setActive(((i % n) + n) % n);
+	// a new slide is a new choice: the arrows, dots and swipes all play the select cue
+	const go = (i: number) => {
+		const next = ((i % n) + n) % n;
+		if (next !== active) playSfx('select');
+		setActive(next);
+	};
 	// Touch screens have no hover for the arrows: a horizontal swipe changes the slide.
 	const swipe = useRef<{ x: number; y: number } | null>(null);
 	const onPointerDown = (e: PointerEvent) => {
@@ -46,12 +51,12 @@ export default function Carousel({ children }: { children: ReactNode }) {
 				{n > 1 && (
 					<>
 						<div className="olm-carousel-nav" style={{ left: 0 }}>
-							<IconButton label="Previous" onClick={() => go(active - 1)}>
+							<IconButton label="Previous" sfx={false} onClick={() => go(active - 1)}>
 								<ChevronLeft />
 							</IconButton>
 						</div>
 						<div className="olm-carousel-nav" style={{ right: 0 }}>
-							<IconButton label="Next" onClick={() => go(active + 1)}>
+							<IconButton label="Next" sfx={false} onClick={() => go(active + 1)}>
 								<ChevronRight />
 							</IconButton>
 						</div>

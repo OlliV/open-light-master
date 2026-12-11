@@ -1,3 +1,4 @@
+import { setSfxEnabled } from 'components/evangelion/sfx';
 import { useMemo } from 'react';
 import { createGlobalState } from 'react-hooks-global-state';
 import type { Paired } from './ble';
@@ -146,6 +147,9 @@ const initialState: GlobalState = {
 
 const { useGlobalState: _useGlobalState, getGlobalState, setGlobalState } = createGlobalState(initialState);
 
+// EVA-UI's sound effects are off until told otherwise: follow the saved setting from the first load.
+if (typeof window !== 'undefined') setSfxEnabled(initialState.sfx);
+
 type ConfigKey = 'avg' | 'hz' | 'sfx' | 'memory';
 
 type SetStateAction<S> = S | ((prevState: S) => S);
@@ -156,6 +160,7 @@ function useGlobalState<StateKey extends keyof GlobalState>(
 
 	const setAndSaveValue = (value: Parameters<typeof setValue>[0]) => {
 		setValue(value);
+		if (key === 'sfx') setSfxEnabled(getGlobalState('sfx'));
 
 		if (['hz', 'avg', 'sfx', 'memory'].includes(key)) {
 			// Defer saving to not disturb the render loop.

@@ -1,8 +1,8 @@
 import { BatteryLevel } from 'components/BatteryLevel';
-import { Alert, IconPopover, type Severity, Text } from 'components/ui';
+import { Alert, IconPopover, playSfx, type Severity, Text } from 'components/ui';
 import { useGlobalState } from 'lib/global';
 import { Bell, Gauge, Sun } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 type Notification = {
 	severity: Severity;
@@ -55,8 +55,27 @@ function useNotifications(): [Notification[], (notification: Notification) => vo
 	return [notifications, clearNotification];
 }
 
+/**
+ * Sound the alert cue when a new error is raised, e.g. the sensor saturates or the LM3
+ * disconnects. Errors already present when the page opens stay quiet.
+ */
+function useAlertCue(notifications: Notification[]) {
+	const errors = notifications
+		.filter((n) => n.severity === 'error')
+		.map((n) => n.text)
+		.join('\n');
+	const seen = useRef<Set<string> | null>(null);
+
+	useEffect(() => {
+		const now = errors ? errors.split('\n') : [];
+		if (seen.current && now.some((t) => !seen.current.has(t))) playSfx('alert');
+		seen.current = new Set(now);
+	}, [errors]);
+}
+
 export default function Notifications() {
 	const [notifications, clearNotification] = useNotifications();
+	useAlertCue(notifications);
 
 	return (
 		<IconPopover

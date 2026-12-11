@@ -64,7 +64,7 @@ export default function Memory() {
 	return (
 		<Stack direction="row" gap={8} align="flex-end" role="group" aria-label="Memory function">
 			<TextField label="Name" value={name} onValueChange={setName} width="18ch" style={{ margin: 0 }} />
-			<Button variant="primary" onClick={handleSave}>
+			<Button variant="primary" sfx="confirm" onClick={handleSave}>
 				Save
 			</Button>
 			<Button onClick={() => setOpenRecall(true)}>Recall</Button>
@@ -183,7 +183,7 @@ function SelectReferenceIlluminant({
 			actions={
 				<>
 					<Button onClick={() => onOpenChange(false)}>Close</Button>
-					<Button variant="primary" disabled={!selected} onClick={handleAdd}>
+					<Button variant="primary" sfx="confirm" disabled={!selected} onClick={handleAdd}>
 						Add
 					</Button>
 				</>

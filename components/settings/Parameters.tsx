@@ -1,4 +1,4 @@
-import { TextField, Checkbox } from 'components/ui';
+import { Checkbox, TextField } from 'components/ui';
 import { useGlobalState } from 'lib/global';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
@@ -48,8 +48,10 @@ export default function Parameters() {
 			/>
 			<ul className="olm-list">
 				<li className="olm-list-item">
-					<Checkbox checked={sfx} onCheckedChange={(v) => setSfx(v)} />
-					<label className="eu-field-label">Sound Effects</label>
+					<Checkbox id="sfx" checked={sfx} onCheckedChange={(v) => setSfx(v)} />
+					<label className="eu-field-label" htmlFor="sfx">
+						Sound Effects
+					</label>
 				</li>
 			</ul>
 		</SettingsCard>

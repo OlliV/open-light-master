@@ -1,18 +1,7 @@
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { Page } from 'components/ui';
+import { MenuItem, Page } from 'components/ui';
 import { Aperture, AudioWaveform, Brackets, ChartColumn, Contrast, Diff, Lightbulb, Rainbow } from 'lucide-react';
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-
-function MenuItem({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
-	return (
-		<Link href={href} className="olm-menu-item">
-			{icon}
-			{children}
-		</Link>
-	);
-}
 
 export default function Home() {
 	return (
