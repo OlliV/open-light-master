@@ -381,7 +381,8 @@
 }
 .olm-list-item {
 	display: grid;
-	grid-template-columns: 18px 1fr auto;
+	grid-template-columns: 18px minmax(0, 1fr) auto auto;
+	min-height: 44px;
 	align-items: center;
 	gap: 10px;
 	padding: 4px 4px 4px 12px;
@@ -399,6 +400,15 @@
 		sans-serif;
 	color: var(--eu-ink);
 	cursor: pointer;
+}
+.olm-list-tag {
+	padding: 3px 5px 2px;
+	border: 1px solid var(--olm-line-2);
+	font:
+		400 10px / 1 var(--eva-mono),
+		monospace;
+	letter-spacing: 0.08em;
+	color: var(--eu-muted);
 }
 .olm-list-empty {
 	padding: 12px;
@@ -776,28 +786,369 @@
 
 /* ---- settings cards ----------------------------------------------------- */
 
-.olm-cards {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: stretch;
-	gap: 16px;
+.olm-plate {
+	display: inline-block;
+	padding: 5px 9px 4px;
+	border: 1.5px solid currentColor;
+	border-radius: var(--fx-radius, 0);
+	font:
+		700 11px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	white-space: nowrap;
 }
+.olm-plate[data-tone="neutral"] {
+	color: var(--eu-muted);
+}
+.olm-plate[data-tone="ok"] {
+	color: var(--eu-mint);
+}
+.olm-plate[data-tone="warn"] {
+	color: var(--olm-live);
+}
+.olm-plate[data-tone="alert"] {
+	color: var(--eu-alert-lift);
+	background: var(--eu-alert);
+	border-color: var(--eu-alert);
+}
+
+/*
+ * Settings: three sections laid out by the panel's size, like the instrument pages.
+ * Narrow (phones): one section at a time, picked with tabs; even a tall phone can't stack
+ * all three. From 600px: device and parameters on the left, memory on the right. Wide, or
+ * a landscape phone: three columns.
+ */
+.olm-settings {
+	container: settings / size;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.olm-settings-grid {
+	height: 100%;
+	max-width: 1400px;
+	margin: 0 auto;
+	display: grid;
+	gap: 8px;
+	/* rows grow to their content and shrink to fit: no stretched, empty cards */
+	align-content: start;
+	grid-template:
+		"device" auto
+		"parameters" auto
+		"memory" minmax(0, max-content)
+		/ minmax(0, 1fr);
+}
+.olm-settings-tabs {
+	grid-area: tabs;
+	display: none;
+	flex-wrap: nowrap;
+}
+.olm-settings-tabs .eu-tab {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 44px;
+}
+.olm-settings-slot {
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+}
+.olm-settings-slot[data-area="device"] {
+	grid-area: device;
+}
+.olm-settings-slot[data-area="parameters"] {
+	grid-area: parameters;
+}
+.olm-settings-slot[data-area="memory"] {
+	grid-area: memory;
+}
+@container settings (max-width: 599px) {
+	.olm-settings-grid {
+		grid-template: "tabs" auto "panel" minmax(0, max-content) / minmax(0, 1fr);
+	}
+	.olm-settings-tabs {
+		display: flex;
+	}
+	.olm-settings-slot[data-area] {
+		grid-area: panel;
+	}
+	.olm-settings-slot:not([data-active]) {
+		display: none;
+	}
+}
+@container settings (min-width: 600px) {
+	.olm-settings-grid {
+		grid-template:
+			"device memory" auto
+			"parameters memory" minmax(0, max-content)
+			/ minmax(0, 1fr) minmax(0, 1.2fr);
+	}
+}
+@container settings (min-width: 1000px) {
+	.olm-settings-grid {
+		grid-template: "device parameters memory" minmax(0, max-content) / minmax(0, 1fr) minmax(0, 1fr) minmax(
+				0,
+				1.2fr
+			);
+	}
+}
+/* landscape phones: too short to stack, too narrow for three columns: tabs in a rail */
+@container settings (min-width: 600px) and (max-height: 459px) {
+	.olm-settings-grid {
+		grid-template: "tabs panel" minmax(0, 1fr) / 168px minmax(0, 1fr);
+	}
+	.olm-settings-tabs {
+		display: flex;
+		flex-direction: column;
+		align-self: start;
+	}
+	.olm-settings-tabs .eu-tab {
+		flex: none;
+		text-align: left;
+		border-right: 0;
+		border-bottom: 1px solid var(--eu-border-soft);
+	}
+	.olm-settings-tabs .eu-tab:last-child {
+		border-bottom: 0;
+	}
+	.olm-settings-slot[data-area] {
+		grid-area: panel;
+	}
+	.olm-settings-slot:not([data-active]) {
+		display: none;
+	}
+	/* short panel: tighter head and button bar, so more entries fit */
+	.olm-settings .olm-settings-head {
+		padding-block: 12px 10px;
+	}
+	.olm-settings .olm-settings-actions {
+		padding-block: 10px;
+	}
+	.olm-settings .olm-settings-hint {
+		display: none;
+	}
+}
+
+/* a section: an EVA-UI dashboard card */
 .olm-settings-card {
+	--olm-pad: 24px;
+	container: settings-card / inline-size;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	width: 17em;
-	min-height: 19em;
-	padding: 16px;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	border-radius: var(--fx-radius-card, 0);
+	box-shadow: var(--fx-shadow, none);
 }
-.olm-settings-card > .olm-settings-body {
+.olm-settings-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 18px var(--olm-pad) 14px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-settings-index {
+	flex: none;
+	font:
+		400 12px / 1 var(--eva-mono),
+		monospace;
+	letter-spacing: 0.08em;
+	color: var(--olm-label);
+}
+.olm-settings-title {
+	min-width: 0;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font:
+		600 18px / 28px var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--fx-white, var(--eu-ink));
+}
+.olm-settings-title svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	color: var(--olm-live);
+}
+.olm-settings-meta {
+	margin-left: auto;
+	font:
+		400 12px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: nowrap;
+}
+.olm-settings-body {
 	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px var(--olm-pad) 16px;
 }
-.olm-settings-card > .olm-btn-row {
-	margin-top: 16px;
+.olm-settings-actions {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	padding: 16px var(--olm-pad);
+	border-top: 1px solid var(--olm-line);
 }
-.olm-settings-card .olm-field {
-	width: 100%;
-	margin: 0 0 8px;
+.olm-settings-actions .eu-btn {
+	min-width: 112px;
+	min-height: 40px;
+}
+.olm-settings-hint {
+	flex: 1 1 160px;
+	font:
+		400 12px / 1.45 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-settings-note {
+	margin: 12px 0 0;
+	font:
+		400 12px / 1.5 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+.olm-settings-note[data-tone="warn"] {
+	color: var(--olm-live);
+}
+.olm-settings-note[data-tone="alert"] {
+	color: var(--eu-alert);
+}
+@container settings-card (max-width: 360px) {
+	.olm-settings-card {
+		--olm-pad: 16px;
+	}
+	.olm-settings-actions .eu-btn {
+		flex: 1 1 0;
+		min-width: max-content;
+	}
+	/* the hint moves under the buttons */
+	.olm-settings-hint {
+		flex-basis: 100%;
+	}
+}
+
+/* a setting: name and explanation on the left, control on the right */
+.olm-setting-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-setting-row:last-child {
+	border-bottom: 0;
+}
+.olm-setting-text {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.olm-setting-title {
+	font:
+		600 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-setting-desc {
+	text-wrap: balance;
+	font:
+		400 12px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-setting-control {
+	flex: none;
+	display: flex;
+	justify-content: flex-end;
+}
+.olm-setting-control .olm-field {
+	width: 104px;
+	margin: 0;
+}
+/* the row's visible name labels the field; its own label is kept for screen readers */
+.olm-setting-control .eu-field-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.olm-setting-control .eu-input {
+	min-height: 40px;
+	/* 16px keeps phones from zooming in on focus */
+	font-size: 16px;
+	text-align: right;
+}
+.olm-setting-control .olm-helper:empty {
+	display: none;
+}
+.olm-setting-control .olm-switch-label {
+	margin: 0;
+}
+
+/* key/value readouts */
+.olm-kv-list {
+	margin: 0;
+}
+.olm-kv {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-kv dt {
+	flex: none;
+	font:
+		600 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--eu-muted);
+}
+.olm-kv dd {
+	min-width: 0;
+	margin: 0;
+	font:
+		400 13px / 1.3 var(--eva-mono),
+		monospace;
+	color: var(--eu-ink);
+	text-align: right;
+	overflow-wrap: anywhere;
+}
+
+.olm-settings-body > .olm-list {
+	margin-top: 12px;
+	overflow: visible;
+}
+/* the memory list pages when its section can't show every entry (see useFitRows) */
+.olm-list-pager {
+	box-sizing: border-box;
+	height: 41px;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding-top: 8px;
 }
 
 /* ---- carousel ----------------------------------------------------------- */

@@ -1,5 +1,5 @@
-import { ActionButton, SettingsCard } from 'components/settings/SettingsCard';
-import { Alert, type Severity } from 'components/ui';
+import { ActionButton, KeyValue, SettingsCard } from 'components/settings/SettingsCard';
+import { type Severity, StatusPlate, type StatusTone } from 'components/ui';
 import { type Paired, pairDevice } from 'lib/ble';
 import { type GlobalState, useGlobalState } from 'lib/global';
 import { Bluetooth } from 'lucide-react';
@@ -10,12 +10,18 @@ type InfoMessage = {
 	severity: Severity;
 };
 
-function DeviceStatus({ severity, children }: { severity: Severity; children: string }) {
-	return <Alert severity={severity}>{children}</Alert>;
+/** What the status plate says, from the pairing state and the last message. */
+function plateFor(isPairing: boolean, paired: boolean, severity: Severity): [StatusTone, string] {
+	if (isPairing) return ['warn', 'Pairing'];
+	if (severity === 'error') return ['alert', 'Error'];
+	if (paired) return ['ok', 'Paired'];
+	if (severity === 'warning') return ['warn', 'Not paired'];
+	return ['neutral', 'Not paired'];
 }
 
 export default function Ble({
 	title,
+	index,
 	globalBtDeviceName,
 	filter,
 	optionalServices,
@@ -23,6 +29,8 @@ export default function Ble({
 	disconnectCb,
 }: {
 	title: string;
+	/** section number on the settings page */
+	index: string;
 	globalBtDeviceName: keyof GlobalState;
 	filter?: Parameters<typeof pairDevice>[0];
 	optionalServices: Parameters<typeof pairDevice>[1];
@@ -108,22 +116,40 @@ export default function Ble({
 		setPairingRequest(true);
 	};
 
+	const [tone, plate] = plateFor(isPairing, !!btDevice, info.severity);
+	// The plate and the device row say what the plain info messages say; show only progress,
+	// warnings and errors under them.
+	const note = info.severity === 'info' && !isPairing ? null : info.message;
+
 	return (
 		<SettingsCard
+			index={index}
 			icon={<Bluetooth />}
 			title={title}
+			meta={<StatusPlate tone={tone}>{plate}</StatusPlate>}
 			actions={
 				<>
 					<ActionButton wait={isPairing} disabled={!btAvailable} onClick={scanDevices}>
 						Scan
 					</ActionButton>
-					<ActionButton wait={false} disabled={!btDevice} onClick={() => unpairDevice()}>
+					<ActionButton variant="secondary" wait={false} disabled={!btDevice} onClick={() => unpairDevice()}>
 						Unpair
 					</ActionButton>
 				</>
 			}
 		>
-			<DeviceStatus severity={info.severity}>{info.message}</DeviceStatus>
+			<dl className="olm-kv-list">
+				<KeyValue k="Device">{btDevice?.device.name ?? '—'}</KeyValue>
+				<KeyValue k="Bluetooth">{btAvailable ? 'Available' : 'Unavailable'}</KeyValue>
+			</dl>
+			{note && (
+				<p className="olm-settings-note" data-tone={tone}>
+					{note}
+				</p>
+			)}
+			{!btAvailable && (
+				<p className="olm-settings-note">This browser has no Web Bluetooth, or it is turned off.</p>
+			)}
 		</SettingsCard>
 	);
 }

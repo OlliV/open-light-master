@@ -1,8 +1,8 @@
-import { Checkbox, TextField } from 'components/ui';
+import { Switch, TextField } from 'components/ui';
 import { useGlobalState } from 'lib/global';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { SettingsCard } from './SettingsCard';
+import { SettingRow, SettingsCard } from './SettingsCard';
 
 export default function Parameters() {
 	const [hz, setHz] = useGlobalState('hz');
@@ -15,50 +15,50 @@ export default function Parameters() {
 	const [avgError, setAvgError] = useState('');
 
 	return (
-		<SettingsCard icon={<SlidersHorizontal />} title="Parameters">
-			<TextField
-				key={`hz-${configLoaded}`}
-				error={!!hzError}
-				label="Poll Hz"
-				defaultValue={`${hz}`}
-				helperText={hzError}
-				inputMode="numeric"
-				end="Hz"
-				onValueChange={(v) => {
-					const newHz = parseInt(v);
-					if (Number.isNaN(newHz) || newHz <= 0 || newHz > 100) {
-						setHzError('Incorrect entry.');
-					} else {
-						if (hzError) setHzError('');
-						setHz(newHz);
-					}
-				}}
-			/>
-			<TextField
-				key={`avg-${configLoaded}`}
-				error={!!avgError}
-				label="Avg Period"
-				defaultValue={`${avg}`}
-				helperText={avgError}
-				inputMode="numeric"
-				onValueChange={(v) => {
-					const newAvg = parseInt(v);
-					if (Number.isNaN(newAvg) || newAvg < 0 || newAvg > 300) {
-						setAvgError('Incorrect entry.');
-					} else {
-						if (avgError) setAvgError('');
-						setAvg(newAvg);
-					}
-				}}
-			/>
-			<ul className="olm-list">
-				<li className="olm-list-item">
-					<Checkbox id="sfx" checked={sfx} onCheckedChange={(v) => setSfx(v)} />
-					<label className="eu-field-label" htmlFor="sfx">
-						Sound Effects
-					</label>
-				</li>
-			</ul>
+		<SettingsCard index="02" icon={<SlidersHorizontal />} title="Parameters">
+			<SettingRow title="Poll rate" description={'LM3 readings per second, 1\u00a0to\u00a0100.'}>
+				<TextField
+					key={`hz-${configLoaded}`}
+					error={!!hzError}
+					label="Poll rate"
+					defaultValue={`${hz}`}
+					helperText={hzError}
+					inputMode="numeric"
+					end="Hz"
+					onValueChange={(v) => {
+						const newHz = parseInt(v, 10);
+						if (Number.isNaN(newHz) || newHz <= 0 || newHz > 100) {
+							setHzError('Enter 1–100.');
+						} else {
+							if (hzError) setHzError('');
+							setHz(newHz);
+						}
+					}}
+				/>
+			</SettingRow>
+			<SettingRow title="Averaging" description={'Smoothing time constant, 0\u00a0to\u00a0300\u00a0s.'}>
+				<TextField
+					key={`avg-${configLoaded}`}
+					error={!!avgError}
+					label="Averaging"
+					defaultValue={`${avg}`}
+					helperText={avgError}
+					inputMode="numeric"
+					end="s"
+					onValueChange={(v) => {
+						const newAvg = parseInt(v, 10);
+						if (Number.isNaN(newAvg) || newAvg < 0 || newAvg > 300) {
+							setAvgError('Enter 0–300.');
+						} else {
+							if (avgError) setAvgError('');
+							setAvg(newAvg);
+						}
+					}}
+				/>
+			</SettingRow>
+			<SettingRow title="Sound effects" description="Short interface cues.">
+				<Switch label="Sound effects" checked={sfx} onCheckedChange={(v) => setSfx(v)} />
+			</SettingRow>
 		</SettingsCard>
 	);
 }

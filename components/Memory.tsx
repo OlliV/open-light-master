@@ -4,43 +4,132 @@ import { type MemoryItem, useGlobalState } from 'lib/global';
 import { getDateTime } from 'lib/locale';
 import { calcRefMeas } from 'lib/spd';
 import * as std from 'lib/spdIlluminants';
-import { MemoryStick, Trash2 } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, MemoryStick, Trash2 } from 'lucide-react';
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-function MemoryList({ style }: { style?: CSSProperties }) {
+/**
+ * Rows per page so the list's section fits the settings grid: the space from the section's
+ * top to the grid's bottom, less the section's own chrome (head, actions, pager). Measured
+ * from the grid, not the section, so the count can grow again when the panel does.
+ */
+function useFitRows(listRef: RefObject<HTMLUListElement | null>, enabled: boolean, count: number): number {
+	const [rows, setRows] = useState(Number.POSITIVE_INFINITY);
+
+	useLayoutEffect(() => {
+		const list = listRef.current;
+		const card = list?.closest<HTMLElement>('.olm-settings-card');
+		const grid = list?.closest<HTMLElement>('.olm-settings-grid');
+		if (!enabled || !list || !card || !grid) return;
+
+		const measure = () => {
+			const item = list.querySelector<HTMLElement>('.olm-list-item');
+			const body = list.parentElement;
+			// a hidden section (another settings tab) has no size to measure
+			if (!item || !body || item.offsetHeight === 0) return;
+			const pager = card.querySelector<HTMLElement>('.olm-list-pager');
+			const room = grid.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+			// the section's fixed parts: head and actions, then the body's padding and the list's margin
+			const px = (v: string) => Number.parseFloat(v) || 0;
+			const b = getComputedStyle(body);
+			const fixed =
+				card.offsetHeight -
+				body.offsetHeight +
+				px(b.paddingTop) +
+				px(b.paddingBottom) +
+				px(getComputedStyle(list).marginTop);
+			const fitsAll = fixed + count * item.offsetHeight <= room;
+			setRows(
+				fitsAll
+					? Number.POSITIVE_INFINITY
+					: Math.max(1, Math.floor((room - fixed - PAGER_HEIGHT) / item.offsetHeight))
+			);
+		};
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(grid);
+		// the section is shown when its tab is picked: measure it then
+		ro.observe(card);
+		return () => ro.disconnect();
+	}, [listRef, enabled, count]);
+
+	return rows;
+}
+const PAGER_HEIGHT = 41;
+
+function MemoryList({ style, paginate }: { style?: CSSProperties; paginate?: boolean }) {
 	const [memory, setMemory] = useGlobalState('memory');
 	const [isClient, setIsClient] = useState(false);
+	const listRef = useRef<HTMLUListElement>(null);
+	const [page, setPage] = useState(0);
 
 	// Hack to avoid hydration errors.
 	useEffect(() => {
 		setIsClient(true);
 	}, []);
 
-	return (
-		<ul className="olm-list" style={style}>
-			{isClient &&
-				memory.map((item: MemoryItem, i: number) => {
-					const id = `memory-item-${i}`;
-					const toggle = (recall: boolean) =>
-						setMemory(memory.map((m: MemoryItem) => (m === item ? { ...m, recall } : m)));
-					const deleteItem = () => setMemory(memory.filter((m: MemoryItem) => m !== item));
+	const perPage = useFitRows(listRef, !!paginate && isClient, memory.length);
+	const pages = Number.isFinite(perPage) ? Math.max(1, Math.ceil(memory.length / perPage)) : 1;
+	const current = Math.min(page, pages - 1);
+	const start = Number.isFinite(perPage) ? current * perPage : 0;
+	const shown = Number.isFinite(perPage) ? memory.slice(start, start + perPage) : memory;
 
-					return (
-						<li key={`${item.created}-${i}`} className="olm-list-item">
-							<Checkbox id={id} checked={item.recall ?? false} onCheckedChange={toggle} />
-							<label htmlFor={id}>{item.name}</label>
-							<IconButton label={`Delete ${item.name}`} size="small" onClick={deleteItem}>
-								<Trash2 />
-							</IconButton>
-						</li>
-					);
-				})}
-			{isClient && memory.length === 0 && (
-				<li className="olm-list-empty">
-					<Text muted>Nothing saved yet.</Text>
-				</li>
+	return (
+		<>
+			<ul ref={listRef} className="olm-list" style={style}>
+				{isClient &&
+					shown.map((item: MemoryItem, j: number) => {
+						const i = start + j;
+						const id = `memory-item-${i}`;
+						const toggle = (recall: boolean) =>
+							setMemory(memory.map((m: MemoryItem) => (m === item ? { ...m, recall } : m)));
+						const deleteItem = () => setMemory(memory.filter((m: MemoryItem) => m !== item));
+
+						return (
+							<li key={`${item.created}-${i}`} className="olm-list-item">
+								<Checkbox id={id} checked={item.recall ?? false} onCheckedChange={toggle} />
+								<label htmlFor={id}>{item.name}</label>
+								<span
+									className="olm-list-tag"
+									title={item.type === 'ref' ? 'Reference illuminant' : 'LM3 measurement'}
+								>
+									{item.type === 'ref' ? 'REF' : 'LM3'}
+								</span>
+								<IconButton label={`Delete ${item.name}`} size="small" onClick={deleteItem}>
+									<Trash2 />
+								</IconButton>
+							</li>
+						);
+					})}
+				{isClient && memory.length === 0 && (
+					<li className="olm-list-empty">
+						<Text muted>Nothing saved yet.</Text>
+					</li>
+				)}
+			</ul>
+			{pages > 1 && (
+				<div className="olm-list-pager">
+					<span className="olm-muted">
+						{start + 1}–{Math.min(memory.length, start + perPage)} of {memory.length}
+					</span>
+					<IconButton
+						label="Previous page"
+						size="small"
+						disabled={current === 0}
+						onClick={() => setPage(current - 1)}
+					>
+						<ChevronLeft />
+					</IconButton>
+					<IconButton
+						label="Next page"
+						size="small"
+						disabled={current >= pages - 1}
+						onClick={() => setPage(current + 1)}
+					>
+						<ChevronRight />
+					</IconButton>
+				</div>
 			)}
-		</ul>
+		</>
 	);
 }
 
@@ -221,6 +310,8 @@ function SelectReferenceIlluminant({
 
 export function MemorySettings() {
 	const [memory, setMemory] = useGlobalState('memory');
+	// the count is only known once the saved memory has loaded
+	const [configLoaded] = useGlobalState('configLoaded');
 	const [openAdd, setOpenAdd] = useState(false);
 	const handleAdd = (label: string, spd: Float64Array) => {
 		setMemory([
@@ -235,13 +326,22 @@ export function MemorySettings() {
 		]);
 	};
 
+	const recalled = memory.filter((m: MemoryItem) => m.recall).length;
+
 	return (
 		<SettingsCard
+			index="03"
 			icon={<MemoryStick />}
 			title="Memory"
-			actions={<ActionButton onClick={() => setOpenAdd(true)}>Add Illuminant</ActionButton>}
+			meta={configLoaded ? `${recalled} / ${memory.length} recalled` : null}
+			actions={
+				<>
+					<ActionButton onClick={() => setOpenAdd(true)}>Add illuminant</ActionButton>
+					<span className="olm-settings-hint">Ticked entries are compared on the measurement pages.</span>
+				</>
+			}
 		>
-			<MemoryList style={{ height: '10em' }} />
+			<MemoryList paginate />
 			<SelectReferenceIlluminant open={openAdd} onOpenChange={setOpenAdd} onAdd={handleAdd} />
 		</SettingsCard>
 	);

@@ -16,3 +16,4 @@ export { DataGrid, type GridColumn } from './DataGrid';
 export { ChartBox, cx, Heading, Overline, Page, Spacer, Stack, Surface, Text, Toolbar } from './layout';
 export { MenuItem } from './MenuItem';
 export { Alert, ButtonPopover, Combobox, Dialog, IconPopover, type Severity } from './overlays';
+export { StatusPlate, type StatusTone } from './StatusPlate';
