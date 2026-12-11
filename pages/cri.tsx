@@ -1,22 +1,17 @@
-import Container from '@mui/material/Container';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import FormGroup from '@mui/material/FormGroup';
-import Paper from '@mui/material/Paper';
-import Switch from '@mui/material/Switch';
-import TextField from '@mui/material/TextField';
-import Box from '@mui/system/Box';
 import Carousel from 'components/Carousel';
 import CCT from 'components/CCT';
 import { Bar, gridColorAuto, pointRotationAuto, Scatter } from 'components/Chart';
 import Duv from 'components/Duv';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { ChartBox, Page, Surface, Switch, TextField } from 'components/ui';
+import { chartColors } from 'lib/chartTheme';
 import type { calcCRI } from 'lib/cri';
 import { useGlobalState } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
 import { useMemo, useState } from 'react';
 
-const lightBlack = 'rgb(50,50,50)';
+const outline = chartColors.line2;
 const swatch = [
 	'rgb(242, 185, 158)',
 	'rgb(206, 177, 82)',
@@ -43,26 +38,26 @@ const swatchBorder = [
 	'rgb(165, 148, 198)',
 	'rgb(233, 155, 193)',
 	'rgb(230, 0, 54)',
-	lightBlack,
+	chartColors.muted,
 	'rgb(0, 137, 94)',
 	'rgb(0, 60, 149)',
-	lightBlack,
+	chartColors.muted,
 	'rgb(0, 96, 68)',
 ];
 
 function CriText({ cri }: { cri: ReturnType<typeof calcCRI> }) {
 	return (
-		<Box>
+		<div>
 			{cri.R.map((r, i) => (
 				<TextField
 					key={`cri${i}`}
 					label={`R${i === 0 ? 'a' : i}`}
-					disabled
-					sx={{ m: 1, width: '15ch' }}
+					readOnly
+					width="10ch"
 					value={`${Math.round(r)}`}
 				/>
 			))}
-		</Box>
+		</div>
 	);
 }
 
@@ -78,8 +73,8 @@ function CriBars({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll: b
 						label: 'CRI',
 						datalabels: { display: false },
 						borderWidth: 1,
-						borderColor: lightBlack,
-						backgroundColor: (c) => (c.dataIndex == 0 ? lightBlack : swatch[c.dataIndex - 1]),
+						borderColor: outline,
+						backgroundColor: (c) => (c.dataIndex === 0 ? chartColors.live : swatch[c.dataIndex - 1]),
 						data: showAll ? cri.R : cri.R.slice(0, 9),
 					},
 				],
@@ -137,10 +132,6 @@ function CriChart({ cri, showAll }: { cri: ReturnType<typeof calcCRI>; showAll?:
 			}}
 			options={{
 				plugins: {
-					// @ts-expect-error
-					customCanvasBackgroundColor: {
-						color: 'white',
-					},
 					tooltip: {
 						enabled: true,
 						callbacks: {
@@ -188,32 +179,27 @@ export default function Cri() {
 	const [chartShowAll, setChartShowAll] = useState(false);
 
 	return (
-		<Container maxWidth="md">
+		<Page>
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title>OLM - CRI</Title>
-				<Paper sx={{ padding: 2 }}>
-					<Box>
-						<CCT value={meas.CCT} />
-						<Duv value={meas.Duv} />
-					</Box>
-					<CriText cri={cri} />
-					<FormGroup>
-						<FormControlLabel
-							control={<Switch onChange={(event) => setChartShowAll(event.target.checked)} />}
-							label="Show R9-R14"
-						/>
-					</FormGroup>
-					<Carousel>
-						<Box sx={{ height: 400 }}>
-							<CriChart cri={cri} showAll={chartShowAll} />
-						</Box>
-						<Box sx={{ height: 400 }}>
-							<CriBars cri={cri} showAll={chartShowAll} />
-						</Box>
-					</Carousel>
-				</Paper>
-			</Box>
-		</Container>
+			<Title>OLM - CRI</Title>
+			<Surface>
+				<div>
+					<CCT value={meas.CCT} />
+					<Duv value={meas.Duv} />
+				</div>
+				<CriText cri={cri} />
+				<div style={{ margin: '8px 8px 16px' }}>
+					<Switch after="Show R9-R14" onCheckedChange={setChartShowAll} />
+				</div>
+				<Carousel>
+					<ChartBox height={400}>
+						<CriChart cri={cri} showAll={chartShowAll} />
+					</ChartBox>
+					<ChartBox height={400}>
+						<CriBars cri={cri} showAll={chartShowAll} />
+					</ChartBox>
+				</Carousel>
+			</Surface>
+		</Page>
 	);
 }

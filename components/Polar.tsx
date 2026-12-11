@@ -1,3 +1,4 @@
+import { chartColors } from 'lib/chartTheme';
 import { useMemo } from 'react';
 import { makeChartTitle, Scatter } from './Chart';
 
@@ -12,7 +13,7 @@ const axisAngles = [
 const lines = axisAngles.map((t) => ({
 	type: 'line',
 	drawTime: 'beforeDatasetsDraw',
-	borderColor: 'lightGrey',
+	borderColor: chartColors.line2,
 	borderWidth: 1,
 	xMin: 0,
 	yMin: 0,
@@ -118,8 +119,8 @@ export default function Polar({
 								xMax: 1,
 								yMin: -1,
 								yMax: 1,
-								borderColor: 'lightGrey',
-								backgroundColor: 'white',
+								borderColor: chartColors.line2,
+								backgroundColor: 'transparent',
 							},
 							{
 								type: 'ellipse',
@@ -128,8 +129,8 @@ export default function Polar({
 								xMax: 0.5,
 								yMin: -0.5,
 								yMax: 0.5,
-								borderColor: 'lightGrey',
-								backgroundColor: 'white',
+								borderColor: chartColors.line2,
+								backgroundColor: 'transparent',
 							},
 							// @ts-expect-error
 							...lines,

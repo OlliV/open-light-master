@@ -1,12 +1,9 @@
-import Container from '@mui/material/Container';
-import InputAdornment from '@mui/material/InputAdornment';
-import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
-import Box from '@mui/system/Box';
 import MyHead from 'components/MyHead';
 import Polar from 'components/Polar';
 import Title from 'components/Title';
+import { ChartBox, Page, Surface, TextField } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
+import { chartColors } from 'lib/chartTheme';
 import { useGlobalState } from 'lib/global';
 import { Oklab2Oklch, XYZD65toOklab } from 'lib/Oklab';
 import { normalize2 } from 'lib/vector';
@@ -33,7 +30,7 @@ export default function Text() {
 	const r = normalize2([meas.V1, meas.B1, meas.G1, meas.Y1, meas.O1, meas.R1]);
 	const wls = {
 		borderColor: borderColorSelector,
-		backgroundColor: 'hsla(35, 40%, 40%, 50%)',
+		backgroundColor: chartColors.liveFill,
 		data: [
 			{ r: r[5], angle: 0, label: '650 nm' },
 			{ r: r[4], angle: 0.7803367085666647, label: '600 nm' },
@@ -51,62 +48,35 @@ export default function Text() {
 	const [, okC, okH] = Oklab2Oklch(...XYZD65toOklab(X, Y, Z));
 
 	return (
-		<Container maxWidth="md">
+		<Page>
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title>OLM - Color</Title>
-				<Paper sx={{ padding: 2 }}>
-					<Box>
-						<TextField
-							label="L*a*b*"
-							disabled
-							sx={{ m: 1, width: '28ch' }}
-							value={`${Lab[0].toFixed(3)}, ${Lab[1].toFixed(3)}, ${Lab[2].toFixed(3)}`}
-						/>
-						<TextField
-							label="Hue"
-							disabled
-							sx={{ m: 1, width: '10ch' }}
-							value={posHab}
-							slotProps={{
-								input: {
-									endAdornment: <InputAdornment position="end">°</InputAdornment>,
-								},
-							}}
-						/>
-						<TextField
-							label="Chroma"
-							disabled
-							sx={{ m: 1, width: '10ch' }}
-							value={`${Math.round(chroma)}`}
-						/>
-						<TextField
-							label="Sat"
-							disabled
-							sx={{ m: 1, width: '10ch' }}
-							value={`${Math.round(sat * 100)}`}
-							slotProps={{
-								input: {
-									endAdornment: <InputAdornment position="end">%</InputAdornment>,
-								},
-							}}
-						/>
-					</Box>
-					<Container sx={{ height: '400px', width: '100%', maxWidth: '400px' }}>
-						<Polar
-							title="Hue vs Sat"
-							pointer={{
-								borderColor: 'black',
-								backgroundColor: `oklch(45% ${okC} ${(okH * 180) / Math.PI})`,
-								r: sat,
-								angle: okH,
-							}}
-							// @ts-expect-error
-							datasets={[wls]}
-						/>
-					</Container>
-				</Paper>
-			</Box>
-		</Container>
+			<Title>OLM - Color</Title>
+			<Surface>
+				<div>
+					<TextField
+						label="L*a*b*"
+						readOnly
+						width="28ch"
+						value={`${Lab[0].toFixed(3)}, ${Lab[1].toFixed(3)}, ${Lab[2].toFixed(3)}`}
+					/>
+					<TextField label="Hue" readOnly width="10ch" value={`${posHab}`} end="°" />
+					<TextField label="Chroma" readOnly width="10ch" value={`${Math.round(chroma)}`} />
+					<TextField label="Sat" readOnly width="10ch" value={`${Math.round(sat * 100)}`} end="%" />
+				</div>
+				<ChartBox height={400} maxWidth={400}>
+					<Polar
+						title="Hue vs Sat"
+						pointer={{
+							borderColor: chartColors.ink,
+							backgroundColor: `oklch(65% ${okC} ${(okH * 180) / Math.PI})`,
+							r: sat,
+							angle: okH,
+						}}
+						// @ts-expect-error
+						datasets={[wls]}
+					/>
+				</ChartBox>
+			</Surface>
+		</Page>
 	);
 }

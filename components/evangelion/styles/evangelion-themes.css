@@ -1,0 +1,959 @@
+/* EVA-UI · THEMES
+   evangelion.css is the ORIGINAL theme. This file only overrides it.
+   Everything here is scoped to .eu-shell[data-fui], which the shell sets only
+   for the two modern themes:
+
+   - data-theme="modern": the shadcn preset beXRUM4I (style Sera, zinc,
+     Geist, radius none), dark, for surfaces and type. Data keeps its colour:
+     amber live values, red alarm, a blue second series.
+   - data-theme="mono": the same in pure greys, no hue, no glow.
+
+   A theme only restyles. Every component keeps its markup, geometry and
+   drawing; the two canvases take their colours from components/evangelion/theme.tsx.
+
+   Sections: 1 palette · 2 type · 3 cards · 4 controls ·
+   5 instruments (A.T. field, countdown, meters, triad) ·
+   6 fit and finish · 7 breath (spacing) · 8 connector board. */
+
+/* the theme switch in the top bar, in every theme */
+.eu-theme-seg .eu-seg-item {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+/* ============================================================================
+   1 · PALETTE
+   ============================================================================ */
+/* Modern takes its surfaces, neutrals, radius and type from the shadcn
+   preset beXRUM4I (style Sera, base Zinc, Geist, radius none), dark. The
+   preset is all zinc, so the data colours are EVA-UI's own, laid on top:
+   amber for live values, vermilion for alarm, blue for the second series. */
+.eu-shell[data-fui] {
+  --fx-ink: #09090b;        /* background  oklch(0.141 0.005 285.823) */
+  --fx-white: #fafafa;      /* foreground  oklch(0.985 0 0) */
+  --fx-grey: #9f9fa9;       /* muted-foreground oklch(0.705 0.015 286.067) */
+  --fx-grey-mid: #71717b;   /* ring oklch(0.552 0.016 285.938) */
+  --fx-grey-dim: #27272a;
+  --fx-off: #1f1f23;
+  --fx-plate: #09090b;
+  /* data */
+  --fx-yellow: #d5b465;
+  --fx-yellow-mid: #8a733f;
+  --fx-yellow-dim: #372d17;
+  --fx-red: #e0361c;
+  --fx-red-fill: #7e1f10;
+  --fx-frame: #e8441f;
+  --fx-frame-mid: #8c2810;
+  --fx-frame-dim: #331007;
+  --fx-blue: #5a69c4;
+  --fx-blue-lit: #8f9bdc;
+
+  --eu-bg: var(--fx-ink);
+  --eu-surface: #0f0f12;
+  --eu-surface-2: #18181b;
+  --eu-accent: var(--fx-yellow);
+  --eu-accent-ink: var(--fx-ink);
+  /* surfaces: card and popover oklch(0.21 0.006 285.885), muted/secondary/
+     accent oklch(0.274 0.006 286.033), border white 10%, input white 15%.
+     Sera cards carry no border, no radius and no shadow. */
+  --fx-card: #18181b;
+  --fx-card-2: #27272a;
+  --fx-card-border: transparent;
+  --fx-card-blur: none;
+  --fx-line: rgba(255, 255, 255, 0.1);
+  --fx-line-2: rgba(255, 255, 255, 0.15);
+  --fx-overlay: #18181b;
+  --fx-radius: 0px;
+  --fx-radius-card: 0px;
+  --fx-shadow: none;
+
+  /* one family: Geist for everything, Geist Mono where the original is mono */
+  --eva-wide: var(--eva-geist), ui-sans-serif, system-ui;
+  --eva-telop: var(--eva-geist), ui-sans-serif, system-ui;
+  --eva-display: var(--eva-geist), ui-sans-serif, system-ui;
+  --eva-serif: var(--eva-geist), ui-sans-serif, system-ui;
+  --eva-mono: var(--eva-geist-mono), ui-monospace;
+  --eva-type: var(--eva-geist-mono), ui-monospace;
+  font-family: var(--eva-geist), ui-sans-serif, system-ui, sans-serif;
+
+  --eu-border: var(--fx-line-2);
+  --eu-border-soft: var(--fx-line);
+  --eu-ink: var(--fx-white);
+  --eu-muted: #9f9fa9;
+  --eu-mint: var(--fx-grey);
+  --eu-alert: var(--fx-red);
+  --eu-alert-lift: var(--fx-ink);
+  --eu-blue: var(--fx-blue);
+  --eu-glow: none;
+  --eu-alert-glow: none;
+}
+
+.eu-shell[data-theme="mono"] {
+  --fx-ink: #0a0a0a;
+  --fx-frame: #6a6a6a;
+  --fx-frame-mid: #444444;
+  --fx-frame-dim: #232323;
+  --fx-yellow: #e9e9e9;
+  --fx-yellow-mid: #8a8a8a;
+  --fx-yellow-dim: #333333;
+  --fx-grey: #9c9c9c;
+  --fx-grey-mid: #5f5f5f;
+  --fx-grey-dim: #262626;
+  --fx-white: #ffffff;
+  --fx-red: #ffffff;
+  --fx-red-fill: #8c8c8c;
+  --fx-blue: #7a7a7a;
+  --fx-blue-lit: #b4b4b4;
+  --fx-off: #1a1a1a;
+  --fx-plate: #0a0a0a;
+  --fx-card: #171717;
+  --fx-card-2: #212121;
+  --fx-line: rgba(255, 255, 255, 0.1);
+  --fx-line-2: rgba(255, 255, 255, 0.16);
+  --fx-overlay: #171717;
+  --eu-surface: #0e0e0e;
+  --eu-surface-2: #171717;
+  --eu-muted: #a1a1a1;
+}
+
+body:has(.eu-shell[data-fui]) {
+  background-color: #09090b;
+}
+body:has(.eu-shell[data-theme="mono"]) {
+  background-color: #0a0a0a;
+}
+body:has(.eu-shell[data-fui]) ::selection {
+  background-color: var(--fx-yellow, #d5b465);
+  color: #09090b;
+}
+
+/* ============================================================================
+   2 · TYPE
+   Geist throughout, set the way the Sera style sets it: uppercase tracked
+   labels, buttons and card titles, 14px names, semibold readouts. Kanji stays
+   in Mincho, since Geist has no kanji.
+   ============================================================================ */
+.eu-shell[data-fui][data-fui] :where(
+  .eu-top-nav-btn, .eu-mobile-menu-btn, .eu-showcase-chrome, .eu-kpi-top, .eu-dash-card-title,
+  .eu-inline-switch, .eu-side-section, .eu-panel-head, .eu-doc-tab, .eu-alert-title, .eu-badge,
+  .eu-btn, .eu-ep-sub, .eu-cd-en, .eu-cd-lamp, .eu-cd-power-box small, .eu-cd-mid-plate small,
+  .eu-ctrl-lbl, .eu-field-label, .eu-life-head, .eu-life-lbl, .eu-seg-item, .eu-tab, .eu-table th,
+  .eu-toggle, .eu-search-title,
+  .eu-atf-headline, .eu-atf-subline, .eu-pop-title, .eu-mono-label, .eu-theme-trigger, .eu-install-head, .eu-section-h, .eu-toc-head,
+  .eu-toast-msg, .eu-chamber-verdict
+) {
+  font-family: var(--eva-geist), ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  font-stretch: normal;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-btn, .eu-seg-item, .eu-tab, .eu-doc-tab, .eu-toggle) {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-btn {
+  letter-spacing: 0.1em;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-badge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-cd-lamp, .eu-cd-mid-plate small) {
+  font-size: 8px;
+}
+.eu-shell[data-fui][data-fui] :where(
+  .eu-side-item, .eu-acc-trigger, .eu-check-label, .eu-coll-title, .eu-select-trigger, .eu-select-item,
+  .eu-search-row, .eu-dir-name, .eu-dialog-title, .eu-chamber-name
+) {
+  font-family: var(--eva-geist), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-dir-name {
+  font-size: 14px;
+}
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-dialog-title, .eu-chamber-name) {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+/* readouts: semibold, tight, tabular */
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-kpi-val, .eu-doc-title, .eu-atf-unit, .eu-sample-sans) {
+  font-family: var(--eva-geist), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-stretch: normal;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-doc-title {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-kpi-val {
+  font-size: 30px;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-brand-name {
+  font: 600 14px/1 var(--eva-geist), sans-serif;
+  letter-spacing: 0.05em;
+  text-shadow: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-brand-jp {
+  font-size: 16px;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-hero-ep {
+  font: 500 12px/1 var(--eva-geist), sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--eu-muted);
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-hero-jp {
+  color: var(--fx-red);
+  text-shadow: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-hero-en {
+  font: 600 clamp(24px, 3vw, 36px)/1 var(--eva-geist), sans-serif;
+  letter-spacing: 0.05em;
+  color: var(--fx-white);
+  text-shadow: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-dash-jp, .eu-kpi-jp, .eu-doc-jp, .eu-dir-jp) {
+  color: var(--eu-muted);
+  text-shadow: none;
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-sample-mincho {
+  color: var(--fx-red);
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-sample-sans {
+  color: var(--fx-white);
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-sample-serif {
+  font: 500 14px/1 var(--eva-geist), sans-serif;
+  letter-spacing: 0;
+  transform: none;
+  color: var(--fx-white);
+}
+.eu-shell[data-fui][data-fui][data-fui] .eu-sample-outline {
+  font: 600 48px/0.9 var(--eva-geist-mono), monospace;
+  letter-spacing: -0.02em;
+  color: var(--fx-white);
+  -webkit-text-stroke: 0;
+}
+
+/* ============================================================================
+   3 · CARDS
+   Sera cards: a solid surface one step up from the page, square, with no
+   border and no shadow. Instruments inside a card sit straight on it.
+   ============================================================================ */
+.eu-shell[data-fui] {
+  background: var(--fx-plate);
+}
+.eu-shell[data-fui] .eu-topbar {
+  border-bottom: 1px solid var(--fx-line);
+  box-shadow: none;
+}
+.eu-shell[data-fui] .eu-sidebar {
+  border-right: 1px solid var(--fx-line);
+  background: transparent;
+}
+/* on a phone the sidebar is a drawer over the page: it needs a surface */
+@media (max-width: 1023px) {
+  .eu-shell[data-fui] .eu-sidebar {
+    background: var(--fx-plate);
+  }
+}
+.eu-shell[data-fui] .eu-layout {
+  border-inline-color: transparent;
+}
+.eu-shell[data-fui] :is(
+  .eu-dash-bar, .eu-kpi-card, .eu-dash-card, .eu-hero-card, .eu-panel, .eu-doc-header, .eu-doc-tabs,
+  .eu-install-box, .eu-accordion, .eu-collapsible, .eu-tabs, .eu-countdown-chassis, .eu-life-box,
+  .eu-harmonics-frame, .eu-table-wrap
+) {
+  border: 1px solid var(--fx-card-border);
+  border-radius: var(--fx-radius-card);
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow);
+  -webkit-backdrop-filter: var(--fx-card-blur);
+  backdrop-filter: var(--fx-card-blur);
+}
+/* a card inside a card is one step lighter, never a second frame */
+.eu-shell[data-fui] :is(.eu-panel, .eu-doc-tabs, .eu-dash-card) :is(.eu-install-box, .eu-accordion, .eu-collapsible, .eu-tabs) {
+  border-radius: max(0px, calc(var(--fx-radius-card) - 4px));
+  background: var(--fx-card-2);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* the dashboard has no frame, and an instrument inside a card carries no box of its own */
+.eu-shell[data-fui] :is(.eu-showcase-frame, .eu-dash),
+.eu-shell[data-fui] .eu-dash-card :is(.eu-harmonics-frame, .eu-life-box, .eu-table-wrap) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+/* head strips: no slab and no rule, just a tracked title */
+.eu-shell[data-fui] :is(.eu-showcase-chrome, .eu-dash-card-head, .eu-panel-head, .eu-doc-tabs-bar, .eu-tablist) {
+  background: transparent;
+  border-bottom: 1px solid transparent;
+}
+.eu-shell[data-fui] :is(.eu-doc-tabs-bar, .eu-tablist) {
+  border-bottom-color: var(--fx-line);
+}
+.eu-shell[data-fui] :is(.eu-showcase-chrome, .eu-dash-card-head, .eu-panel-head) {
+  color: var(--fx-white);
+}
+.eu-shell[data-fui][data-fui][data-fui] :is(.eu-dash-card-title, .eu-panel-head) {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.05em;
+  color: var(--fx-white);
+}
+.eu-shell[data-fui] .eu-showcase-chrome-right {
+  color: var(--eu-muted);
+}
+.eu-shell[data-fui] .eu-showcase-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--fx-yellow);
+  box-shadow: none;
+}
+.eu-shell[data-fui] .eu-dash-harmonics {
+  border-bottom-width: 1px;
+}
+.eu-shell[data-fui] .eu-preview-stage {
+  background: transparent;
+}
+.eu-shell[data-fui] :is(.eu-code-stage, .eu-variant-code) {
+  background: var(--fx-ink);
+}
+.eu-shell[data-fui] .eu-side-item[data-active="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fx-yellow);
+  box-shadow: inset 2px 0 0 var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-top-nav-btn[data-active="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fx-yellow);
+  box-shadow: inset 0 -1px 0 var(--fx-yellow);
+}
+
+/* ============================================================================
+   4 · CONTROLS
+   Nothing is a solid slab. The live state is yellow type over a hairline;
+   danger is a red outline on dark red glass.
+   ============================================================================ */
+.eu-shell[data-fui] :is(
+  .eu-copy-btn, .eu-alert, .eu-badge, .eu-btn, .eu-check-row, .eu-radio-row, .eu-check-box, .eu-radio-btn,
+  .eu-cd-power-box, .eu-input-group, .eu-input, .eu-textarea, .eu-prog-track, .eu-popover, .eu-tooltip,
+  .eu-seg, .eu-select-trigger, .eu-select-content, .eu-switch-row, .eu-switch, .eu-toast, .eu-toggle,
+  .eu-dialog, .eu-search-trigger, .eu-kbd, .eu-count-pill, .eu-mobile-menu-btn, .eu-episode-card,
+  .eu-monolith-card
+) {
+  border-width: 1px;
+  border-color: var(--fx-line-2);
+  border-radius: var(--fx-radius);
+  box-shadow: none;
+}
+.eu-shell[data-fui] :is(.eu-popover, .eu-tooltip, .eu-select-content, .eu-dialog, .eu-toast) {
+  border-color: var(--fx-line);
+  border-radius: max(0px, calc(var(--fx-radius-card) - 4px));
+  background: var(--fx-overlay);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+}
+.eu-shell[data-fui] .eu-dialog[data-variant="emergency"],
+.eu-shell[data-fui] .eu-toast[data-variant="emergency"],
+.eu-shell[data-fui] .eu-alert[data-variant="emergency"] {
+  border-color: color-mix(in srgb, var(--fx-red) 32%, transparent);
+  background: color-mix(in srgb, var(--fx-red-fill) 16%, var(--fx-overlay));
+}
+.eu-shell[data-fui] .eu-alert {
+  border-color: transparent;
+  background: var(--fx-card);
+}
+.eu-shell[data-fui] .eu-alert-rail {
+  width: 2px;
+}
+
+/* buttons: Sera's 40px uppercase blocks. Default is secondary, primary is
+   the light block, nominal is the outline, emergency is destructive. */
+.eu-shell[data-fui] .eu-btn {
+  min-height: 40px;
+  padding: 0 24px;
+  border-color: transparent;
+  background: var(--fx-card-2);
+  color: var(--fx-white);
+}
+.eu-shell[data-fui] .eu-btn[data-variant="primary"] {
+  border-color: transparent;
+  background: var(--fx-yellow);
+  color: var(--fx-card);
+  box-shadow: none;
+}
+.eu-shell[data-fui] .eu-btn[data-variant="nominal"] {
+  border-color: var(--fx-line-2);
+  background: transparent;
+  color: var(--fx-white);
+}
+.eu-shell[data-fui] .eu-btn[data-variant="emergency"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--fx-red) 20%, transparent);
+  color: var(--fx-red);
+  box-shadow: none;
+}
+.eu-shell[data-fui] .eu-btn[data-variant="monolith"] {
+  border-color: var(--fx-line-2);
+  background: transparent;
+  color: var(--fx-white);
+  font-family: var(--eva-wide), sans-serif;
+}
+
+/* badges: Sera's are bare uppercase text, coloured by state */
+.eu-shell[data-fui] .eu-badge {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fx-yellow);
+  padding: 0;
+}
+.eu-shell[data-fui] .eu-badge[data-variant="blue"] {
+  color: var(--fx-blue-lit);
+}
+.eu-shell[data-fui] .eu-badge[data-variant="mint"] {
+  color: var(--eu-muted);
+}
+.eu-shell[data-fui] .eu-badge[data-variant="emergency"],
+.eu-shell[data-fui] .eu-badge[data-variant="red-plate"] {
+  color: var(--fx-red);
+}
+.eu-shell[data-fui] .eu-badge[data-variant="monolith"] {
+  color: var(--fx-white);
+}
+
+/* segmented control, tabs, toggles: the selected item is type over a hairline */
+.eu-shell[data-fui] .eu-seg {
+  padding: 3px;
+  border-color: transparent;
+  background: var(--fx-card-2);
+}
+.eu-shell[data-fui] .eu-seg-item {
+  border: 1px solid transparent;
+}
+.eu-shell[data-fui] :is(.eu-seg-item, .eu-tab, .eu-doc-tab) {
+  color: var(--eu-muted);
+}
+.eu-shell[data-fui] .eu-seg-item[data-selected],
+.eu-shell[data-fui] .eu-seg-item[aria-checked="true"],
+.eu-shell[data-fui] .eu-tab[data-selected],
+.eu-shell[data-fui] .eu-tab[aria-selected="true"],
+.eu-shell[data-fui] .eu-doc-tab[data-selected],
+.eu-shell[data-fui] .eu-doc-tab[aria-selected="true"] {
+  border-color: var(--fx-line-2);
+  background: color-mix(in srgb, var(--fx-white) 4.5%, transparent);
+  color: var(--fx-white);
+  box-shadow: none;
+}
+.eu-shell[data-fui] .eu-seg-item[data-tone="mint"][data-selected],
+.eu-shell[data-fui] .eu-seg-item[data-tone="mint"][aria-checked="true"] {
+  background: color-mix(in srgb, var(--fx-grey) 8%, transparent);
+  color: var(--fx-white);
+  box-shadow: inset 0 -1px 0 var(--fx-grey);
+}
+.eu-shell[data-fui] .eu-seg-item[data-tone="alert"][data-selected],
+.eu-shell[data-fui] .eu-seg-item[data-tone="alert"][aria-checked="true"] {
+  background: color-mix(in srgb, var(--fx-red-fill) 26%, transparent);
+  color: var(--fx-red);
+  box-shadow: inset 0 -1px 0 var(--fx-red);
+}
+.eu-shell[data-fui] .eu-toggle {
+  background: transparent;
+  color: var(--fx-yellow-mid);
+}
+.eu-shell[data-fui] .eu-toggle[data-pressed],
+.eu-shell[data-fui] .eu-toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--fx-yellow) 38%, transparent);
+  background: color-mix(in srgb, var(--fx-yellow) 8%, transparent);
+  color: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-mode-opt[data-active="true"] {
+  background: transparent;
+  color: var(--fx-yellow);
+  box-shadow: inset 0 -1px 0 var(--fx-yellow);
+}
+
+/* select */
+.eu-shell[data-fui] .eu-select-trigger {
+  background: transparent;
+  color: var(--fx-white);
+}
+.eu-shell[data-fui] .eu-select-item[data-selected] {
+  background: transparent;
+  color: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-select-item[data-highlighted] {
+  background: color-mix(in srgb, var(--fx-yellow) 10%, transparent);
+  color: var(--fx-yellow);
+}
+
+/* check, radio, switch */
+.eu-shell[data-fui] :is(.eu-check-row, .eu-radio-row, .eu-switch-row) {
+  background: var(--fx-card-2);
+  border-color: transparent;
+}
+.eu-shell[data-fui] :is(.eu-check-box, .eu-radio-btn) {
+  border-color: var(--fx-line-2);
+  background: transparent;
+  color: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-radio-dot {
+  background: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-check-jp {
+  color: var(--fx-yellow-mid);
+}
+.eu-shell[data-fui] .eu-switch {
+  border-color: var(--fx-line-2);
+  background: transparent;
+}
+.eu-shell[data-fui] .eu-switch-thumb {
+  background: var(--fx-grey-mid);
+}
+.eu-shell[data-fui] .eu-switch[data-checked],
+.eu-shell[data-fui] .eu-switch[aria-checked="true"] {
+  border-color: var(--fx-yellow);
+  background: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-switch[data-checked] .eu-switch-thumb,
+.eu-shell[data-fui] .eu-switch[aria-checked="true"] .eu-switch-thumb {
+  background: var(--fx-card);
+}
+
+/* slider: a hairline, a yellow run, and the same thumb in outline */
+.eu-shell[data-fui] .eu-slider-track {
+  height: 1px;
+  background: var(--fx-yellow-dim);
+}
+.eu-shell[data-fui] .eu-slider-fill {
+  top: -1px;
+  bottom: -1px;
+  background: var(--fx-yellow);
+  box-shadow: none;
+}
+/* a solid tab with a dark core line: an outlined box at this size read as
+   a missing-glyph box */
+.eu-shell[data-fui] .eu-slider-thumb {
+  width: 6px;
+  height: 18px;
+  border: 0;
+  background: var(--fx-yellow);
+  box-shadow: 0 0 0 2px var(--fx-ink);
+}
+
+/* inputs */
+.eu-shell[data-fui] :is(.eu-input, .eu-textarea, .eu-input-group, .eu-search-trigger) {
+  background: transparent;
+}
+/* Sera fields are a single underline */
+.eu-shell[data-fui] :is(.eu-input, .eu-textarea, .eu-input-group, .eu-select-trigger) {
+  border-color: transparent;
+  border-bottom-color: var(--fx-line-2);
+}
+.eu-shell[data-fui] .eu-input-clear {
+  background: transparent;
+}
+
+/* hazard bands keep their diagonal stripes, drawn as a thin hatch */
+.eu-shell[data-fui] :is(.eu-alert-hazard, .eu-dialog-hazard) {
+  background: repeating-linear-gradient(-45deg, var(--fx-red) 0 1px, transparent 1px 7px);
+  opacity: 0.85;
+}
+.eu-shell[data-fui] .eu-dialog-hazard {
+  border-bottom: 1px solid var(--fx-line);
+}
+
+/* table */
+.eu-shell[data-fui] .eu-table th {
+  background: transparent;
+  border-bottom: 1px solid var(--fx-line);
+  color: var(--fx-yellow-mid);
+}
+.eu-shell[data-fui] .eu-table td {
+  border-bottom-color: var(--fx-line);
+}
+
+/* accordion */
+.eu-shell[data-fui] .eu-acc-trigger[aria-expanded="true"] {
+  background: transparent;
+  color: var(--fx-yellow);
+  box-shadow: inset 2px 0 0 var(--fx-yellow);
+}
+
+/* show-specific cards keep their composition, drawn thin */
+.eu-shell[data-fui] :is(.eu-episode-card, .eu-monolith-card) {
+  background: var(--fx-ink);
+  color: var(--fx-white);
+}
+.eu-shell[data-fui] .eu-mono-label {
+  border-top: 1px solid var(--fx-red);
+  color: var(--fx-white);
+}
+
+/* ============================================================================
+   5 · INSTRUMENTS
+   ============================================================================ */
+
+
+/* ---- countdown: black glass, the numerals, hairline lamps ------------------ */
+.eu-shell[data-fui] .eu-countdown-chassis {
+  --cd-col: var(--fx-red);
+  --cd-dim: var(--fx-grey-dim);
+  --cd-beam: linear-gradient(90deg, var(--fx-red), transparent);
+}
+.eu-shell[data-fui] .eu-countdown-chassis[data-power="external"] {
+  --cd-col: var(--fx-yellow);
+  --cd-beam: linear-gradient(90deg, var(--fx-yellow), transparent);
+}
+.eu-shell[data-fui] .eu-cd-beam-top {
+  height: 1px;
+  opacity: 0.7;
+}
+.eu-shell[data-fui] .eu-7seg-off {
+  fill: var(--fx-off);
+}
+.eu-shell[data-fui] .eu-7seg-on {
+  fill: var(--cd-col, var(--fx-red));
+}
+.eu-shell[data-fui] .eu-cd-lamps {
+  padding: 6px 0 0;
+  background: none;
+  border-top: 1px solid var(--fx-line);
+}
+.eu-shell[data-fui] .eu-cd-lamp {
+  background: transparent;
+  color: var(--fx-yellow-mid);
+}
+.eu-shell[data-fui] .eu-cd-lamp-bar {
+  height: 2px;
+  background: var(--fx-grey-dim);
+}
+.eu-shell[data-fui] .eu-cd-lamp[data-selected],
+.eu-shell[data-fui] .eu-cd-lamp[aria-checked="true"] {
+  color: var(--cd-col);
+}
+.eu-shell[data-fui] .eu-cd-lamp[data-selected] .eu-cd-lamp-bar,
+.eu-shell[data-fui] .eu-cd-lamp[aria-checked="true"] .eu-cd-lamp-bar {
+  background: var(--cd-col);
+}
+.eu-shell[data-fui] .eu-cd-power-box {
+  background: transparent;
+  border-color: var(--fx-grey-dim);
+  color: var(--fx-grey-mid);
+}
+.eu-shell[data-fui] .eu-cd-power-box strong {
+  font-size: 22px;
+}
+.eu-shell[data-fui] .eu-cd-power-box[data-lit="true"] {
+  border-color: var(--cd-col);
+  color: var(--cd-col);
+}
+.eu-shell[data-fui] .eu-cd-stripes,
+.eu-shell[data-fui] .eu-cd-power-box[data-lit="true"] .eu-cd-stripes {
+  background: repeating-linear-gradient(-48deg, var(--cd-col) 0 1px, transparent 1px 7px);
+  opacity: 0;
+}
+.eu-shell[data-fui] .eu-cd-power-box[data-lit="true"] .eu-cd-stripes {
+  opacity: 0.6;
+}
+.eu-shell[data-fui] .eu-cd-mid-plate {
+  border-color: var(--fx-line);
+  color: var(--fx-yellow-mid);
+}
+
+/* ---- meters: the same cells in outline, and hairline bars ------------------ */
+.eu-shell[data-fui] .eu-life-seg {
+  border: 1px solid var(--fx-grey-dim);
+  background: transparent;
+}
+.eu-shell[data-fui] .eu-life-seg[data-lit="true"] {
+  border-color: var(--fx-blue);
+  background: color-mix(in srgb, var(--fx-blue) 42%, transparent);
+}
+.eu-shell[data-fui] .eu-life-seg[data-lit="true"]:nth-child(odd) {
+  border-color: var(--fx-blue-lit);
+  background: color-mix(in srgb, var(--fx-blue-lit) 38%, transparent);
+}
+.eu-shell[data-fui] .eu-life-seg[data-lit="true"][data-bad="true"] {
+  border-color: var(--fx-red);
+  background: linear-gradient(var(--fx-yellow), var(--fx-yellow)) center / 60% 1px no-repeat, var(--fx-red-fill);
+}
+.eu-shell[data-fui] .eu-safety-line {
+  height: 0;
+  background: none;
+  border-top: 1px dashed var(--fx-white);
+  box-shadow: none;
+  opacity: 0.7;
+}
+.eu-shell[data-fui] .eu-prog-track {
+  height: 5px;
+  border: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--fx-yellow-dim) 0 1px, transparent 1px 10px) bottom / 100% 2px no-repeat;
+  overflow: visible;
+}
+.eu-shell[data-fui] .eu-prog-fill {
+  height: 3px;
+}
+.eu-shell[data-fui] .eu-prog-mint {
+  background: var(--fx-yellow);
+}
+.eu-shell[data-fui] .eu-prog-alert {
+  background: var(--fx-red);
+}
+
+/* ---- triad: the same notched plate as dark glass, outlined in the vote's colour.
+   A clipped element can't carry a border round its notches, so the plate is
+   filled with the line colour and an inset copy of the shape is the glass. */
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card) {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--fx-yellow) 34%, var(--fx-ink));
+  color: var(--fx-yellow);
+}
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: var(--fx-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 84% 100%, 16% 100%, 0 78%);
+}
+.eu-shell[data-fui] .eu-chamber-card::before {
+  inset: -1.5px;
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 84% 100%, 16% 100%, 0 80%);
+}
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card)[data-vote="rejected"] {
+  background: color-mix(in srgb, var(--fx-red) 50%, var(--fx-ink));
+  color: var(--fx-red);
+}
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card)[data-vote="rejected"]::before {
+  background: color-mix(in srgb, var(--fx-red-fill) 30%, var(--fx-ink));
+}
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card)[data-vote="deliberating"] {
+  background: color-mix(in srgb, var(--fx-blue) 50%, var(--fx-ink));
+  color: var(--fx-blue-lit);
+}
+
+/* ============================================================================
+   6 · FIT AND FINISH
+   ============================================================================ */
+/* Geist needs more room than the condensed face it replaces */
+.eu-shell[data-fui] .eu-cd-power-box > span {
+  gap: 7px;
+}
+.eu-shell[data-fui] .eu-cd-power-box strong {
+  line-height: 1;
+}
+.eu-shell[data-fui] .eu-cd-mid-plate {
+  gap: 5px;
+  padding: 7px 8px;
+}
+.eu-shell[data-fui] .eu-cd-mid-plate strong {
+  font-size: 12px;
+}
+.eu-shell[data-fui] .eu-kpi-top > span:first-child {
+  white-space: nowrap;
+}
+.eu-shell[data-fui] .eu-kpi-top .eu-badge {
+  letter-spacing: 0.03em;
+  padding-inline: 6px;
+}
+.eu-shell[data-fui] .eu-crumb-btn {
+  font: 600 9px/1 var(--eva-wide), sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--fx-yellow-mid);
+}
+.eu-shell[data-fui] .eu-crumb-btn:hover {
+  color: var(--fx-yellow);
+}
+
+/* mono carries no hue at all: the second series and the alarm are told apart by weight */
+.eu-shell[data-theme="mono"] {
+  --eu-blue: #b4b4b4;
+  --eu-glow: none;
+  --eu-alert-glow: none;
+}
+.eu-shell[data-theme="mono"] .eu-hero-jp {
+  text-shadow: none;
+}
+.eu-shell[data-fui] .eu-kpi-val[data-tone="blue"] {
+  color: var(--fx-blue-lit);
+}
+.eu-shell[data-fui] :is(button, a, input, textarea):focus-visible {
+  outline: 1px solid var(--fx-yellow);
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   7 · BREATH
+   The original packs its panels edge to edge. These themes open the gaps and
+   the padding so each card stands alone on the black.
+   ============================================================================ */
+.eu-shell[data-fui] .eu-home-main {
+  gap: 56px;
+  padding-block: 56px 80px;
+}
+.eu-shell[data-fui] .eu-overview {
+  gap: 48px;
+}
+.eu-shell[data-fui] .eu-main {
+  gap: 32px;
+  padding: 40px 44px 72px;
+}
+.eu-shell[data-fui] .eu-doc-view {
+  gap: 28px;
+}
+.eu-shell[data-fui] .eu-showcase-chrome {
+  padding: 0 4px 22px;
+}
+.eu-shell[data-fui] .eu-dash {
+  --dash-gap: 24px;
+  padding: 0;
+}
+.eu-shell[data-fui] .eu-dash-card-body.eu-stack-md {
+  gap: 28px;
+}
+.eu-shell[data-fui] .eu-kpi-card {
+  gap: 14px;
+  padding: 28px 32px;
+}
+.eu-shell[data-fui] .eu-dash-bar {
+  padding: 20px 32px;
+}
+.eu-shell[data-fui] :is(.eu-dash-card-head, .eu-panel-head) {
+  padding: 32px 32px 6px;
+}
+.eu-shell[data-fui] :is(.eu-dash-card-body, .eu-dash-controls, .eu-dash-atf-wrap) {
+  padding: 20px 32px 32px;
+}
+.eu-shell[data-fui] .eu-dash-controls {
+  gap: 18px;
+}
+.eu-shell[data-fui] .eu-dash-card .eu-life-box {
+  padding: 20px 32px 32px;
+}
+.eu-shell[data-fui] .eu-dash-card .eu-table :is(th, td):first-child {
+  padding-left: 32px;
+}
+.eu-shell[data-fui] .eu-dash-card .eu-table :is(th, td):last-child {
+  padding-right: 32px;
+}
+.eu-shell[data-fui] .eu-cd-grid {
+  gap: 20px;
+  padding: 28px 32px;
+}
+.eu-shell[data-fui] .eu-doc-header {
+  padding: 28px 32px;
+}
+.eu-shell[data-fui] .eu-preview-stage {
+  padding: 56px 32px;
+}
+.eu-shell[data-fui] .eu-install-box {
+  padding: 20px 32px 32px;
+}
+.eu-shell[data-fui] .eu-type-cell {
+  padding: 26px 28px;
+}
+.eu-shell[data-fui] .eu-dir-card {
+  padding: 20px 24px;
+}
+.eu-shell[data-fui] .eu-hero-actions {
+  gap: 14px;
+}
+
+/* selected and lit states: an outline at half strength, never a full-strength frame */
+.eu-shell[data-fui] .eu-cd-power-box[data-lit="true"] {
+  border-color: color-mix(in srgb, var(--cd-col) 45%, transparent);
+}
+.eu-shell[data-fui] .eu-cd-beam-top {
+  opacity: 0.5;
+}
+.eu-shell[data-fui] :is(.eu-triad-mini, .eu-chamber-card)::before {
+  background: var(--fx-overlay);
+}
+
+
+/* ---- vgpu post layer (components/evangelion/post): Modern and Mono only ----
+   The layer spans the whole shell and clips; its two canvases cover the
+   viewport plus a margin and are moved to the scroll position each frame.
+   No z-index on the layer itself, so the screen blend reaches the page. */
+.eu-shell:has(> .eu-post) {
+  position: relative;
+}
+.eu-post {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.eu-post-light,
+.eu-post-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  display: block;
+  pointer-events: none;
+  visibility: hidden;
+}
+.eu-post[data-ready] > canvas {
+  visibility: visible;
+}
+/* moved into an open fullscreen overlay (data-bloom-cover), above its contents */
+[data-bloom-cover] > :is(.eu-post-light, .eu-post-shade) {
+  z-index: 2147483600;
+  visibility: visible;
+}
+.eu-post-light {
+  mix-blend-mode: screen;
+}
+@media print {
+  .eu-post {
+    display: none;
+  }
+}
+
+/* mono: the card's warm paper whites go neutral */
+.eu-shell[data-theme="mono"] .eu-ep-sub {
+  color: rgba(242, 242, 242, 0.7);
+  border-top-color: rgba(242, 242, 242, 0.35);
+}
+.eu-shell[data-theme="mono"] .eu-mono-top {
+  color: rgba(228, 228, 228, 0.6);
+}
+
+/* phones: the generous desktop padding would leave a 250 px column, so it
+   tightens to the same 16-18 px gutter everywhere. It sits last so it
+   beats the desktop spacing rules above at equal specificity. */
+@media (max-width: 600px) {
+  .eu-shell[data-fui] .eu-main { gap: 20px; padding: 16px 12px 48px; }
+  .eu-shell[data-fui] .eu-home-main { gap: 32px; padding-block: 24px 48px; }
+  .eu-shell[data-fui] :is(.eu-doc-header, .eu-cd-grid, .eu-kpi-card) { padding: 20px 18px; }
+  .eu-shell[data-fui] .eu-preview-stage { padding: 28px 14px; }
+  .eu-shell[data-fui] .eu-dash-bar { padding: 16px 18px; }
+  .eu-shell[data-fui] :is(.eu-dash-card-head, .eu-panel-head) { padding: 20px 18px 4px; }
+  .eu-shell[data-fui] :is(.eu-dash-card-body, .eu-dash-controls, .eu-dash-atf-wrap, .eu-install-box, .eu-dash-card .eu-life-box) { padding: 16px 18px 20px; }
+  .eu-shell[data-fui] .eu-dash-card .eu-table :is(th, td):first-child { padding-left: 18px; }
+  .eu-shell[data-fui] .eu-dash-card .eu-table :is(th, td):last-child { padding-right: 18px; }
+  .eu-shell[data-fui] :is(.eu-type-cell, .eu-dir-card) { padding: 16px 18px; }
+}

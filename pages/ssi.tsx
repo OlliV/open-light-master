@@ -1,18 +1,9 @@
-import Container from '@mui/material/Container';
-import Paper from '@mui/material/Paper';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
-import Box from '@mui/system/Box';
 import CCT from 'components/CCT';
 import Duv from 'components/Duv';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { Page, Spacer, Surface, TextField, Toolbar } from 'components/ui';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
 import { makeMatrix } from 'lib/matrix';
@@ -23,34 +14,29 @@ import wlMap from 'lib/wlmap';
 import { useEffect, useMemo, useState } from 'react';
 
 function Matrix({ head, m }: { head: string[]; m: number[][] }) {
-	const cellStyle = { borderWidth: 1, borderStyle: 'solid', borderColor: 'black' };
 	return (
-		<TableContainer>
-			<Table>
-				<TableHead>
-					<TableRow sx={cellStyle}>
-						<TableCell sx={cellStyle} />
+		<div className="eu-table-wrap olm-matrix" style={{ marginTop: 12 }}>
+			<table className="eu-table">
+				<thead>
+					<tr>
+						<th />
 						{head.map((col, i) => (
-							<TableCell key={i} sx={cellStyle}>
-								{col}
-							</TableCell>
+							<th key={i}>{col}</th>
 						))}
-					</TableRow>
-				</TableHead>
-				<TableBody>
+					</tr>
+				</thead>
+				<tbody>
 					{m.map((row, i) => (
-						<TableRow key={i} sx={cellStyle}>
-							<TableCell variant="head" sx={cellStyle}>
-								{head[i]}
-							</TableCell>
+						<tr key={i}>
+							<th scope="row">{head[i]}</th>
 							{row.map((col, j) => (
-								<TableCell key={j} sx={cellStyle}>{`${col}`}</TableCell>
+								<td key={j} className="eu-td-mono">{`${col}`}</td>
 							))}
-						</TableRow>
+						</tr>
 					))}
-				</TableBody>
-			</Table>
-		</TableContainer>
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
@@ -92,27 +78,19 @@ export default function Text() {
 	}, []);
 
 	return (
-		<Container maxWidth="md">
+		<Page>
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title>OLM - SSI</Title>
-				<Paper sx={{ padding: 2 }}>
-					<Box>
-						<CCT value={meas.CCT} />
-						<Duv value={meas.Duv} />
-						<TextField
-							label="Tint"
-							disabled
-							sx={{ m: 1, width: '15ch' }}
-							value={`${Math.round(meas.tint)}`}
-						/>
-						<Box sx={{ float: 'right', paddingTop: 1, paddingRight: 1 }}>
-							<Memory />
-						</Box>
-						<Matrix head={isClient ? head : []} m={isClient ? SSImat : [[]]} />
-					</Box>
-				</Paper>
-			</Box>
-		</Container>
+			<Title>OLM - SSI</Title>
+			<Surface>
+				<Toolbar>
+					<CCT value={meas.CCT} />
+					<Duv value={meas.Duv} />
+					<TextField label="Tint" readOnly width="10ch" value={`${Math.round(meas.tint)}`} />
+					<Spacer />
+					<Memory />
+				</Toolbar>
+				<Matrix head={isClient ? head : []} m={isClient ? SSImat : [[]]} />
+			</Surface>
+		</Page>
 	);
 }

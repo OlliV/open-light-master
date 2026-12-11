@@ -1,5 +1,6 @@
-import Container from '@mui/material/Container';
+import { ChartBox } from 'components/ui';
 import calcCCT from 'lib/cct';
+import { chartColors } from 'lib/chartTheme';
 import planckianCalc_xy from 'lib/planckian';
 import { useState } from 'react';
 import { Scatter as cScatter } from 'react-chartjs-2';
@@ -153,7 +154,7 @@ const datasetSpectralLocus: ScatterDataset = {
 	animation: false,
 	tension: 0.3,
 	showLine: true,
-	borderColor: 'black',
+	borderColor: chartColors.ink,
 	borderWidth: 1,
 	pointRadius: 0,
 	datalabels: { display: false },
@@ -161,7 +162,7 @@ const datasetSpectralLocus: ScatterDataset = {
 const datasetSpectralMarkers: ScatterDataset = {
 	data: markers as { x: number; y: number }[],
 	animation: false,
-	borderColor: 'black',
+	borderColor: chartColors.ink,
 	pointStyle: 'line',
 	borderWidth: 2,
 	pointRadius: 5,
@@ -180,7 +181,7 @@ const datasetLocus: ScatterDataset = {
 	data: locus.map(({ x, y }) => ({ x, y })),
 	animation: false,
 	showLine: true,
-	borderColor: 'black',
+	borderColor: chartColors.ink,
 	borderWidth: 1,
 	pointRadius: 0,
 	datalabels: { display: false },
@@ -199,7 +200,7 @@ const makeTempLineDataset = (Tmin: number, Tmax: number, Duv: number): ScatterDa
 		data: locusDuv(Tmin, Tmax, Duv).map(({ x, y }) => ({ x, y })),
 		animation: false,
 		showLine: true,
-		borderColor: 'grey',
+		borderColor: chartColors.muted,
 		borderWidth: 1,
 		pointRadius: 0,
 		datalabels: { display: false },
@@ -239,7 +240,7 @@ export default function CIE1931({
 		{
 			data: CCTMarkers.map(({ x, y }) => ({ x, y })),
 			animation: false,
-			borderColor: 'black',
+			borderColor: chartColors.ink,
 			pointStyle: 'line',
 			borderWidth: 2,
 			pointRadius: 5,
@@ -264,8 +265,9 @@ export default function CIE1931({
 		{
 			label: 'current',
 			data: [{ x: Ex, y: Ey }],
-			borderColor: 'black',
-			pointRadius: 2,
+			borderColor: chartColors.live,
+			backgroundColor: chartColors.live,
+			pointRadius: 3,
 			datalabels: { display: false },
 			tooltip: {
 				callbacks: {
@@ -278,7 +280,7 @@ export default function CIE1931({
 		...(secondaryPoints || []).map((point) => ({
 			label: point.label,
 			data: [{ x: point.Ex, y: point.Ey }],
-			borderColor: 'grey',
+			borderColor: chartColors.muted,
 			pointRadius: 2,
 			datalabels: { display: false },
 			tooltip: {
@@ -292,7 +294,7 @@ export default function CIE1931({
 	];
 
 	return (
-		<Container sx={{ minWidth: 400 }}>
+		<ChartBox minWidth={300}>
 			<Scatter
 				width={1}
 				height={1}
@@ -332,7 +334,7 @@ export default function CIE1931({
 							title: {
 								display: true,
 								text: 'x',
-								color: 'black',
+								color: chartColors.ink,
 							},
 							ticks: {
 								display: true,
@@ -348,7 +350,7 @@ export default function CIE1931({
 							title: {
 								display: true,
 								text: 'y',
-								color: 'black',
+								color: chartColors.ink,
 							},
 							ticks: {
 								display: true,
@@ -360,6 +362,6 @@ export default function CIE1931({
 					},
 				}}
 			/>
-		</Container>
+		</ChartBox>
 	);
 }

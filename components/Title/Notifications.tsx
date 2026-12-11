@@ -1,19 +1,11 @@
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import SensorWindowIcon from '@mui/icons-material/SensorWindow';
-import WbSunnyIcon from '@mui/icons-material/WbSunny';
-import Alert, { type AlertColor } from '@mui/material/Alert';
-import Badge from '@mui/material/Badge';
-import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
-import Popover from '@mui/material/Popover';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import { BatteryLevel } from 'components/BatteryLevel';
+import { Alert, IconPopover, type Severity, Text } from 'components/ui';
 import { useGlobalState } from 'lib/global';
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import { Bell, Gauge, Sun } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 type Notification = {
-	severity: AlertColor;
+	severity: Severity;
 	icon?: ReactNode;
 	permanent?: boolean; // can't be cleared with X, i.e. action is mandatory
 	text: string;
@@ -28,7 +20,7 @@ function useLm3Alerts(): Notification[] {
 		return [
 			{
 				severity: 'error',
-				icon: <SensorWindowIcon />,
+				icon: <Gauge />,
 				text: 'LM3 not connected',
 			},
 		];
@@ -38,7 +30,7 @@ function useLm3Alerts(): Notification[] {
 	if (saturated.length > 0) {
 		alerts.push({
 			severity: 'error',
-			icon: <WbSunnyIcon />,
+			icon: <Sun />,
 			permanent: true, // Disappears automatically once the sensor is no longer saturated.
 			text: `Sensor saturated (${saturated.map((l) => `${l} nm`).join(', ')}). Measurements are invalid; reduce the light level.`,
 		});
@@ -64,59 +56,31 @@ function useNotifications(): [Notification[], (notification: Notification) => vo
 }
 
 export default function Notifications() {
-	const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
 	const [notifications, clearNotification] = useNotifications();
 
-	const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-		setAnchorEl(event.currentTarget);
-	};
-
-	const handleClose = () => {
-		setAnchorEl(null);
-	};
-
-	const open = Boolean(anchorEl);
-	const id = open ? 'simple-popover' : undefined;
-
 	return (
-		<Box>
-			<IconButton
-				size="large"
-				aria-label={`show ${notifications.length} new notifications`}
-				color="inherit"
-				onClick={handleClick}
-			>
-				<Badge badgeContent={notifications.length} color="error">
-					<NotificationsIcon />
-				</Badge>
-			</IconButton>
-			<Popover
-				id={id}
-				open={open}
-				anchorEl={anchorEl}
-				onClose={handleClose}
-				anchorOrigin={{
-					vertical: 'bottom',
-					horizontal: 'left',
-				}}
-			>
-				<Stack sx={{ width: '100%' }} spacing={1}>
-					{notifications.length ? (
-						notifications.map((msg, i) => (
-							<Alert
-								icon={msg.icon}
-								severity={msg.severity}
-								onClose={msg.permanent ? undefined : () => clearNotification(msg)}
-								key={`notification_${i}`}
-							>
-								{msg.text}
-							</Alert>
-						))
-					) : (
-						<Typography sx={{ p: 2 }}>No notifications</Typography>
-					)}
-				</Stack>
-			</Popover>
-		</Box>
+		<IconPopover
+			label={`Notifications (${notifications.length})`}
+			icon={<Bell />}
+			badge={notifications.length}
+			className="olm-notifications"
+		>
+			{notifications.length ? (
+				notifications.map((msg) => (
+					<Alert
+						icon={msg.icon}
+						severity={msg.severity}
+						onClose={msg.permanent ? undefined : () => clearNotification(msg)}
+						key={msg.text}
+					>
+						{msg.text}
+					</Alert>
+				))
+			) : (
+				<Text muted style={{ padding: 8 }}>
+					No notifications
+				</Text>
+			)}
+		</IconPopover>
 	);
 }

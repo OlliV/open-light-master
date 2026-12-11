@@ -1,0 +1,239 @@
+import { Button as EvaButton } from '@ui-sdk/react/button';
+import { CheckboxIndicator, Checkbox as EvaCheckbox } from '@ui-sdk/react/checkbox';
+import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
+import { Input, InputGroup } from '@ui-sdk/react/input';
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
+import { Switch as EvaSwitch, SwitchThumb } from '@ui-sdk/react/switch';
+import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from 'react';
+import { cx } from './layout';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'nominal' | 'emergency' | 'monolith';
+
+/** EVA-UI Button. `busy` shows a spinner and blocks presses. */
+export function Button({
+	variant = 'secondary',
+	busy,
+	disabled,
+	children,
+	...props
+}: Omit<ComponentProps<typeof EvaButton>, 'className' | 'children'> & {
+	variant?: ButtonVariant;
+	busy?: boolean;
+	children?: ReactNode;
+}) {
+	return (
+		<EvaButton
+			className="eu-btn"
+			data-variant={variant}
+			data-busy={busy ? 'true' : undefined}
+			disabled={disabled || busy}
+			{...props}
+		>
+			<span>{children}</span>
+			{busy && <Spinner />}
+		</EvaButton>
+	);
+}
+
+export function ButtonRow({ children }: { children: ReactNode }) {
+	return <div className="olm-btn-row">{children}</div>;
+}
+
+/** A square, borderless button holding one icon. */
+export function IconButton({
+	label,
+	size = 'medium',
+	className,
+	children,
+	...props
+}: Omit<ComponentProps<typeof EvaButton>, 'aria-label' | 'className'> & {
+	label: string;
+	size?: 'small' | 'medium';
+	className?: string;
+}) {
+	return (
+		<EvaButton
+			className={cx('olm-icon-btn', className)}
+			data-size={size}
+			aria-label={label}
+			title={label}
+			{...props}
+		>
+			{children}
+		</EvaButton>
+	);
+}
+
+export function Spinner({ label = 'Working' }: { label?: string }) {
+	return <span className="olm-spinner" role="progressbar" aria-label={label} />;
+}
+
+/**
+ * A labelled text field: EVA-UI Field + Input with optional text before and
+ * after the value (replaces MUI `TextField` + `InputAdornment`).
+ *
+ * `readOnly` turns it into a readout of a live value, drawn in the data
+ * colour and marked as a bloom source for the WebGPU layer.
+ */
+export function TextField({
+	label,
+	value,
+	defaultValue,
+	onValueChange,
+	start,
+	end,
+	helperText,
+	error,
+	disabled,
+	readOnly,
+	required,
+	width,
+	placeholder,
+	inputMode,
+	style,
+}: {
+	label: string;
+	value?: string;
+	defaultValue?: string;
+	onValueChange?: (value: string) => void;
+	start?: ReactNode;
+	end?: ReactNode;
+	helperText?: ReactNode;
+	error?: boolean;
+	disabled?: boolean;
+	readOnly?: boolean;
+	required?: boolean;
+	/** CSS width, e.g. '15ch'. */
+	width?: CSSProperties['width'];
+	placeholder?: string;
+	inputMode?: ComponentProps<'input'>['inputMode'];
+	style?: CSSProperties;
+}) {
+	return (
+		<Field
+			className="olm-field"
+			disabled={disabled}
+			invalid={error ? true : undefined}
+			data-readout={readOnly ? '' : undefined}
+			data-disabled={disabled ? '' : undefined}
+			data-invalid={error ? '' : undefined}
+			style={{ width, ...style }}
+		>
+			<FieldLabel className="eu-field-label" data-required={required ? '' : undefined}>
+				{label}
+			</FieldLabel>
+			<InputGroup className="eu-input-group">
+				{start != null && <span className="olm-adorn">{start}</span>}
+				<Input
+					className="eu-input"
+					value={value}
+					defaultValue={defaultValue}
+					onValueChange={onValueChange ? (v) => onValueChange(v) : undefined}
+					readOnly={readOnly}
+					required={required}
+					placeholder={placeholder}
+					inputMode={inputMode}
+					autoComplete="off"
+					data-bloom={readOnly ? 'text' : undefined}
+				/>
+				{end != null && <span className="olm-adorn">{end}</span>}
+			</InputGroup>
+			{helperText !== undefined && (
+				<FieldDescription className="olm-helper" aria-live="polite">
+					{helperText}
+				</FieldDescription>
+			)}
+		</Field>
+	);
+}
+
+/** EVA-UI Switch with optional text before and after it. */
+export function Switch({
+	checked,
+	defaultChecked,
+	onCheckedChange,
+	before,
+	after,
+	label,
+}: {
+	checked?: boolean;
+	defaultChecked?: boolean;
+	onCheckedChange?: (checked: boolean) => void;
+	before?: ReactNode;
+	after?: ReactNode;
+	/** Accessible name when the visible text does not describe the switch. */
+	label?: string;
+}) {
+	return (
+		// biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside renders the control
+		<label className="olm-switch-label">
+			{before != null && <span>{before}</span>}
+			<EvaSwitch
+				className="eu-switch"
+				checked={checked}
+				defaultChecked={defaultChecked}
+				onCheckedChange={onCheckedChange ? (v) => onCheckedChange(v) : undefined}
+				aria-label={label}
+			>
+				<SwitchThumb className="eu-switch-thumb" />
+			</EvaSwitch>
+			{after != null && <span>{after}</span>}
+		</label>
+	);
+}
+
+/** EVA-UI Checkbox (the box only; put it in a label or name it). */
+export function Checkbox({
+	checked,
+	onCheckedChange,
+	id,
+	...aria
+}: {
+	checked?: boolean;
+	onCheckedChange?: (checked: boolean) => void;
+	id?: string;
+	'aria-label'?: string;
+	'aria-labelledby'?: string;
+}) {
+	return (
+		<EvaCheckbox
+			id={id}
+			className="eu-check-box"
+			checked={checked ?? false}
+			onCheckedChange={onCheckedChange ? (v) => onCheckedChange(v === true) : undefined}
+			{...aria}
+		>
+			<CheckboxIndicator className="eu-check-ind">■</CheckboxIndicator>
+		</EvaCheckbox>
+	);
+}
+
+/** EVA-UI Segmented Control for a small set of exclusive choices. */
+export function Segmented<T extends string>({
+	value,
+	onValueChange,
+	options,
+	label,
+}: {
+	value: T;
+	onValueChange: (value: T) => void;
+	options: { value: T; label: ReactNode }[];
+	label: string;
+}) {
+	return (
+		<SegmentedControl
+			className="eu-seg"
+			value={value}
+			onValueChange={(v) => v != null && onValueChange(v as T)}
+			aria-label={label}
+		>
+			{options.map((o) => (
+				<SegmentedControlItem key={o.value} value={o.value} className="eu-seg-item">
+					{o.label}
+				</SegmentedControlItem>
+			))}
+		</SegmentedControl>
+	);
+}
+
+export type ButtonClick = MouseEvent<HTMLElement>;

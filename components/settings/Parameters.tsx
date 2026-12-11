@@ -1,8 +1,8 @@
-import DisplaySettingsIcon from '@mui/icons-material/DisplaySettings';
-import TextField from '@mui/material/TextField';
+import { TextField } from 'components/ui';
 import { useGlobalState } from 'lib/global';
+import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { iconStyle, SettingsCard } from './SettingsCard';
+import { SettingsCard } from './SettingsCard';
 
 export default function Parameters() {
 	const [hz, setHz] = useGlobalState('hz');
@@ -11,15 +11,16 @@ export default function Parameters() {
 	const [avgError, setAvgError] = useState('');
 
 	return (
-		<SettingsCard icon={<DisplaySettingsIcon sx={iconStyle} />} title="Parameters">
+		<SettingsCard icon={<SlidersHorizontal />} title="Parameters">
 			<TextField
 				error={!!hzError}
 				label="Poll Hz"
 				defaultValue={`${hz}`}
 				helperText={hzError}
-				variant="standard"
-				onChange={(e) => {
-					const newHz = parseInt(e.target.value);
+				inputMode="numeric"
+				end="Hz"
+				onValueChange={(v) => {
+					const newHz = parseInt(v);
 					if (Number.isNaN(newHz) || newHz <= 0 || newHz > 100) {
 						setHzError('Incorrect entry.');
 					} else {
@@ -28,16 +29,14 @@ export default function Parameters() {
 					}
 				}}
 			/>
-			<br />
-			<br />
 			<TextField
 				error={!!avgError}
 				label="Avg Period"
 				defaultValue={`${avg}`}
 				helperText={avgError}
-				variant="standard"
-				onChange={(e) => {
-					const newAvg = parseInt(e.target.value);
+				inputMode="numeric"
+				onValueChange={(v) => {
+					const newAvg = parseInt(v);
 					if (Number.isNaN(newAvg) || newAvg < 0 || newAvg > 300) {
 						setAvgError('Incorrect entry.');
 					} else {

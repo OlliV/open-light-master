@@ -1,72 +1,24 @@
-import FirstPageIcon from '@mui/icons-material/FirstPage';
-import IconSettings from '@mui/icons-material/Settings';
-import AppBar from '@mui/material/AppBar';
-import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
-import { styled } from '@mui/material/styles';
-import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
 import MeasControl from 'components/MeasControl';
+import { IconButton, Spacer } from 'components/ui';
+import { ChevronFirst, Settings } from 'lucide-react';
 import { useRouter } from 'next/router';
-import type { MouseEvent } from 'react';
 import Notifications from './Notifications';
 import PowerStatus from './PowerStatus';
-
-const sxArrowEnabled = {
-	'&:hover': {
-		color: 'grey',
-		cursor: 'pointer',
-	},
-};
-
-const sxArrowDisabled = {
-	visibility: 'hidden',
-};
-
-const Offset = styled('div')(({ theme }) => ({ margin: '2px', ...theme.mixins.toolbar }));
-
-function BackButton({ disable, onClick }: { disable: boolean; onClick?: (e?: MouseEvent<HTMLElement>) => void }) {
-	return (
-		<IconButton sx={{ color: 'white' }} disabled={disable} onClick={onClick}>
-			<FirstPageIcon />
-		</IconButton>
-	);
-}
-
-function Setup() {
-	const router = useRouter();
-
-	const openSettings = (e: MouseEvent<HTMLElement>) => {
-		e.preventDefault();
-		router.push('/setup');
-	};
-
-	return (
-		<Box>
-			<IconButton onClick={openSettings} size="large" aria-label="open settings" color="inherit">
-				<IconSettings />
-			</IconButton>
-		</Box>
-	);
-}
 
 export default function Title({
 	disableBack,
 	href,
-	className,
 	children,
 }: {
 	disableBack?: boolean;
 	href?: string;
-	className?: string;
 	children: any;
 }) {
 	const router = useRouter();
 
-	const goBack = (e: MouseEvent<HTMLElement>) => {
-		if (disableBack) {
-			e.preventDefault();
-		} else if (href) {
+	const goBack = () => {
+		if (disableBack) return;
+		if (href) {
 			router.push(href);
 		} else {
 			router.back();
@@ -74,21 +26,27 @@ export default function Title({
 	};
 
 	return (
-		<Box sx={{ flexGrow: 1 }}>
-			<AppBar position="fixed" elevation={0} sx={{ left: 0, width: '100vw' }}>
-				<Toolbar>
-					<BackButton disable={disableBack} onClick={goBack} />
-					<Typography variant="h6" noWrap component="div">
-						{children}
-					</Typography>
-					<Box sx={{ flexGrow: 1 }} />
-					<MeasControl />
-					<PowerStatus />
-					<Setup />
-					<Notifications />
-				</Toolbar>
-			</AppBar>
-			<Offset />
-		</Box>
+		<>
+			{/* data-bloom-occlude: an opaque bar, nothing scrolled under it glows through */}
+			<header className="olm-appbar" data-bloom-occlude="">
+				<IconButton
+					label="Back"
+					disabled={disableBack}
+					onClick={goBack}
+					style={disableBack ? { visibility: 'hidden' } : undefined}
+				>
+					<ChevronFirst />
+				</IconButton>
+				<h1 className="olm-appbar-title">{children}</h1>
+				<Spacer />
+				<MeasControl />
+				<PowerStatus />
+				<IconButton label="Open settings" onClick={() => router.push('/setup')}>
+					<Settings />
+				</IconButton>
+				<Notifications />
+			</header>
+			<div className="olm-appbar-offset" />
+		</>
 	);
 }

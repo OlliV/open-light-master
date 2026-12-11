@@ -1,43 +1,21 @@
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import 'components/evangelion/styles/evangelion.css';
+import 'components/evangelion/styles/evangelion-themes.css';
+import 'components/ui/ui.css';
 import '../styles/globals.css';
-import createCache from '@emotion/cache';
-import { CacheProvider } from '@emotion/react';
-import CssBaseline from '@mui/material/CssBaseline';
-import { red } from '@mui/material/colors';
+import { EvaPostLayer } from 'components/evangelion/post/post-layer';
+import { EvaShell } from 'components/evangelion/shell';
 import PropTypes from 'prop-types';
 
-export const cache = createCache({
-	key: 'css',
-	prepend: true,
-});
-
-// Create a theme instance.
-const theme = createTheme({
-	palette: {
-		background: {
-			default: '#fafafa',
-		},
-		primary: {
-			main: '#1976D2',
-		},
-		secondary: {
-			main: red.A400,
-		},
-		error: {
-			main: red.A400,
-		},
-	},
-});
+/** EVA-UI theme: "original" | "modern" | "mono". */
+const THEME = 'modern';
 
 function App({ Component, pageProps }) {
 	return (
-		<CacheProvider value={cache}>
-			<ThemeProvider theme={theme}>
-				{/* CssBaseline kickstart an elegant, consistent, and simple baseline to build upon. */}
-				<CssBaseline />
-				<Component {...pageProps} />
-			</ThemeProvider>
-		</CacheProvider>
+		<EvaShell theme={THEME}>
+			{/* WebGPU grain, vignette and bloom; press P to toggle, ?post=0 to start without it. */}
+			<EvaPostLayer theme={THEME} />
+			<Component {...pageProps} />
+		</EvaShell>
 	);
 }
 
@@ -45,6 +23,5 @@ export default App;
 
 App.propTypes = {
 	Component: PropTypes.elementType.isRequired,
-	emotionCache: PropTypes.object,
 	pageProps: PropTypes.object.isRequired,
 };

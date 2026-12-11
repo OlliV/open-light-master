@@ -1,25 +1,17 @@
-import SensorWindowIcon from '@mui/icons-material/SensorWindow';
-import Alert from '@mui/material/Alert';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import { ActionButton, iconStyle, SettingsCard } from 'components/settings/SettingsCard';
+import { ActionButton, SettingsCard } from 'components/settings/SettingsCard';
+import { Alert, type Severity } from 'components/ui';
 import { type Paired, pairDevice } from 'lib/ble';
 import { type GlobalState, useGlobalState } from 'lib/global';
+import { Bluetooth } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-type Severity = 'error' | 'info' | 'success' | 'warning';
 
 type InfoMessage = {
 	message: string;
 	severity: Severity;
 };
 
-function DeviceStatus({ wait, severity, children }: { wait?: boolean; severity: Severity; children: any }) {
-	return (
-		<CardContent>
-			<Alert severity={severity}>{children}</Alert>
-		</CardContent>
-	);
+function DeviceStatus({ severity, children }: { severity: Severity; children: string }) {
+	return <Alert severity={severity}>{children}</Alert>;
 }
 
 export default function Ble({
@@ -118,27 +110,20 @@ export default function Ble({
 
 	return (
 		<SettingsCard
-			icon={<SensorWindowIcon sx={iconStyle} />}
+			icon={<Bluetooth />}
 			title={title}
 			actions={
-				<CardActions>
+				<>
 					<ActionButton wait={isPairing} disabled={!btAvailable} onClick={scanDevices}>
 						Scan
 					</ActionButton>
 					<ActionButton wait={false} disabled={!btDevice} onClick={() => unpairDevice()}>
 						Unpair
 					</ActionButton>
-				</CardActions>
+				</>
 			}
 		>
-			<DeviceStatus wait={isPairing} severity={info.severity}>
-				{info.message.split('\n').map((line, i) => (
-					<span key={i}>
-						{`${line}`}
-						<br />
-					</span>
-				))}
-			</DeviceStatus>
+			<DeviceStatus severity={info.severity}>{info.message}</DeviceStatus>
 		</SettingsCard>
 	);
 }

@@ -1,0 +1,732 @@
+/*
+ * Open Light Master UI layer.
+ *
+ * Parts that EVA-UI does not ship (app bar, icon button, layout, list,
+ * data grid, combobox popup, spinner, count badge, carousel) built from the
+ * EVA-UI tokens so they follow the active theme. Everything is scoped to
+ * .eu-shell like the library itself. The --fx-* tokens exist only in the
+ * Modern and Mono themes, so each one falls back to its --eu-* equivalent
+ * and the Original theme keeps working.
+ */
+
+.eu-shell {
+	--olm-card: var(--fx-card, var(--eu-surface));
+	--olm-card-2: var(--fx-card-2, var(--eu-surface-2));
+	--olm-line: var(--fx-line, var(--eu-border-soft));
+	--olm-line-2: var(--fx-line-2, var(--eu-border));
+	--olm-live: var(--fx-yellow, var(--eu-accent));
+	--olm-label: var(--fx-yellow-mid, var(--eu-accent));
+	--olm-appbar-h: 56px;
+}
+
+/* ---- layout ------------------------------------------------------------- */
+
+.olm-page {
+	width: 100%;
+	max-width: 900px;
+	margin: 0 auto;
+	padding: 0 16px 32px;
+}
+
+.olm-surface {
+	position: relative;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	color: var(--eu-ink);
+}
+.olm-surface[data-pad="true"] {
+	padding: 16px;
+}
+.olm-surface + .olm-surface {
+	margin-top: 12px;
+}
+
+.olm-row {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.olm-col {
+	display: flex;
+	flex-direction: column;
+}
+.olm-spacer {
+	flex: 1 1 auto;
+}
+.olm-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 8px;
+}
+.olm-toolbar > .olm-spacer {
+	min-width: 8px;
+}
+
+/* ---- type --------------------------------------------------------------- */
+
+.olm-heading {
+	margin: 0 0 12px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font:
+		600 16px / 1.2 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-heading svg {
+	width: 16px;
+	height: 16px;
+	color: var(--olm-live);
+}
+.olm-text {
+	margin: 0;
+	font:
+		400 14px / 1.45 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+}
+.olm-muted {
+	margin: 0;
+	font:
+		400 12px / 1.5 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-overline {
+	font:
+		600 11px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--olm-label);
+}
+
+/* ---- app bar ------------------------------------------------------------ */
+
+.olm-appbar {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: 50;
+	height: var(--olm-appbar-h);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 8px;
+	background: var(--eu-bg);
+	border-bottom: 1px solid var(--olm-line);
+	color: var(--eu-ink);
+}
+.olm-appbar-title {
+	margin: 0 0 0 4px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font:
+		600 15px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+.olm-appbar-offset {
+	height: calc(var(--olm-appbar-h) + 16px);
+}
+.olm-appbar-status {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 6px;
+	color: var(--eu-muted);
+}
+
+/* ---- icon button -------------------------------------------------------- */
+
+.olm-icon-btn {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 1px solid transparent;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+.olm-icon-btn svg {
+	width: 20px;
+	height: 20px;
+}
+.olm-icon-btn[data-size="small"] {
+	width: 32px;
+	height: 32px;
+}
+.olm-icon-btn[data-size="small"] svg {
+	width: 16px;
+	height: 16px;
+}
+.olm-icon-btn:disabled {
+	opacity: 0.36;
+	cursor: not-allowed;
+}
+.olm-icon-btn:focus-visible {
+	outline: 1px solid var(--olm-live);
+	outline-offset: -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+	.olm-icon-btn:not(:disabled):hover {
+		background: var(--olm-card-2);
+		border-color: var(--olm-line);
+		color: var(--olm-live);
+	}
+}
+.olm-icon-btn:not(:disabled):active {
+	scale: 0.95;
+}
+
+/* the count on the notifications bell */
+.olm-count {
+	position: absolute;
+	top: 4px;
+	right: 2px;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	display: grid;
+	place-items: center;
+	background: var(--eu-alert);
+	color: var(--eu-bg);
+	font:
+		600 10px / 1 var(--eva-mono),
+		monospace;
+}
+
+/* ---- buttons ------------------------------------------------------------ */
+
+.eu-btn {
+	position: relative;
+}
+.eu-btn svg {
+	width: 16px;
+	height: 16px;
+}
+.eu-btn[data-busy="true"] > :not(.olm-spinner) {
+	visibility: hidden;
+}
+.olm-btn-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.olm-spinner {
+	width: 18px;
+	height: 18px;
+	border: 2px solid var(--olm-line-2);
+	border-top-color: var(--olm-live);
+	animation: olm-spin 800ms linear infinite;
+}
+.eu-btn > .olm-spinner {
+	position: absolute;
+	top: calc(50% - 9px);
+	left: calc(50% - 9px);
+}
+@keyframes olm-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.olm-spinner {
+		animation-duration: 2400ms;
+	}
+}
+
+/* ---- text fields -------------------------------------------------------- */
+
+.olm-field {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 25ch;
+	margin: 8px;
+	vertical-align: top;
+}
+.olm-field .eu-field-label {
+	color: var(--olm-label);
+}
+.olm-field .eu-field-label[data-required]::after {
+	content: " *";
+	color: var(--eu-alert);
+}
+.olm-field .eu-input-group {
+	align-items: center;
+}
+.olm-adorn {
+	padding: 0 8px;
+	font:
+		400 13px / 1 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+	white-space: nowrap;
+	user-select: none;
+}
+.olm-adorn:first-child {
+	padding-right: 0;
+}
+.olm-adorn:last-child {
+	padding-left: 0;
+}
+.olm-field .eu-input {
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+.olm-field .eu-input:focus-visible {
+	outline: none;
+}
+.olm-field .eu-input-group:focus-within {
+	border-bottom-color: var(--olm-live);
+}
+/* a read-only field is a readout of a live value */
+.olm-field[data-readout] .eu-input {
+	color: var(--olm-live);
+	cursor: default;
+}
+.olm-field[data-disabled] {
+	opacity: 0.45;
+}
+.olm-field[data-invalid] .eu-field-label {
+	color: var(--eu-alert);
+}
+.olm-field[data-invalid] .eu-input-group {
+	border-bottom-color: var(--eu-alert);
+}
+.olm-field[data-invalid] .eu-input {
+	color: var(--eu-alert);
+}
+.olm-helper {
+	min-height: 1.4em;
+	margin: 0;
+	font:
+		400 11px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+.olm-field[data-invalid] .olm-helper {
+	color: var(--eu-alert);
+}
+
+/* ---- switch & checkbox -------------------------------------------------- */
+
+.olm-switch-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	font:
+		500 13px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+}
+.olm-switch-label[data-dim] {
+	color: var(--eu-muted);
+}
+.olm-switch-label .eu-switch {
+	flex: 0 0 auto;
+}
+.eu-check-box {
+	flex: 0 0 auto;
+}
+
+/* ---- list --------------------------------------------------------------- */
+
+.olm-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow: auto;
+	background: var(--olm-card-2);
+}
+.olm-list-item {
+	display: grid;
+	grid-template-columns: 18px 1fr auto;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 4px 4px 12px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-list-item:last-child {
+	border-bottom: 0;
+}
+.olm-list-item label {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font:
+		400 13px / 1.3 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+	cursor: pointer;
+}
+.olm-list-empty {
+	padding: 12px;
+}
+
+/* ---- alerts & notifications --------------------------------------------- */
+
+.eu-alert {
+	width: 100%;
+}
+.eu-alert[data-variant="info"] .eu-alert-rail {
+	background: var(--fx-blue, var(--eu-blue));
+}
+.eu-alert[data-variant="info"] :is(.eu-alert-title, .olm-alert-icon) {
+	color: var(--fx-blue-lit, var(--eu-blue));
+}
+.olm-alert-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+.olm-alert-icon {
+	flex: 0 0 auto;
+	color: var(--eu-accent);
+}
+.olm-alert-icon svg {
+	width: 18px;
+	height: 18px;
+}
+.eu-alert[data-variant="nominal"] .olm-alert-icon {
+	color: var(--eu-mint);
+}
+.eu-alert[data-variant="emergency"] .olm-alert-icon {
+	color: var(--eu-alert);
+}
+.olm-alert-text {
+	flex: 1 1 auto;
+	margin: 0;
+	font:
+		400 12.5px / 1.45 var(--eva-mono),
+		monospace;
+	color: var(--eu-ink);
+	white-space: pre-line;
+}
+.olm-alert-close {
+	margin: -6px -8px -6px 0;
+}
+
+.olm-notifications.eu-popover {
+	width: min(360px, calc(100vw - 24px));
+	max-width: none;
+	padding: 8px;
+}
+.olm-notifications .eu-alert + .eu-alert {
+	margin-top: 8px;
+}
+
+/* ---- dialog ------------------------------------------------------------- */
+
+.eu-dialog[data-size="md"] {
+	width: min(640px, calc(100vw - 32px));
+}
+.eu-dialog .eu-dialog-desc:last-child {
+	margin-bottom: 0;
+}
+.olm-dialog-body {
+	margin-bottom: 18px;
+}
+
+/* ---- combobox ----------------------------------------------------------- */
+
+.olm-combobox .eu-input-group {
+	align-items: center;
+}
+.olm-combo-trigger {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	color: var(--eu-muted);
+	cursor: pointer;
+}
+.olm-combo-trigger svg {
+	width: 16px;
+	height: 16px;
+}
+.olm-combo-content {
+	z-index: 80;
+	width: var(--anchor-width, 300px);
+	max-height: min(320px, var(--available-height, 320px));
+	overflow: auto;
+	border: 1px solid var(--olm-line-2);
+	background: var(--fx-overlay, var(--eu-surface));
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+	padding: 4px;
+}
+.olm-combo-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px;
+	font:
+		400 13px / 1.2 var(--eva-telop),
+		sans-serif;
+	color: var(--eu-ink);
+	cursor: pointer;
+}
+.olm-combo-item[data-highlighted] {
+	background: color-mix(in srgb, var(--olm-live) 10%, transparent);
+	color: var(--olm-live);
+}
+.olm-combo-item[data-selected] {
+	color: var(--olm-live);
+}
+/* stays mounted (and visible to screen readers) as a live region; no room while empty */
+.olm-combo-empty:empty {
+	padding: 0;
+}
+.olm-combo-item svg {
+	width: 14px;
+	height: 14px;
+}
+.olm-combo-empty {
+	padding: 10px;
+	font:
+		400 12px / 1.4 var(--eva-mono),
+		monospace;
+	color: var(--eu-muted);
+}
+
+/* ---- data grid (table + quick filter + columns + pager) ----------------- */
+
+.olm-grid-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-grid-search {
+	flex: 1 1 240px;
+	max-width: 420px;
+}
+.olm-grid-search .olm-adorn svg {
+	width: 14px;
+	height: 14px;
+	vertical-align: middle;
+}
+.olm-grid .eu-table-wrap {
+	border: 0;
+}
+.olm-grid .eu-table th[data-align="right"],
+.olm-grid .eu-table td[data-align="right"] {
+	text-align: right;
+}
+.olm-grid .eu-table th button {
+	all: unset;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.olm-grid .eu-table th button:focus-visible {
+	outline: 1px solid var(--olm-live);
+}
+.olm-grid .eu-table th svg {
+	width: 12px;
+	height: 12px;
+}
+.olm-grid .eu-table td {
+	color: var(--eu-ink);
+}
+.olm-grid .eu-table td[data-live] {
+	color: var(--olm-live);
+}
+.olm-grid .eu-table tbody tr:hover td {
+	background: color-mix(in srgb, var(--eu-ink) 3%, transparent);
+}
+.olm-grid-footer {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 6px 12px;
+	border-top: 1px solid var(--olm-line);
+}
+.olm-grid-columns.eu-popover {
+	max-width: 320px;
+}
+.olm-grid-columns .eu-check-row {
+	grid-template-columns: 18px 1fr;
+	padding: 8px 10px;
+}
+
+/* ---- matrix table ------------------------------------------------------- */
+
+.olm-matrix .eu-table :is(th, td) {
+	border: 1px solid var(--olm-line);
+	text-align: right;
+}
+.olm-matrix .eu-table tbody th {
+	background: transparent;
+	text-align: left;
+}
+
+/* ---- home menu ---------------------------------------------------------- */
+
+.olm-menu {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	gap: 8px;
+}
+.olm-menu-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	aspect-ratio: 1;
+	background: var(--olm-card);
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	font:
+		600 13px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--eu-ink);
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+.olm-menu-item svg {
+	width: 26px;
+	height: 26px;
+	color: var(--olm-live);
+	stroke-width: 1.5;
+}
+.olm-menu-item:focus-visible {
+	outline: 1px solid var(--olm-live);
+	outline-offset: -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+	.olm-menu-item:hover {
+		background: var(--olm-card-2);
+		border-color: var(--olm-line-2);
+		color: var(--olm-live);
+	}
+}
+.olm-menu-item:active {
+	scale: 0.98;
+}
+
+/* ---- settings cards ----------------------------------------------------- */
+
+.olm-cards {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 16px;
+}
+.olm-settings-card {
+	display: flex;
+	flex-direction: column;
+	width: 17em;
+	min-height: 19em;
+	padding: 16px;
+}
+.olm-settings-card > .olm-settings-body {
+	flex: 1 1 auto;
+}
+.olm-settings-card > .olm-btn-row {
+	margin-top: 16px;
+}
+.olm-settings-card .olm-field {
+	width: 100%;
+	margin: 0 0 8px;
+}
+
+/* ---- carousel ----------------------------------------------------------- */
+
+.olm-carousel {
+	position: relative;
+}
+.olm-carousel-viewport {
+	position: relative;
+	overflow: hidden;
+}
+.olm-carousel-track {
+	display: flex;
+	transition: transform 500ms var(--eu-ease-out);
+}
+.olm-carousel-slide {
+	flex: 0 0 100%;
+	min-width: 0;
+}
+.olm-carousel-nav {
+	position: absolute;
+	top: 0;
+	z-index: 1;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	padding: 0 8px;
+}
+.olm-carousel-nav .olm-icon-btn {
+	background: var(--olm-card-2);
+	border-color: var(--olm-line);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+.olm-carousel-nav:hover .olm-icon-btn,
+.olm-carousel-nav .olm-icon-btn:focus-visible {
+	opacity: 1;
+}
+@media (hover: none) {
+	.olm-carousel-nav .olm-icon-btn {
+		opacity: 0.7;
+	}
+}
+.olm-carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 12px;
+}
+.olm-carousel-dot {
+	width: 18px;
+	height: 3px;
+	padding: 0;
+	border: 0;
+	background: var(--olm-line-2);
+	cursor: pointer;
+}
+.olm-carousel-dot[aria-current="true"] {
+	background: var(--olm-live);
+}
+.olm-carousel-dot::before {
+	content: "";
+	display: block;
+	margin: -8px 0;
+	height: 19px;
+}
+
+/* ---- charts ------------------------------------------------------------- */
+
+.olm-chart {
+	position: relative;
+	width: 100%;
+}

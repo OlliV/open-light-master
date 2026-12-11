@@ -1,13 +1,6 @@
-import Container from '@mui/material/Container';
-import InputAdornment from '@mui/material/InputAdornment';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import Box from '@mui/system/Box';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { Page, Surface, Switch, TextField } from 'components/ui';
 import { calcEV, calcFstop, calcShutter, closestAperture, closestShutter } from 'lib/exposure';
 import { useGlobalState } from 'lib/global';
 import { useCallback, useMemo, useState } from 'react';
@@ -61,62 +54,48 @@ export default function Exposure() {
 	};
 
 	return (
-		<Container maxWidth="md">
+		<Page>
 			<MyHead />
-			<Box
-				sx={{
-					position: 'relative',
-					'& .MuiTextField-root': { m: 1, width: '25ch' },
-				}}
-				component="form"
-				noValidate
-				autoComplete="off"
-			>
-				<Title>OLM - Exposure</Title>
-				<Paper sx={{ padding: 2 }}>
-					<Box>
-						<TextField label="EV" disabled id="outlined-basic" variant="outlined" value={Math.round(ev)} />
+			<Title>OLM - Exposure</Title>
+			<Surface>
+				<form noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+					<div>
+						<TextField label="EV" readOnly value={`${Math.round(ev)}`} />
 						<TextField
 							label="ISO"
-							variant="outlined"
 							required
+							inputMode="numeric"
 							error={Number.isNaN(iso)}
 							defaultValue={`${iso}`}
-							onChange={(e) => setIso(parseInt(e.target.value))}
+							onValueChange={(v) => setIso(parseInt(v))}
 						/>
 						<TextField
 							label="Gain"
+							inputMode="decimal"
 							error={Number.isNaN(gain)}
 							defaultValue={`${gain}`}
-							onChange={(e) => setGain(Number(e.target.value))}
+							onValueChange={(v) => setGain(Number(v))}
 						/>
-					</Box>
-					<Box>
-						<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-							<Typography>Shutter</Typography>
-							<Switch
-								color="default"
-								defaultChecked={false}
-								onChange={(e) => setAuto(Number(e.target.checked))}
-							/>
-							<Typography>Aperture</Typography>
-						</Stack>
-					</Box>
-					<Box>
+					</div>
+					<div style={{ margin: '8px' }}>
+						<Switch
+							label="Compute aperture instead of shutter"
+							before="Shutter"
+							after="Aperture"
+							defaultChecked={false}
+							onCheckedChange={(checked) => setAuto(Number(checked))}
+						/>
+					</div>
+					<div>
 						<TextField
 							label="Shutter"
-							slotProps={{
-								input: {
-									startAdornment: <InputAdornment position="start">1/</InputAdornment>,
-								},
-							}}
-							variant="outlined"
+							start="1/"
 							required
-							disabled={auto === 0}
+							inputMode="decimal"
+							readOnly={auto === 0}
 							error={!!(invalid & 1)}
 							value={shutterStr}
-							onChange={(e) => {
-								const v = e.target.value;
+							onValueChange={(v) => {
 								setShutterStr(v);
 								const num = 1 / Number(v);
 								if (!Number.isNaN(num)) updateExposure(num, aperture);
@@ -124,26 +103,21 @@ export default function Exposure() {
 						/>
 						<TextField
 							label="Aperture"
-							slotProps={{
-								input: {
-									startAdornment: <InputAdornment position="start">f/</InputAdornment>,
-								},
-							}}
-							variant="outlined"
+							start="f/"
 							required
-							disabled={auto === 1}
+							inputMode="decimal"
+							readOnly={auto === 1}
 							error={!!(invalid & 2)}
 							value={apertureStr}
-							onChange={(e) => {
-								const v = e.target.value;
+							onValueChange={(v) => {
 								setApertureStr(v);
 								const num = Number(v);
 								if (!Number.isNaN(num)) updateExposure(shutter, num);
 							}}
 						/>
-					</Box>
-				</Paper>
-			</Box>
-		</Container>
+					</div>
+				</form>
+			</Surface>
+		</Page>
 	);
 }
