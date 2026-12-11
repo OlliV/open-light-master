@@ -3,7 +3,7 @@ import { Bar, makeChartTitle, Scatter } from 'components/Chart';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { ChartBox, Page, Spacer, Surface, TextField, Toolbar } from 'components/ui';
+import { ChartBox, Page, Surface, TextField } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { type LM3Measurement, type RefMeasurement, useGlobalState, useMemoryRecall } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
@@ -86,6 +86,7 @@ function SpectrumBar({ data, recallData }: { data: Readonly<SPD>; recallData: Re
 				],
 			}}
 			options={{
+				maintainAspectRatio: false,
 				plugins: {
 					title: makeChartTitle('Measured SPD'),
 					legend: {
@@ -128,6 +129,7 @@ function SpectrumScatter({ data, recallData }: { data: Array<{ x: number; y: num
 				],
 			}}
 			options={{
+				maintainAspectRatio: false,
 				plugins: {
 					title: makeChartTitle('Interpolated SPD'),
 					legend: {
@@ -173,23 +175,31 @@ export default function Spectrum() {
 	);
 
 	return (
-		<Page>
+		// Fills the viewport with the same panel layout as WB: readout, square scope, memory.
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - Spectrum</Title>
-			<Surface>
-				<Toolbar>
-					<TextField label="Illuminance" readOnly width="15ch" value={`${Math.round(meas.Lux)}`} end="lx" />
-					<Spacer />
-					<Memory />
-				</Toolbar>
-				<Carousel>
-					<ChartBox height={400} maxWidth={400}>
-						<SpectrumBar data={norm} recallData={recallData} />
-					</ChartBox>
-					<ChartBox height={400}>
-						<SpectrumScatter data={scatter} recallData={recallData} />
-					</ChartBox>
-				</Carousel>
+			<Surface pad={false} className="olm-instrument" data-panel="spectrum">
+				<div className="olm-instrument-grid">
+					<div className="olm-instrument-readouts">
+						<TextField label="Illuminance" readOnly value={`${Math.round(meas.Lux)}`} end="lx" />
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<Carousel>
+								<ChartBox>
+									<SpectrumBar data={norm} recallData={recallData} />
+								</ChartBox>
+								<ChartBox>
+									<SpectrumScatter data={scatter} recallData={recallData} />
+								</ChartBox>
+							</Carousel>
+						</div>
+					</div>
+					<div className="olm-instrument-controls">
+						<Memory />
+					</div>
+				</div>
 			</Surface>
 		</Page>
 	);

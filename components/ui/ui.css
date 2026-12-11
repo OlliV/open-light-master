@@ -929,13 +929,13 @@
 }
 
 /*
- * WB: readouts, scope, memory controls.
+ * WB and Spectrum: readouts, scope, memory controls.
  *   taller than 2:3     scope / large meter readouts / controls
  *   up to 5:4           readouts / scope / controls (controls at the bottom, within thumb reach)
  *   from 5:4            scope | readouts over controls
  *   from 8:5            readouts | scope | controls
  */
-.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-grid {
 	grid-template:
 		"readouts" auto
 		"scope" minmax(0, 1fr)
@@ -944,14 +944,14 @@
 }
 @container instrument (max-aspect-ratio: 5 / 4) {
 	/* the scope is as wide as the panel: spare height goes above the controls */
-	.olm-instrument[data-panel="wb"] .olm-instrument-scope {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-scope {
 		place-items: start center;
 	}
 }
 /* Tall phones: the height left over under the full-width scope becomes large
    meter-style readouts right above the controls, within thumb reach. */
 @container instrument (max-aspect-ratio: 2 / 3) {
-	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-grid {
 		grid-template:
 			"scope" auto
 			"readouts" minmax(0, 1fr)
@@ -959,48 +959,54 @@
 			/ minmax(0, 1fr);
 	}
 	/* a size container has no height of its own, so give the scope its square */
-	.olm-instrument[data-panel="wb"] .olm-instrument-scope {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-scope {
 		height: calc(100cqw - 2 * var(--olm-gap));
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-readouts {
 		container: readouts / size;
 		flex-direction: column;
 		justify-content: space-evenly;
 		gap: 0;
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-readouts .olm-field {
 		flex: none;
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: end;
 		gap: 12px;
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"])
+		.olm-instrument-readouts
+		.olm-field[data-readout]
+		.eu-input {
 		font-size: clamp(16px, 15cqh, 48px);
 		text-align: right;
 	}
 }
 @container instrument (min-aspect-ratio: 5 / 4) {
-	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-grid {
 		grid-template:
 			"scope readouts" auto
 			"scope controls" minmax(0, 1fr)
 			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-readouts {
 		flex-direction: column;
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"])
+		.olm-instrument-readouts
+		.olm-field[data-readout]
+		.eu-input {
 		font-size: clamp(15px, min(3.2cqw, 6cqh), 28px);
 	}
 }
 @container instrument (min-aspect-ratio: 8 / 5) {
-	.olm-instrument[data-panel="wb"] .olm-instrument-grid {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-grid {
 		grid-template:
 			"readouts scope controls" minmax(0, 1fr)
 			/ minmax(150px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
 	}
-	.olm-instrument[data-panel="wb"] .olm-instrument-readouts {
+	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"]) .olm-instrument-readouts {
 		align-self: start;
 	}
 }
