@@ -45,6 +45,7 @@ export function Button({
 	busy,
 	disabled,
 	sfx = 'click',
+	icon,
 	onClick,
 	children,
 	...props
@@ -53,6 +54,8 @@ export function Button({
 	busy?: boolean;
 	/** Cue on press: `confirm` for a button that completes an action. */
 	sfx?: Sfx | false;
+	/** A leading icon, sized to the label and centred on its capitals. */
+	icon?: ReactNode;
 	children?: ReactNode;
 }) {
 	return (
@@ -60,11 +63,17 @@ export function Button({
 			className="eu-btn"
 			data-variant={variant}
 			data-busy={busy ? 'true' : undefined}
+			data-icon={icon ? '' : undefined}
 			disabled={disabled || busy}
 			onClick={withSfx(sfx, onClick)}
 			{...props}
 		>
-			<span>{children}</span>
+			{icon && (
+				<span className="olm-btn-icon" aria-hidden>
+					{icon}
+				</span>
+			)}
+			{children != null && <span className="olm-btn-label">{children}</span>}
 			{busy && <Spinner />}
 		</EvaButton>
 	);

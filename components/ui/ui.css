@@ -1536,7 +1536,7 @@
 }
 /* a narrow panel keeps the button's icon; its name stays in aria-label */
 @container instrument (max-width: 340px) {
-	.olm-instrument[data-panel="flicker"] .olm-btn-text {
+	.olm-instrument[data-panel="flicker"] .olm-btn-label {
 		display: none;
 	}
 }
@@ -2013,4 +2013,24 @@
 	font-size: 11px;
 	color: inherit;
 	opacity: 0.85;
+}
+
+/* ---- button icons (<Button icon>) ---------------------------------------- */
+/* The label's box is trimmed to its capitals, so the flex row centres the icon on the
+   letters themselves rather than on the font's ascender and descender space. */
+.eu-btn[data-icon] {
+	gap: 8px;
+}
+.eu-btn[data-icon] .olm-btn-label {
+	text-box: trim-both cap alphabetic;
+}
+.olm-btn-icon {
+	display: inline-flex;
+	flex: none;
+}
+.olm-btn-icon svg {
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	stroke-width: 2.25;
 }

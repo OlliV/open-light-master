@@ -44,6 +44,7 @@ function Control({ n }: { n: number }) {
 	return (
 		<Button
 			variant="primary"
+			icon={<RefreshCw />}
 			aria-label="Measure flicker"
 			disabled={working}
 			onClick={() => {
@@ -51,8 +52,7 @@ function Control({ n }: { n: number }) {
 				lm3.readFreq(0, n);
 			}}
 		>
-			<RefreshCw aria-hidden />
-			<span className="olm-btn-text">Measure</span>
+			Measure
 		</Button>
 	);
 }
