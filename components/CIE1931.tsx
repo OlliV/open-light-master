@@ -1,10 +1,12 @@
+import type { Chart } from 'chart.js';
 import { ChartBox } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
 import planckianCalc_xy from 'lib/planckian';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Scatter as cScatter } from 'react-chartjs-2';
 import { makeChartTitle, pointRotationAuto, Scatter, type ScatterDataset } from './Chart';
+import { graticule, phosphor, type ScaleRanges, slewScales } from './phosphor';
 
 const spectral = [
 	[0.1741, 0.005],
@@ -216,9 +218,34 @@ const makeTempLineDataset = (Tmin: number, Tmax: number, Duv: number): ScatterDa
 const datasetTempLinesm2 = makeTempLineDataset(2600, CCT_MAX, -0.02);
 const datasetTempLines2 = makeTempLineDataset(CCT_MIN, CCT_MAX, 0.02);
 
-const defaultDatasets: Array<ScatterDataset[]> = [
-	[datasetSpectralLocus, datasetSpectralMarkers, datasetLocus, datasetTempLinesm2, datasetTempLines2],
-	[datasetLocus, datasetTempLinesm2, datasetTempLines2],
+/**
+ * The graticule is fixed like one printed on the tube, so both deflection settings split
+ * the plot into the same divisions; only the value of a division changes (×2 zoom).
+ */
+const divisions = { x: 8, y: 9 };
+const ranges: [ScaleRanges, ScaleRanges] = [
+	// the whole diagram: 0.1 per division
+	{ x: { min: 0.0, max: 0.8 }, y: { min: 0.0, max: 0.9 } },
+	// the Planckian locus and its ±0.02 Duv lines: 0.05 per division
+	{ x: { min: 0.2, max: 0.6 }, y: { min: 0.1, max: 0.55 } },
+];
+/** Room for the y title and a 0.00 tick label, in CSS px. */
+const Y_AXIS_WIDTH = 66;
+/** Half the widest x tick label, which hangs past the plot area's right edge, in CSS px. */
+const X_LABEL_OVERHANG = 16;
+const stepOf = (r: { min: number; max: number }, n: number) => (r.max - r.min) / n;
+
+/**
+ * Always the same datasets in the same order: the zoomed view hides the spectral locus
+ * rather than dropping it. Dropping it would shift every later dataset's index, and a
+ * hovered point would then be looked up in the wrong dataset (its tooltip crashed).
+ */
+const baseDatasets = (hideSpectral: boolean): ScatterDataset[] => [
+	{ ...datasetSpectralLocus, hidden: hideSpectral },
+	{ ...datasetSpectralMarkers, hidden: hideSpectral },
+	datasetLocus,
+	datasetTempLinesm2,
+	datasetTempLines2,
 ];
 
 export default function CIE1931({
@@ -235,8 +262,21 @@ export default function CIE1931({
 	secondaryPoints?: { label: string; Ex: number; Ey: number; CCT: number; Duv: number }[];
 }) {
 	const [zoom, setZoom] = useState(false);
+	// While the scales slew, the whole diagram is drawn: the locus slides in and out of view.
+	const [slewTo, setSlewTo] = useState<boolean | null>(null);
+	const chartRef = useRef<Chart<'scatter'>>(null);
+	useEffect(() => {
+		const chart = chartRef.current;
+		if (slewTo === null || !chart) return;
+		slewScales(chart as unknown as Chart, ranges[+slewTo], () => {
+			setZoom(slewTo);
+			setSlewTo(null);
+		});
+	}, [slewTo]);
+	// The graticule and readouts aren't drawn by the beam: hide them while it slews, so only the trace moves.
+	const slewing = slewTo !== null;
 	const datasets: ScatterDataset[] = [
-		...defaultDatasets[+zoom],
+		...baseDatasets(zoom && !slewing),
 		{
 			data: CCTMarkers.map(({ x, y }) => ({ x, y })),
 			animation: false,
@@ -297,18 +337,23 @@ export default function CIE1931({
 	return (
 		<ChartBox minWidth={300}>
 			<Scatter
+				ref={chartRef}
+				plugins={[phosphor, graticule]}
 				width={1}
 				height={1}
 				data={{ datasets }}
 				options={{
 					aspectRatio: 1,
+					layout: { padding: { right: X_LABEL_OVERHANG } },
 					plugins: {
 						title: makeChartTitle('CIE 1931'),
+						// @ts-expect-error a local plugin's options aren't in Chart.js's types
+						graticule: { divisions },
 						legend: {
 							display: false,
 						},
 						datalabels: {
-							display: true,
+							display: !slewing,
 						},
 						tooltip: {
 							enabled: true,
@@ -326,12 +371,16 @@ export default function CIE1931({
 					},
 					scales: {
 						x: {
-							min: zoom ? 0.2 : 0.0,
-							max: zoom ? 0.55 : 0.8,
-							display: true,
-							grid: {
-								display: true,
+							...ranges[+zoom].x,
+							// Chart.js leaves room for half the last label, which differs between "0.80" and
+							// "0.60"; a fixed margin (layout.padding) keeps the right edge in place instead.
+							afterFit: (scale) => {
+								scale.paddingLeft = 0;
+								scale.paddingRight = 0;
 							},
+							display: true,
+							// the graticule plugin draws the grid; it stays put while the scales slew
+							grid: { display: false },
 							title: {
 								display: true,
 								text: 'x',
@@ -339,15 +388,25 @@ export default function CIE1931({
 							},
 							ticks: {
 								display: true,
+								stepSize: stepOf(ranges[+zoom].x, divisions.x),
+								// Crowded labels mid-slew would otherwise rotate, grow the axis and move the plot area.
+								maxRotation: 0,
+								// two decimals at both settings, so the labels and the plot area keep their size
+								callback: (v) => Number(v).toFixed(2),
+								// the readout is only valid once the trace has settled
+								...(slewing && { color: 'transparent' }),
 							},
 						},
 						y: {
-							min: zoom ? 0.2 : 0.0,
-							max: zoom ? 0.5 : 0.9,
-							display: true,
-							grid: {
-								display: true,
+							...ranges[+zoom].y,
+							// Digits in the chart font are proportional, so "0.90" and "0.55" differ in width.
+							// A fixed axis width keeps the plot area, and so the graticule, exactly in place.
+							afterFit: (scale) => {
+								scale.width = Y_AXIS_WIDTH;
 							},
+							display: true,
+							// the graticule plugin draws the grid; it stays put while the scales slew
+							grid: { display: false },
 							title: {
 								display: true,
 								text: 'y',
@@ -355,11 +414,14 @@ export default function CIE1931({
 							},
 							ticks: {
 								display: true,
+								stepSize: stepOf(ranges[+zoom].y, divisions.y),
+								callback: (v) => Number(v).toFixed(2),
+								...(slewing && { color: 'transparent' }),
 							},
 						},
 					},
-					onClick(event, elements, chart) {
-						setZoom(!zoom);
+					onClick() {
+						if (slewTo === null) setSlewTo(!zoom);
 					},
 				}}
 			/>
