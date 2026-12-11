@@ -1,7 +1,7 @@
 import { Line } from 'components/Chart';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { ChartBox, IconButton, Overline, Page, Segmented, Stack, Surface } from 'components/ui';
+import { Button, ChartBox, Page, Segmented, Stack, Surface, TextField } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcFft } from 'lib/flicker';
 import { useGlobalState } from 'lib/global';
@@ -42,16 +42,18 @@ function Control({ n }: { n: number }) {
 	}, [meas, lm3]);
 
 	return (
-		<IconButton
+		<Button
+			variant="primary"
+			aria-label="Measure flicker"
 			disabled={working}
 			onClick={() => {
 				setWorking(true);
 				lm3.readFreq(0, n);
 			}}
-			label="Measure flicker"
 		>
-			<RefreshCw />
-		</IconButton>
+			<RefreshCw aria-hidden />
+			<span className="olm-btn-text">Measure</span>
+		</Button>
 	);
 }
 
@@ -102,6 +104,7 @@ const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: numbe
 					],
 				}}
 				options={{
+					maintainAspectRatio: false,
 					plugins: {
 						legend: {
 							display: false,
@@ -152,42 +155,21 @@ const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: numbe
 	);
 };
 
-function DataTable({ CCT, Lux, flickerIndex, fluDepth, fc }) {
-	const cols = [
-		['CCT', CCT],
-		['Lux', Lux],
-		['Flicker Index', flickerIndex],
-		['Modulation Depth [%]', fluDepth],
-		['fc [Hz]', fc],
-	] as const;
+/** A reading, or a dash before the first measurement. */
+function reading(v: number, digits = 0) {
+	return Number.isFinite(v) ? v.toFixed(digits) : '—';
+}
 
+function Readouts({ CCT, Lux, flickerIndex, fluDepth, fc }) {
 	return (
-		<div className="eu-table-wrap" style={{ marginTop: 12 }}>
-			<table className="eu-table" style={{ minWidth: 300 }}>
-				<thead>
-					<tr>
-						{cols.map(([name]) => (
-							<th key={name} style={{ textAlign: 'right' }}>
-								{name}
-							</th>
-						))}
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						{cols.map(([name, v]) => (
-							<td
-								key={name}
-								className="eu-td-mono"
-								style={{ textAlign: 'right', color: 'var(--olm-live)' }}
-							>
-								{Math.round(v)}
-							</td>
-						))}
-					</tr>
-				</tbody>
-			</table>
-		</div>
+		<>
+			<TextField label="CCT" readOnly value={reading(CCT)} end="K" />
+			<TextField label="Illuminance" readOnly value={reading(Lux)} end="lx" />
+			{/* a ratio from 0 to 1: rounding it to an integer would only ever show 0 or 1 */}
+			<TextField label="Flicker index" readOnly value={reading(flickerIndex, 3)} />
+			<TextField label="Mod. depth" readOnly value={reading(fluDepth, 1)} end="%" />
+			<TextField label="fc" readOnly value={reading(fc)} end="Hz" />
+		</>
 	);
 }
 
@@ -197,26 +179,36 @@ export default function Flicker() {
 	const [fc, setFc] = useState(0);
 
 	return (
-		<Page>
+		// Fills the viewport with the same panel layout as WB: readouts, square scope (the FFT),
+		// and the sampling controls where the other pages have Save/Recall.
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - Flicker</Title>
-			<Surface>
-				<Stack direction="row" gap={16}>
-					<Overline>Sampling</Overline>
-					<SamplingControl onChange={setN} />
-					<Control n={n} />
-				</Stack>
+			<Surface pad={false} className="olm-instrument" data-panel="flicker">
+				<div className="olm-instrument-grid">
+					<div className="olm-instrument-readouts">
+						<Readouts
+							CCT={data.CCT}
+							Lux={data.Lux}
+							flickerIndex={data.flickerIndex}
+							fluDepth={data.fluDepth}
+							// no dominant frequency before there is a wave to analyse
+							fc={data.wave.length ? fc : Number.NaN}
+						/>
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<FFT wave={data.wave} freqDiv={data.freqDiv} setFc={setFc} />
+						</div>
+					</div>
+					<div className="olm-instrument-controls">
+						<Stack direction="row" gap={8} align="flex-end" role="group" aria-label="Flicker measurement">
+							<SamplingControl onChange={setN} />
+							<Control n={n} />
+						</Stack>
+					</div>
+				</div>
 			</Surface>
-			<Surface>
-				<FFT wave={data.wave} freqDiv={data.freqDiv} setFc={setFc} />
-			</Surface>
-			<DataTable
-				CCT={data.CCT}
-				Lux={data.Lux}
-				flickerIndex={data.flickerIndex}
-				fluDepth={data.fluDepth}
-				fc={fc}
-			/>
 		</Page>
 	);
 }
