@@ -749,10 +749,50 @@
 
 /* ---- home menu ---------------------------------------------------------- */
 
+/* The menu fills the screen under the app bar and never scrolls. Rows stay
+ * balanced: 4 + 4 on landscape screens, 3 + 3 + 2 (last row centred) on
+ * portrait ones, 2 × 4 only when three columns would be too narrow to tap.
+ * Cards take the largest size that fits, capped so the pointer or thumb
+ * never travels far. */
 .olm-menu {
+	flex: 1 1 auto;
+	min-height: 0;
+	container-type: size;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-	gap: 8px;
+	place-items: center;
+}
+.olm-menu-grid {
+	--gap: 8px;
+	--cols: 3;
+	--rows: 3;
+	--card: min(
+		176px,
+		(100cqw - (var(--cols) - 1) * var(--gap)) /
+		var(--cols),
+		(100cqh - (var(--rows) - 1) * var(--gap)) /
+		var(--rows)
+	);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--gap);
+	width: calc(var(--cols) * var(--card) + (var(--cols) - 1) * var(--gap));
+}
+.olm-menu-grid > .olm-menu-item {
+	flex: none;
+	width: var(--card);
+}
+@container (min-aspect-ratio: 1) {
+	.olm-menu-grid {
+		--cols: 4;
+		--rows: 2;
+	}
+}
+@container (max-width: 259px) and (max-aspect-ratio: 1) {
+	.olm-menu-grid {
+		--cols: 2;
+		--rows: 4;
+	}
 }
 .olm-menu-item {
 	display: flex;
