@@ -745,6 +745,20 @@
 	height: 19px;
 }
 
+/* ---- reserved slots ---------------------------------------------------- */
+
+/* keeps its box while hidden, so showing it later moves nothing */
+.olm-reserve[data-hidden] {
+	visibility: hidden;
+}
+/* the CRI source switch and the illuminant picker share one row of fixed height */
+.olm-source-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	min-height: 68px;
+}
+
 /* ---- charts ------------------------------------------------------------- */
 
 .olm-chart {

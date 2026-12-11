@@ -72,7 +72,7 @@ const swatchBorder = [
 	'rgb(0, 96, 68)',
 ];
 
-function CriText({ cri, recall }: { cri: CRI; recall?: RecallCri }) {
+function CriText({ cri, recall, reserve }: { cri: CRI; recall?: RecallCri; reserve?: boolean }) {
 	return (
 		<div>
 			{cri.R.map((r, i) => (
@@ -82,7 +82,9 @@ function CriText({ cri, recall }: { cri: CRI; recall?: RecallCri }) {
 					readOnly
 					width="10ch"
 					value={`${Math.round(r)}`}
-					helperText={recall ? `${recall.name}: ${Math.round(recall.cri.R[i])}` : undefined}
+					helperText={
+						recall ? `${recall.name}: ${Math.round(recall.cri.R[i])}` : reserve ? '\u00a0' : undefined
+					}
 				/>
 			))}
 		</div>
@@ -241,9 +243,9 @@ export default function Cri() {
 		: { CCT: meas.CCT, Duv: meas.Duv, cri: liveCri };
 
 	// Compare against a single entry: the CRI charts get unreadable with more.
-	const candidates = (isClient ? memoryRecall : []).filter(
-		(m) => (m.type === 'LM3' || m.type === 'ref') && !(simulating && m.created === sim.created)
-	);
+	const recalled = (isClient ? memoryRecall : []).filter((m) => m.type === 'LM3' || m.type === 'ref');
+	// Never compare a simulated illuminant with itself.
+	const candidates = recalled.filter((m) => !(simulating && m.created === sim.created));
 	const [pickedCreated, setPickedCreated] = useState<string>();
 	const picked = candidates.find((m) => `${m.created}` === pickedCreated) ?? candidates[0];
 	const recall = useMemo<RecallCri | undefined>(() => {
@@ -256,54 +258,68 @@ export default function Cri() {
 			<MyHead />
 			<Title>OLM - CRI</Title>
 			<Surface>
-				<Stack direction="row" gap={12} style={{ margin: '0 8px 8px' }}>
-					<Overline>Source</Overline>
-					<Segmented<Source>
-						label="CRI source"
-						value={source}
-						onValueChange={setSource}
-						options={[
-							{ value: 'live', label: 'Live' },
-							{ value: 'sim', label: 'Simulated' },
-						]}
-					/>
-				</Stack>
-				{source === 'sim' && !sim && (
-					<Text muted style={{ margin: '0 8px 8px' }}>
-						No illuminants yet. Add one in{' '}
-						<Link href="/setup" style={{ textDecoration: 'underline' }}>
-							Setup → Memory → Add Illuminant
-						</Link>
-						.
-					</Text>
-				)}
 				<Toolbar>
-					{simulating && (
-						<Select
-							label="Illuminant"
-							value={`${sim.created}`}
-							onValueChange={setSimCreated}
-							options={illuminants.map((m) => ({ value: `${m.created}`, label: m.name }))}
-							width="22ch"
-						/>
-					)}
 					<CCT value={subject.CCT} />
 					<Duv value={subject.Duv} />
 					<Spacer />
 					<Memory />
 				</Toolbar>
-				{candidates.length > 1 && (
+				{/* The rows below keep their size in either mode, so switching the source moves nothing. */}
+				<div className="olm-source-row">
 					<Stack direction="row" gap={12} style={{ margin: '8px' }}>
+						<Overline>Source</Overline>
+						<Segmented<Source>
+							label="CRI source"
+							value={source}
+							onValueChange={setSource}
+							options={[
+								{ value: 'live', label: 'Live' },
+								{ value: 'sim', label: 'Simulated' },
+							]}
+						/>
+					</Stack>
+					{source === 'sim' && !sim ? (
+						<Text muted style={{ margin: '8px' }}>
+							No illuminants yet. Add one in{' '}
+							<Link href="/setup" style={{ textDecoration: 'underline' }}>
+								Setup → Memory → Add Illuminant
+							</Link>
+							.
+						</Text>
+					) : (
+						<div className="olm-reserve" data-hidden={simulating ? undefined : ''} inert={!simulating}>
+							<Select
+								label="Illuminant"
+								value={sim ? `${sim.created}` : undefined}
+								onValueChange={setSimCreated}
+								options={illuminants.map((m) => ({ value: `${m.created}`, label: m.name }))}
+								width="22ch"
+							/>
+						</div>
+					)}
+				</div>
+				{recalled.length > 1 && (
+					<Stack
+						direction="row"
+						gap={12}
+						style={{ margin: '8px' }}
+						className="olm-reserve"
+						data-hidden={picked ? undefined : ''}
+						inert={!picked}
+					>
 						<Overline>Compare with</Overline>
 						<Segmented
 							label="Recalled measurement to compare with"
-							value={`${picked.created}`}
+							value={picked ? `${picked.created}` : ''}
 							onValueChange={setPickedCreated}
-							options={candidates.map((m) => ({ value: `${m.created}`, label: m.name }))}
+							options={(candidates.length ? candidates : recalled).map((m) => ({
+								value: `${m.created}`,
+								label: m.name,
+							}))}
 						/>
 					</Stack>
 				)}
-				<CriText cri={subject.cri} recall={recall} />
+				<CriText cri={subject.cri} recall={recall} reserve={recalled.length > 0} />
 				<div style={{ margin: '8px 8px 16px' }}>
 					<Switch after="Show R9-R14" onCheckedChange={setChartShowAll} />
 				</div>
