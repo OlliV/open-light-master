@@ -1,12 +1,12 @@
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { DataGrid, type GridColumn, Page, Spacer, Surface, Toolbar } from 'components/ui';
+import { DataGrid, type GridColumn, Page, Surface } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { calcCRI } from 'lib/cri';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 const rowFormatter: { [key: string]: (value: never) => string } = {
 	CCT: (value: number) => `${Math.round(value)} K`,
@@ -42,10 +42,23 @@ const rowFormatter: { [key: string]: (value: never) => string } = {
 
 type Row = { id: number; name: string; value: number; [recall: `recall${number}`]: number };
 
+// A value that can't be shown (the mired of 0 K, say) reads as a dash rather than "Infinity".
 const formatValue = (value: unknown, { name }: Row) =>
-	(rowFormatter[name] as (v: number) => string)((value as number) || 0);
+	Number.isFinite(value as number) || !value
+		? (rowFormatter[name] as (v: number) => string)((value as number) || 0)
+		: '—';
 
-function DataArray({ rows, pageSize = 5, defaultFilter }: { rows: Row[]; pageSize?: number; defaultFilter?: string }) {
+function DataArray({
+	rows,
+	pageSize = 5,
+	defaultFilter,
+	actions,
+}: {
+	rows: Row[];
+	pageSize?: number | 'fit';
+	defaultFilter?: string;
+	actions?: ReactNode;
+}) {
 	const memoryRecall = useMemoryRecall();
 	const [isClient, setIsClient] = useState(false);
 	// Recalled items come from localStorage, which the server doesn't have.
@@ -62,14 +75,20 @@ function DataArray({ rows, pageSize = 5, defaultFilter }: { rows: Row[]; pageSiz
 				headerName: `${rvalue.name}`,
 				align: 'right',
 				sortable: false,
-				hideable: true,
 				format: formatValue,
 			})
 		),
 	];
 
 	return (
-		<DataGrid rows={rows} columns={columns} pageSize={pageSize} defaultFilter={defaultFilter} exportName="olm" />
+		<DataGrid
+			rows={rows}
+			columns={columns}
+			pageSize={pageSize}
+			defaultFilter={defaultFilter}
+			exportName="olm"
+			actions={actions}
+		/>
 	);
 }
 
@@ -155,15 +174,13 @@ export default function Text() {
 	}, [meas, recall]);
 
 	return (
-		<Page>
+		// Fills the viewport: the table shows as many rows per page as fit (DataGrid pageSize="fit").
+		<Page data-fit="">
 			<MyHead />
 			<Title>OLM - Text</Title>
-			<Surface pad={false}>
-				<Toolbar style={{ padding: 12 }}>
-					<Spacer />
-					<Memory />
-				</Toolbar>
-				<DataArray rows={rows} pageSize={9} defaultFilter="CCT x y u v Illuminance Ra" />
+			<Surface pad={false} className="olm-text-panel">
+				{/* Save/Recall share the grid's toolbar row, leaving the height to the rows */}
+				<DataArray rows={rows} pageSize="fit" defaultFilter="CCT x y u v Illuminance Ra" actions={<Memory />} />
 			</Surface>
 		</Page>
 	);

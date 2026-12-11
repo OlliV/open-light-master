@@ -589,12 +589,52 @@
 	padding: 6px 12px;
 	border-top: 1px solid var(--olm-line);
 }
-.olm-grid-columns.eu-popover {
-	max-width: 320px;
+/* pageSize="fit": the table takes the height left between the toolbar and the pager */
+.olm-grid[data-fit] {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
 }
-.olm-grid-columns .eu-check-row {
-	grid-template-columns: 18px 1fr;
-	padding: 8px 10px;
+.olm-grid[data-fit] .eu-table-wrap {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+}
+/* one line per row, so the rows that fit can be counted; wide tables scroll sideways */
+.olm-grid[data-fit] .eu-table :is(th, td) {
+	white-space: nowrap;
+}
+/* the row names stay in view while the values scroll sideways */
+.olm-grid .eu-table :is(th, td):first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--olm-card);
+	box-shadow: inset -1px 0 var(--olm-line);
+}
+/* Text page: the memory controls over a grid that fills the rest of the panel. */
+.olm-text-panel {
+	display: flex;
+	flex-direction: column;
+}
+.olm-grid-actions {
+	flex: 0 1 320px;
+	min-width: 0;
+	display: flex;
+	justify-content: flex-end;
+}
+/* name, Save and Recall on one row, the name taking what is left */
+.olm-grid-actions > [role="group"] {
+	flex: 1 1 auto;
+	min-width: 0;
+	flex-wrap: nowrap;
+}
+.olm-grid-actions .olm-field {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto !important;
+	margin: 0 !important;
 }
 
 /* ---- matrix table ------------------------------------------------------- */

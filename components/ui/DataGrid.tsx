@@ -1,7 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, Search } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
-import { Checkbox, IconButton, TextField } from './controls';
-import { ButtonPopover } from './overlays';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { IconButton, TextField } from './controls';
 
 export type GridColumn<Row> = {
 	field: string;
@@ -10,8 +9,6 @@ export type GridColumn<Row> = {
 	/** Rendered cell text; the raw value is used for sorting and CSV export. */
 	format?: (value: unknown, row: Row) => ReactNode;
 	sortable?: boolean;
-	/** Can be hidden from the Columns menu. */
-	hideable?: boolean;
 	/** Draw the values in the live-data colour. */
 	live?: boolean;
 };
@@ -25,12 +22,17 @@ function toCsvCell(v: unknown) {
 
 /**
  * A data table built from EVA-UI parts: Table, Input (quick filter),
- * Popover + Checkbox (column visibility), Button (CSV export, pages).
+ * Button (CSV export, pages). Which columns it has is up to the page (the Text
+ * page shows one per recalled measurement).
  * Replaces MUI X `DataGrid` for the Text page.
  *
  * The quick filter splits its text on spaces and keeps rows in which any
- * word appears in any visible cell (case-insensitive), like the MUI quick
+ * word appears in any cell (case-insensitive), like the MUI quick
  * filter with the OR operator.
+ *
+ * With `pageSize="fit"` the grid fills its container's height and shows as many rows
+ * per page as fit in it, measured again whenever the size changes (rotating a phone,
+ * resizing a window), so the page never has to scroll.
  */
 export function DataGrid<Row extends { id: number | string }>({
 	rows,
@@ -38,19 +40,38 @@ export function DataGrid<Row extends { id: number | string }>({
 	pageSize = 10,
 	defaultFilter = '',
 	exportName = 'data',
+	actions,
 }: {
 	rows: readonly Row[];
 	columns: GridColumn<Row>[];
-	pageSize?: number;
+	pageSize?: number | 'fit';
 	defaultFilter?: string;
 	exportName?: string;
+	/** Controls of the page that share the grid's toolbar row (after the search). */
+	actions?: ReactNode;
 }) {
 	const [filter, setFilter] = useState(defaultFilter);
-	const [hidden, setHidden] = useState<string[]>([]);
 	const [sort, setSort] = useState<Sort>(null);
 	const [page, setPage] = useState(0);
+	const fit = pageSize === 'fit';
+	const wrapRef = useRef<HTMLDivElement>(null);
+	const [fitSize, setFitSize] = useState(10);
+	useEffect(() => {
+		const el = wrapRef.current;
+		if (!fit || !el) return;
+		const measure = () => {
+			// clientHeight leaves out a horizontal scrollbar; the rows are one line high (ui.css)
+			const head = el.querySelector('thead')?.getBoundingClientRect().height || 37;
+			const row = el.querySelector('tbody tr')?.getBoundingClientRect().height || 37;
+			setFitSize(Math.max(1, Math.floor((el.clientHeight - head) / row)));
+		};
+		const ro = new ResizeObserver(measure);
+		ro.observe(el);
+		measure();
+		return () => ro.disconnect();
+	}, [fit]);
+	const perPage = fit ? fitSize : pageSize;
 
-	const visible = columns.filter((c) => !hidden.includes(c.field));
 	const cellText = (c: GridColumn<Row>, r: Row) => {
 		const v = (r as Record<string, unknown>)[c.field];
 		const f = c.format ? c.format(v, r) : v;
@@ -61,7 +82,7 @@ export function DataGrid<Row extends { id: number | string }>({
 	const filtered = (() => {
 		const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
 		let out = words.length
-			? rows.filter((r) => visible.some((c) => words.some((w) => cellText(c, r).toLowerCase().includes(w))))
+			? rows.filter((r) => columns.some((c) => words.some((w) => cellText(c, r).toLowerCase().includes(w))))
 			: [...rows];
 		if (sort) {
 			out = out.sort((a, b) => {
@@ -76,17 +97,17 @@ export function DataGrid<Row extends { id: number | string }>({
 		return out;
 	})();
 
-	const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+	const pages = Math.max(1, Math.ceil(filtered.length / perPage));
 	const current = Math.min(page, pages - 1);
-	const shown = filtered.slice(current * pageSize, (current + 1) * pageSize);
+	const shown = filtered.slice(current * perPage, (current + 1) * perPage);
 
 	const toggleSort = (field: string) =>
 		setSort((s) => (s?.field !== field ? { field, dir: 1 } : s.dir === 1 ? { field, dir: -1 } : null));
 
 	const exportCsv = () => {
 		const lines = [
-			visible.map((c) => toCsvCell(c.headerName)).join(','),
-			...filtered.map((r) => visible.map((c) => toCsvCell((r as Record<string, unknown>)[c.field])).join(',')),
+			columns.map((c) => toCsvCell(c.headerName)).join(','),
+			...filtered.map((r) => columns.map((c) => toCsvCell((r as Record<string, unknown>)[c.field])).join(',')),
 		];
 		const url = URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' }));
 		const a = document.createElement('a');
@@ -96,39 +117,12 @@ export function DataGrid<Row extends { id: number | string }>({
 		URL.revokeObjectURL(url);
 	};
 
-	const hideable = columns.filter((c) => c.hideable);
-	const first = filtered.length === 0 ? 0 : current * pageSize + 1;
-	const last = Math.min(filtered.length, (current + 1) * pageSize);
+	const first = filtered.length === 0 ? 0 : current * perPage + 1;
+	const last = Math.min(filtered.length, (current + 1) * perPage);
 
 	return (
-		<div className="olm-grid">
+		<div className="olm-grid" data-fit={fit ? '' : undefined}>
 			<div className="olm-grid-toolbar">
-				{hideable.length > 0 && (
-					<ButtonPopover
-						className="olm-grid-columns"
-						trigger={
-							<>
-								<Columns3 aria-hidden /> Columns
-							</>
-						}
-					>
-						<div className="eu-check-group">
-							{hideable.map((c) => (
-								// biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox inside renders the control
-								<label key={c.field} className="eu-check-row">
-									<Checkbox
-										aria-label={c.headerName}
-										checked={!hidden.includes(c.field)}
-										onCheckedChange={(on) =>
-											setHidden((h) => (on ? h.filter((f) => f !== c.field) : [...h, c.field]))
-										}
-									/>
-									<span className="eu-check-label">{c.headerName}</span>
-								</label>
-							))}
-						</div>
-					</ButtonPopover>
-				)}
 				<IconButton label="Export CSV" onClick={exportCsv}>
 					<Download />
 				</IconButton>
@@ -141,14 +135,15 @@ export function DataGrid<Row extends { id: number | string }>({
 						setPage(0);
 					}}
 					start={<Search aria-hidden />}
-					style={{ margin: 0, flex: '1 1 240px', maxWidth: 420 }}
+					style={{ margin: 0, flex: '1 1 160px', maxWidth: 420 }}
 				/>
+				{actions && <div className="olm-grid-actions">{actions}</div>}
 			</div>
-			<div className="eu-table-wrap">
+			<div className="eu-table-wrap" ref={wrapRef}>
 				<table className="eu-table">
 					<thead>
 						<tr>
-							{visible.map((c) => (
+							{columns.map((c) => (
 								<th
 									key={c.field}
 									data-align={c.align}
@@ -176,7 +171,7 @@ export function DataGrid<Row extends { id: number | string }>({
 					<tbody>
 						{shown.map((r) => (
 							<tr key={r.id}>
-								{visible.map((c) => {
+								{columns.map((c) => {
 									const v = (r as Record<string, unknown>)[c.field];
 									return (
 										<td
@@ -193,7 +188,7 @@ export function DataGrid<Row extends { id: number | string }>({
 						))}
 						{shown.length === 0 && (
 							<tr>
-								<td colSpan={visible.length} className="olm-muted">
+								<td colSpan={columns.length} className="olm-muted">
 									No rows
 								</td>
 							</tr>
