@@ -1,3 +1,4 @@
+import { setSfxEnabled } from 'components/evangelion/sfx';
 import { useMemo } from 'react';
 import { createGlobalState } from 'react-hooks-global-state';
 import type { Paired } from './ble';
@@ -91,6 +92,9 @@ export type GlobalState = {
 	// Settings
 	hz: number;
 	avg: number;
+	sfx: boolean;
+	/** The saved settings and memory have been read from localStorage (see loadConfig). */
+	configLoaded: boolean;
 	// Memory function
 	memory: Array<MemoryItem | RefMemoryItem | LM3MemoryItem>;
 };
@@ -136,15 +140,39 @@ const initialState: GlobalState = {
 	// Settings
 	hz: 1,
 	avg: 1,
+	sfx: true,
+	configLoaded: false,
 	// Memory feature
 	memory: [],
-	// Load config from local storage
-	...(typeof window === 'undefined' ? {} : JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY))),
+	// The saved config is loaded after hydration by loadConfig(): reading it here would make
+	// the browser's first render differ from the server's, which only has these defaults.
 };
 
 const { useGlobalState: _useGlobalState, getGlobalState, setGlobalState } = createGlobalState(initialState);
 
-type ConfigKey = 'avg' | 'hz' | 'memory';
+type ConfigKey = 'avg' | 'hz' | 'sfx' | 'memory';
+const configKeys: readonly ConfigKey[] = ['hz', 'avg', 'sfx', 'memory'];
+
+/**
+ * Read the saved settings and memory from localStorage. Call once after hydration (the app
+ * shell does), so the first render matches the server's; components then update to the
+ * saved values. Settings shown in uncontrolled fields can remount on `configLoaded`.
+ */
+function loadConfig() {
+	let saved: Partial<Record<ConfigKey, unknown>> | null = null;
+	try {
+		saved = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
+	} catch {
+		// unreadable config: keep the defaults
+	}
+	for (const key of configKeys) {
+		// biome-ignore lint/suspicious/noExplicitAny: each key gets the value saved for it
+		if (saved && key in saved) setGlobalState(key, saved[key] as any);
+	}
+	setGlobalState('configLoaded', true);
+	// EVA-UI's sound effects are off until told otherwise: follow the saved setting.
+	setSfxEnabled(getGlobalState('sfx'));
+}
 
 type SetStateAction<S> = S | ((prevState: S) => S);
 function useGlobalState<StateKey extends keyof GlobalState>(
@@ -154,8 +182,9 @@ function useGlobalState<StateKey extends keyof GlobalState>(
 
 	const setAndSaveValue = (value: Parameters<typeof setValue>[0]) => {
 		setValue(value);
+		if (key === 'sfx') setSfxEnabled(getGlobalState('sfx'));
 
-		if (['hz', 'avg', 'memory'].includes(key)) {
+		if ((configKeys as readonly string[]).includes(key)) {
 			// Defer saving to not disturb the render loop.
 			globalThis.scheduler.postTask(() => saveConfig(), {
 				priority: 'background',
@@ -170,32 +199,46 @@ function saveConfig() {
 	const config: { [k in ConfigKey]: any } = {
 		hz: getGlobalState('hz'),
 		avg: getGlobalState('avg'),
+		sfx: getGlobalState('sfx'),
 		memory: getGlobalState('memory'),
 	};
 	localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
 }
 
+/** A 'ref' item's SPD comes back from localStorage as a plain object; make it a Float64Array again. */
+function restoreSPD(v: MemoryItem): MemoryItem {
+	if (v.type == 'ref') {
+		return {
+			...v,
+			meas: {
+				...v.meas,
+				// @ts-expect-error
+				SPD: new Float64Array(Object.values(v.meas.SPD)),
+			},
+		};
+	}
+	return v;
+}
+
 function useMemoryRecall(): MemoryItem[] {
 	const [memory] = useGlobalState('memory');
+	return useMemo(() => memory.filter((m: MemoryItem) => m.recall).map(restoreSPD), [memory]);
+}
+
+/** Every user-created standard illuminant (Setup → Memory → Add Illuminant), recalled or not. */
+function useRefIlluminants(): RefMemoryItem[] {
+	const [memory] = useGlobalState('memory');
 	return useMemo(
-		() =>
-			memory
-				.filter((m: MemoryItem) => m.recall)
-				.map((v) => {
-					if (v.type == 'ref') {
-						return {
-							...v,
-							meas: {
-								...v.meas,
-								// @ts-expect-error
-								SPD: new Float64Array(Object.values(v.meas.SPD)),
-							},
-						};
-					}
-					return v;
-				}),
+		() => memory.filter((m: MemoryItem) => m.type === 'ref').map(restoreSPD) as RefMemoryItem[],
 		[memory]
 	);
 }
 
-export { getGlobalState, setGlobalState /* saveConfig */, useGlobalState, useMemoryRecall };
+export {
+	getGlobalState,
+	loadConfig,
+	setGlobalState /* saveConfig */,
+	useGlobalState,
+	useMemoryRecall,
+	useRefIlluminants,
+};

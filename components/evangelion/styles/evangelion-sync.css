@@ -1,0 +1,351 @@
+/* EvaSyncBlock and its parts (components/evangelion/sync/): phase synchronization. Original look first, then [data-fui] overrides.
+   One drawing for every theme: SVG parts on a shared 1000-unit scale plus an
+   HTML head and readout row. The themes change
+   colour, face, weight and borders only.
+
+   1 original · 2 FUI (modern, --fx-* only) · 3 mono tweaks. */
+
+/* ============================================================================
+   1 · ORIGINAL: the show's monitor. Orange frame and caps in outline boxes,
+   pale-yellow traces, cream reference, red stepped alarm. Flat, no glow.
+   ============================================================================ */
+/* tokens live on the block and on every part, so a part works on its own */
+.eu-sync,
+.eu-sync-part {
+  --sy-frame: var(--eu-accent, #f08724);
+  --sy-frame-soft: rgba(240, 135, 36, 0.34);
+  --sy-grid: rgba(240, 135, 36, 0.2);
+  --sy-ink: #f4e8dc;
+  --sy-muted: rgba(244, 232, 220, 0.58);
+  --sy-bg: #060405;
+  --sy-ref: #f4e8dc;
+  --sy-lock: #f3d76a;
+  --sy-drift: #f08724;
+  --sy-out: #e31c18;
+  --sy-out-ink: #3a0603;
+  --sy-mint: #5ee39b;
+  --sy-band: rgba(94, 227, 155, 0.1);
+  --sy-band-edge: rgba(94, 227, 155, 0.55);
+  --sy-label: var(--eva-telop), "Barlow Condensed", sans-serif;
+  --sy-num: var(--eva-display), "League Gothic", sans-serif;
+  --sy-mono: var(--eva-mono), monospace;
+  --sy-jp: var(--eva-mincho), serif;
+}
+.eu-sync-part { font-family: var(--sy-label); }
+
+.eu-sync {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--sy-bg);
+  border: 2px solid var(--sy-frame);
+  color: var(--sy-ink);
+  font-family: var(--sy-label);
+}
+
+/* ---- head ---- */
+.eu-sync-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--sy-frame);
+}
+.eu-sync-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 10px 2px;
+  border: 2px solid var(--sy-frame);
+  border-radius: 6px;
+  color: var(--sy-frame);
+  font: 700 18px/1 var(--sy-label);
+  letter-spacing: 0.06em;
+}
+.eu-sync-title-jp { font: 800 15px/1 var(--sy-jp); letter-spacing: 0.04em; }
+.eu-sync-source {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: var(--sy-frame);
+  font: 700 13px/1.05 var(--sy-label);
+  letter-spacing: 0.06em;
+}
+.eu-sync-meta { color: var(--sy-muted); font: 400 11px/1 var(--sy-mono); letter-spacing: 0.04em; }
+.eu-sync-plate {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border: 2px solid currentColor;
+  font: 700 15px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.eu-sync-plate i { margin-left: 6px; font: 800 13px/1 var(--sy-jp); font-style: normal; }
+.eu-sync-head .eu-sync-plate { margin-left: auto; }
+.eu-sync-plate[data-tone="neutral"] { color: var(--sy-muted); }
+.eu-sync-plate[data-tone="ok"] { color: var(--sy-mint); }
+.eu-sync-plate[data-tone="warn"] { color: var(--sy-drift); }
+.eu-sync-plate[data-tone="alert"] { color: var(--sy-out-ink); background: var(--sy-out); border-color: var(--sy-out); }
+
+/* ---- readouts ---- */
+.eu-sync-readouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 2px solid var(--sy-frame);
+}
+.eu-sync-ro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  min-width: 0;
+}
+.eu-sync-readouts > .eu-sync-ro + .eu-sync-ro { border-left: 1px solid var(--sy-frame-soft); }
+.eu-sync-ro-k {
+  color: var(--sy-frame);
+  font: 700 12px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.eu-sync-ro-k i { margin-left: 5px; font: 800 10px/1 var(--sy-jp); font-style: normal; color: var(--sy-muted); }
+.eu-sync-ro-v {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--sy-ink);
+  font-variant-numeric: tabular-nums;
+}
+.eu-sync-ro-v b { font: 400 40px/1 var(--sy-num); letter-spacing: 0.01em; }
+.eu-sync-ro-v small { font: 700 15px/1 var(--sy-label); color: var(--sy-muted); }
+.eu-sync-ro-sub {
+  min-height: 1em;
+  color: var(--sy-muted);
+  font: 400 11px/1 var(--sy-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eu-sync-ro[data-tone="ok"] .eu-sync-ro-v { color: var(--sy-mint); }
+.eu-sync-ro[data-tone="warn"] .eu-sync-ro-v { color: var(--sy-drift); }
+.eu-sync-ro[data-tone="alert"] .eu-sync-ro-v { color: var(--sy-out); }
+
+/* ---- the drawing ---- */
+.eu-sync-scroll { overflow-x: auto; padding: 12px 12px 6px; }
+/* plot and scope side by side at 470:480 with a 50-unit gap, strips under
+   them, so every part keeps the 1000-unit scale of the strips */
+.eu-sync-plots { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 640px; }
+.eu-sync-plots[data-plot][data-scope] { grid-template-columns: minmax(0, 470fr) minmax(0, 480fr); column-gap: 5%; }
+.eu-sync-plots-wide { grid-column: 1 / -1; }
+.eu-sync-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.eu-sync-svg text { fill: var(--sy-muted); }
+.eu-sync-cap {
+  fill: var(--sy-frame) !important;
+  font: 700 12px var(--sy-label);
+  letter-spacing: 0.1em;
+}
+.eu-sync-cap-jp { font: 800 10px var(--sy-jp); letter-spacing: 0.04em; }
+.eu-sync-lbl { fill: var(--sy-ink) !important; font: 700 12px var(--sy-label); letter-spacing: 0.06em; }
+.eu-sync-num { font: 400 11px var(--sy-mono); }
+.eu-sync-num[data-zero] { fill: var(--sy-ink) !important; }
+.eu-sync-unit { font: 700 10px var(--sy-label); letter-spacing: 0.1em; }
+
+.eu-sync-axis { stroke: var(--sy-frame); stroke-width: 2; }
+.eu-sync-tick { stroke: var(--sy-frame); stroke-width: 1.2; }
+.eu-sync-tick[data-zero] { stroke: var(--sy-ink); stroke-width: 2; }
+.eu-sync-band { fill: var(--sy-band); }
+.eu-sync-limit { stroke: var(--sy-band-edge); stroke-width: 1.5; }
+
+.eu-sync-scope-bg { fill: none; }
+.eu-sync-scope-frame { fill: none; stroke: var(--sy-frame); stroke-width: 1.5; }
+.eu-sync-grid { stroke: var(--sy-grid); stroke-width: 1; }
+.eu-sync-grid[data-zero] { stroke: var(--sy-frame-soft); stroke-width: 1.2; }
+
+/* traces: cream reference under, channels over */
+.eu-sync-ref { fill: none; stroke: var(--sy-ref); stroke-width: 3; stroke-linejoin: round; }
+.eu-sync-trace,
+.eu-sync-fan,
+.eu-sync-hist { fill: none; stroke: var(--sy-lock); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.eu-sync-end { fill: var(--sy-lock); }
+.eu-sync-trace[data-state="drift"],
+.eu-sync-fan-row[data-state="drift"] .eu-sync-fan { stroke: var(--sy-drift); stroke-width: 1.5; }
+.eu-sync-fan-row[data-state="drift"] .eu-sync-end { fill: var(--sy-drift); }
+.eu-sync-trace[data-state="out"],
+.eu-sync-fan-row[data-state="out"] .eu-sync-fan { stroke: var(--sy-out); stroke-width: 1.8; }
+.eu-sync-fan-row[data-state="out"] .eu-sync-end { fill: var(--sy-out); }
+.eu-sync-fan-row[data-state="out"] .eu-sync-lbl { fill: var(--sy-out) !important; }
+
+/* history strips */
+.eu-sync-strip { fill: none; stroke: var(--sy-frame-soft); stroke-width: 1; }
+.eu-sync-zero { stroke: var(--sy-grid); stroke-width: 1; }
+.eu-sync-edge { stroke: var(--sy-band-edge); stroke-width: 1; opacity: 0.5; }
+.eu-sync-now { stroke: var(--sy-frame); stroke-width: 2; }
+.eu-sync-hist { stroke-width: 1.6; }
+.eu-sync-hist[data-out] { stroke: var(--sy-out); stroke-width: 2; }
+.eu-sync-val { fill: var(--sy-ink) !important; font: 400 15px var(--sy-mono); font-variant-numeric: tabular-nums; }
+.eu-sync-row[data-state="drift"] .eu-sync-val { fill: var(--sy-drift) !important; }
+.eu-sync-row[data-state="out"] .eu-sync-val { fill: var(--sy-out) !important; }
+.eu-sync-row[data-state="out"] .eu-sync-lbl { fill: var(--sy-out) !important; }
+.eu-sync-row[data-state="out"] .eu-sync-strip { stroke: var(--sy-out); }
+
+/* per-channel stepped tag */
+.eu-sync-tag rect { fill: none; stroke: var(--sy-frame-soft); stroke-width: 1.5; }
+.eu-sync-tag text { font: 700 12px var(--sy-label); letter-spacing: 0.08em; }
+.eu-sync-tag-jp { font: 800 11px var(--sy-jp); letter-spacing: 0.02em; }
+.eu-sync-row[data-state="lock"] .eu-sync-tag text { fill: var(--sy-mint); }
+.eu-sync-row[data-state="drift"] .eu-sync-tag rect { stroke: var(--sy-drift); }
+.eu-sync-row[data-state="drift"] .eu-sync-tag text { fill: var(--sy-drift); }
+.eu-sync-row[data-state="out"] .eu-sync-tag rect { fill: var(--sy-out); stroke: var(--sy-out); }
+.eu-sync-row[data-state="out"] .eu-sync-tag text { fill: var(--sy-out-ink); }
+
+/* big alarm plate over the scope, shown only when a channel is out */
+.eu-sync-alarm { display: none; }
+.eu-sync-scope[data-state="out"] .eu-sync-alarm { display: inline; }
+.eu-sync-alarm rect { fill: var(--sy-out); stroke: var(--sy-out); stroke-width: 2; }
+.eu-sync-alarm text { fill: var(--sy-out-ink) !important; font: 700 22px var(--sy-label); letter-spacing: 0.08em; }
+.eu-sync-alarm .eu-sync-alarm-jp { font: 800 16px var(--sy-jp); letter-spacing: 0.12em; }
+
+/* stepped blink: on / off, never a fade */
+@keyframes eu-sync-blink {
+  0%, 62% { opacity: 1; }
+  63%, 100% { opacity: 0.22; }
+}
+.eu-sync-scope[data-state="out"] .eu-sync-alarm,
+.eu-sync-row[data-state="out"] .eu-sync-tag { animation: eu-sync-blink calc(var(--eu-beat, 500ms) * 2) steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .eu-sync-scope[data-state="out"] .eu-sync-alarm,
+  .eu-sync-row[data-state="out"] .eu-sync-tag { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .eu-sync-head { flex-wrap: wrap; }
+  .eu-sync-head .eu-sync-plate { margin-left: 0; }
+  .eu-sync-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eu-sync-readouts > .eu-sync-ro:nth-child(3) { border-left: 0; }
+  .eu-sync-readouts > .eu-sync-ro:nth-child(n + 3) { border-top: 1px solid var(--sy-frame-soft); }
+  .eu-sync-ro-v b { font-size: 32px; }
+  .eu-sync-ro-k { white-space: normal; line-height: 1.25; }
+  .eu-sync-ro-k i { margin-left: 0; display: inline-block; }
+}
+
+/* ============================================================================
+   2 · FUI (modern): Sera zinc card, Geist, hairlines. Amber live data,
+   vermilion alarm, the blue second series for the reference.
+   ============================================================================ */
+.eu-shell[data-fui] :is(.eu-sync, .eu-sync-part) {
+  --sy-frame: var(--fx-grey);
+  --sy-frame-soft: var(--fx-line-2);
+  --sy-grid: var(--fx-line);
+  --sy-ink: var(--fx-white);
+  --sy-muted: var(--fx-grey);
+  --sy-bg: var(--fx-card);
+  --sy-ref: var(--fx-blue-lit);
+  --sy-lock: var(--fx-yellow-mid);
+  --sy-drift: var(--fx-yellow);
+  --sy-out: var(--fx-red);
+  --sy-out-ink: var(--fx-ink);
+  --sy-mint: var(--fx-grey);
+  --sy-band: var(--fx-off);
+  --sy-band-edge: var(--fx-grey-mid);
+  --sy-label: var(--eva-wide), ui-sans-serif, sans-serif;
+  --sy-num: var(--eva-geist), ui-sans-serif, sans-serif;
+  --sy-mono: var(--eva-geist-mono), ui-monospace, monospace;
+}
+.eu-shell[data-fui] .eu-sync {
+  border: 0;
+  border-radius: var(--fx-radius-card);
+}
+.eu-shell[data-fui] .eu-sync-head,
+.eu-shell[data-fui] .eu-sync-readouts { border-bottom: 1px solid var(--fx-line); }
+.eu-shell[data-fui] .eu-sync-head { padding: 14px 16px; }
+.eu-shell[data-fui] .eu-sync-title {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--fx-white);
+  font: 600 13px/1 var(--sy-label);
+  letter-spacing: 0.12em;
+}
+.eu-shell[data-fui] .eu-sync-title-jp { color: var(--fx-grey); font-size: 12px; }
+.eu-shell[data-fui] .eu-sync-source { color: var(--fx-grey); font: 500 10px/1.2 var(--sy-label); letter-spacing: 0.1em; }
+.eu-shell[data-fui] .eu-sync-meta { color: var(--fx-grey-mid); font: 400 10px/1 var(--sy-mono); letter-spacing: 0; }
+.eu-shell[data-fui] .eu-sync-plate {
+  padding: 5px 9px;
+  border-width: 1px;
+  font: 500 10px/1 var(--sy-label);
+  letter-spacing: 0.12em;
+}
+.eu-shell[data-fui] .eu-sync-plate i { font-size: 11px; }
+.eu-shell[data-fui] .eu-sync-plate:is([data-tone="ok"], [data-tone="neutral"]) { color: var(--fx-grey); border-color: var(--fx-line-2); }
+.eu-shell[data-fui] .eu-sync-plate[data-tone="warn"] { color: var(--fx-yellow); border-color: var(--fx-yellow-mid); }
+.eu-shell[data-fui] .eu-sync-ro { padding: 12px 16px; gap: 4px; }
+.eu-shell[data-fui] .eu-sync-readouts > .eu-sync-ro + .eu-sync-ro { border-left-color: var(--fx-line); }
+.eu-shell[data-fui] .eu-sync-ro-k { color: var(--fx-grey); font: 500 10px/1 var(--sy-label); letter-spacing: 0.12em; }
+.eu-shell[data-fui] .eu-sync-ro-k i { color: var(--fx-grey-mid); }
+.eu-shell[data-fui] .eu-sync-ro-v b { font: 600 30px/1.05 var(--sy-num); letter-spacing: -0.02em; }
+.eu-shell[data-fui] .eu-sync-ro-v small { font: 500 12px/1 var(--sy-label); }
+.eu-shell[data-fui] .eu-sync-ro-sub { font-size: 10px; color: var(--fx-grey-mid); }
+.eu-shell[data-fui] .eu-sync-scroll { padding: 16px 16px 10px; }
+
+.eu-shell[data-fui] .eu-sync-cap { fill: var(--fx-grey) !important; font: 500 10px var(--sy-label); letter-spacing: 0.14em; }
+.eu-shell[data-fui] .eu-sync-cap-jp { fill: var(--fx-grey-mid); }
+.eu-shell[data-fui] .eu-sync-lbl { font: 500 11px var(--sy-label); letter-spacing: 0.08em; }
+.eu-shell[data-fui] .eu-sync-num { font: 400 10px var(--sy-mono); fill: var(--fx-grey-mid); }
+.eu-shell[data-fui] .eu-sync-unit { font: 500 9px var(--sy-label); letter-spacing: 0.12em; fill: var(--fx-grey-mid); }
+.eu-shell[data-fui] .eu-sync-axis { stroke: var(--fx-grey-mid); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-tick { stroke: var(--fx-grey-mid); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-tick[data-zero] { stroke: var(--fx-white); stroke-width: 1.5; }
+.eu-shell[data-fui] .eu-sync-limit { stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-scope-bg { fill: var(--fx-plate); }
+.eu-shell[data-fui] .eu-sync-scope-frame { stroke: var(--fx-line-2); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-grid[data-zero] { stroke: var(--fx-line-2); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-ref { stroke-width: 2; }
+.eu-shell[data-fui] .eu-sync-trace,
+.eu-shell[data-fui] .eu-sync-fan { stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-trace[data-state="drift"],
+.eu-shell[data-fui] .eu-sync-fan-row[data-state="drift"] .eu-sync-fan { stroke-width: 1.2; }
+.eu-shell[data-fui] .eu-sync-trace[data-state="out"],
+.eu-shell[data-fui] .eu-sync-fan-row[data-state="out"] .eu-sync-fan { stroke-width: 1.4; }
+.eu-shell[data-fui] .eu-sync-strip { fill: var(--fx-plate); stroke: var(--fx-line); }
+.eu-shell[data-fui] .eu-sync-now { stroke: var(--fx-grey-mid); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-hist { stroke-width: 1.2; }
+.eu-shell[data-fui] .eu-sync-hist[data-out] { stroke-width: 1.5; }
+.eu-shell[data-fui] .eu-sync-val { font: 500 13px var(--sy-mono); }
+.eu-shell[data-fui] .eu-sync-row[data-state="out"] .eu-sync-strip { stroke: var(--fx-frame-mid); }
+.eu-shell[data-fui] .eu-sync-tag rect { stroke: var(--fx-line-2); stroke-width: 1; }
+.eu-shell[data-fui] .eu-sync-tag text { font: 500 10px var(--sy-label); letter-spacing: 0.12em; }
+.eu-shell[data-fui] .eu-sync-row[data-state="lock"] .eu-sync-tag text { fill: var(--fx-grey); }
+.eu-shell[data-fui] .eu-sync-row[data-state="drift"] .eu-sync-tag rect { stroke: var(--fx-yellow-mid); }
+.eu-shell[data-fui] .eu-sync-alarm rect { stroke-width: 0; }
+.eu-shell[data-fui] .eu-sync-alarm text { font: 600 18px var(--sy-label); letter-spacing: 0.1em; }
+.eu-shell[data-fui] .eu-sync-alarm .eu-sync-alarm-jp { font-size: 14px; }
+
+/* ============================================================================
+   3 · MONO: greys only. Escalation reads as brightness and weight:
+   dim lock, light drift, white out; the reference a mid-grey heavy line.
+   ============================================================================ */
+.eu-shell[data-theme="mono"] :is(.eu-sync, .eu-sync-part) {
+  --sy-ref: #8a8a8a;
+  --sy-lock: #5f5f5f;
+  --sy-drift: #b4b4b4;
+  --sy-out: #ffffff;
+  --sy-out-ink: #0a0a0a;
+}
+.eu-shell[data-theme="mono"] .eu-sync-ref { stroke-width: 2.6; }
+.eu-shell[data-theme="mono"] .eu-sync-trace[data-state="out"],
+.eu-shell[data-theme="mono"] .eu-sync-fan-row[data-state="out"] .eu-sync-fan { stroke-width: 1.8; }
+.eu-shell[data-theme="mono"] .eu-sync-hist[data-out] { stroke-width: 2; }
+.eu-shell[data-theme="mono"] .eu-sync-row[data-state="out"] .eu-sync-strip { stroke: #8a8a8a; }
+
+/* phones: the plot, the scope and the strips stack at the full column width
+   instead of scrolling a 640 px drawing sideways. The plot and the scope
+   shrink to about 0.7 of their drawing, so their type is drawn larger to
+   land at its usual size; the strips re-lay themselves out (data-compact). */
+@media (max-width: 600px) {
+  .eu-sync-plots { min-width: 0; }
+  .eu-sync-plots[data-plot][data-scope] { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+  .eu-sync-scroll { overflow-x: visible; }
+  .eu-shell :is(.eu-sync-phase, .eu-sync-scope) :is(.eu-sync-cap, .eu-sync-unit, .eu-sync-lbl) { font-size: 15px !important; }
+  .eu-shell :is(.eu-sync-phase, .eu-sync-scope) .eu-sync-num { font-size: 14px !important; }
+  .eu-shell :is(.eu-sync-phase, .eu-sync-scope) .eu-sync-cap-jp { font-size: 13px !important; }
+}

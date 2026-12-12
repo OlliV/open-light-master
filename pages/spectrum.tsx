@@ -1,13 +1,10 @@
-import Container from '@mui/material/Container';
-import InputAdornment from '@mui/material/InputAdornment';
-import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
-import Box from '@mui/system/Box';
 import Carousel from 'components/Carousel';
 import { Bar, makeChartTitle, Scatter } from 'components/Chart';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { ChartBox, Page, Surface, TextField } from 'components/ui';
+import { chartColors } from 'lib/chartTheme';
 import { type LM3Measurement, type RefMeasurement, useGlobalState, useMemoryRecall } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
 import { interpolateSPD, type SPD } from 'lib/spd';
@@ -78,8 +75,8 @@ function SpectrumBar({ data, recallData }: { data: Readonly<SPD>; recallData: Re
 						label: e.name,
 						data: spd2bar(e.norm),
 						borderWidth: 1,
-						borderColor: 'black',
-						backgroundColor: 'rgb(0,0,0,0)',
+						borderColor: chartColors.ink,
+						backgroundColor: 'rgba(0,0,0,0)',
 					})),
 					{
 						label: 'current',
@@ -89,6 +86,7 @@ function SpectrumBar({ data, recallData }: { data: Readonly<SPD>; recallData: Re
 				],
 			}}
 			options={{
+				maintainAspectRatio: false,
 				plugins: {
 					title: makeChartTitle('Measured SPD'),
 					legend: {
@@ -118,16 +116,20 @@ function SpectrumScatter({ data, recallData }: { data: Array<{ x: number; y: num
 				datasets: [
 					{
 						label: 'current',
-						borderColor: 'black',
+						borderColor: chartColors.live,
+						backgroundColor: chartColors.live,
 						data: data,
 					},
 					...recallData.map((m) => ({
 						label: m.name,
+						borderColor: chartColors.blue,
+						backgroundColor: chartColors.blue,
 						data: m.scatter,
 					})),
 				],
 			}}
 			options={{
+				maintainAspectRatio: false,
 				plugins: {
 					title: makeChartTitle('Interpolated SPD'),
 					legend: {
@@ -173,39 +175,32 @@ export default function Spectrum() {
 	);
 
 	return (
-		<Container maxWidth="md">
+		// Fills the viewport with the same panel layout as WB: readout, square scope, memory.
+		<Page data-fit="">
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title>OLM - Spectrum</Title>
-				<Paper>
-					<Box>
-						<TextField
-							label="Illuminance"
-							disabled
-							sx={{ m: 1, width: '15ch' }}
-							value={`${Math.round(meas.Lux)}`}
-							slotProps={{
-								input: {
-									endAdornment: <InputAdornment position="end">lx</InputAdornment>,
-								},
-							}}
-						/>
-						<Box sx={{ float: 'right', paddingTop: 1, paddingRight: 1 }}>
-							<Memory />
-						</Box>
-					</Box>
-					<Container sx={{ height: '450px', overflow: 'scroll' }}>
-						<Carousel>
-							<Container sx={{ height: '400px', width: '100%', maxWidth: '400px' }}>
-								<SpectrumBar data={norm} recallData={recallData} />
-							</Container>
-							<Container sx={{ height: '400px' }}>
-								<SpectrumScatter data={scatter} recallData={recallData} />
-							</Container>
-						</Carousel>
-					</Container>
-				</Paper>
-			</Box>
-		</Container>
+			<Title jp="分光分布">OLM - Spectrum</Title>
+			<Surface pad={false} className="olm-instrument" data-panel="spectrum">
+				<div className="olm-instrument-grid">
+					<div className="olm-instrument-readouts">
+						<TextField label="Illuminance" readOnly value={`${Math.round(meas.Lux)}`} end="lx" />
+					</div>
+					<div className="olm-instrument-scope">
+						<div className="olm-instrument-screen">
+							<Carousel>
+								<ChartBox>
+									<SpectrumBar data={norm} recallData={recallData} />
+								</ChartBox>
+								<ChartBox>
+									<SpectrumScatter data={scatter} recallData={recallData} />
+								</ChartBox>
+							</Carousel>
+						</div>
+					</div>
+					<div className="olm-instrument-controls">
+						<Memory />
+					</div>
+				</div>
+			</Surface>
+		</Page>
 	);
 }

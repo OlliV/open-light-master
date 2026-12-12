@@ -1,4 +1,4 @@
-import TextField from '@mui/material/TextField';
+import { TextField } from 'components/ui';
 
 export default function Duv({ value }: { value: number }) {
 	// "The concept of correlated color temperature should not be used if the
@@ -11,12 +11,11 @@ export default function Duv({ value }: { value: number }) {
 	return (
 		<TextField
 			label="Duv"
-			disabled
-			sx={{ m: 1, width: '10ch' }}
-			variant="outlined"
+			readOnly
+			width="12ch"
 			error={duvErr}
 			value={`${value.toFixed(3)}`}
-			helperText={(duvErr && 'Invalid CCT?') || <>&nbsp;</>}
+			helperText={duvErr ? 'Invalid CCT?' : ' '}
 		/>
 	);
 }

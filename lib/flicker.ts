@@ -3,7 +3,9 @@ import webfft from 'webfft';
 import { setGlobalState } from './global';
 
 const fftSize = 1024; // must be a power of 2
-const fft = new webfft(fftSize);
+// Created on first use, not at import: the webfft constructor probes `localStorage`, and on the
+// server (Node 22+) merely touching that global prints an ExperimentalWarning.
+let fft: webfft | undefined;
 
 function mean(x: readonly number[]) {
 	return x.reduce((prev: number, xn: number) => prev + xn) / x.length;
@@ -12,6 +14,7 @@ function mean(x: readonly number[]) {
 export function calcFft(wave: readonly number[]): Float32Array {
 	if (wave.length != fftSize) return Float32Array.from([0]);
 
+	fft ??= new webfft(fftSize);
 	const DC = mean(wave);
 	// The input is an interleaved complex array (IQIQIQIQ...), so it's twice the size
 	const fftOut = fft.fft(new Float32Array(wave.map((xn: number) => xn - DC).flatMap((xn: number) => [xn, 0])));

@@ -1,13 +1,6 @@
-import Container from '@mui/material/Container';
-import InputAdornment from '@mui/material/InputAdornment';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import Box from '@mui/system/Box';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { Page, Segmented, Surface, TextField } from 'components/ui';
 import { calcEV, calcFstop, calcShutter, closestAperture, closestShutter } from 'lib/exposure';
 import { useGlobalState } from 'lib/global';
 import { useCallback, useMemo, useState } from 'react';
@@ -37,6 +30,8 @@ export default function Exposure() {
 	const [invalid, setInvalid] = useState(0);
 	const updateParam = useCallback(
 		(newEv: number, newShutter: number, newAperture: number) => {
+			// nothing to compute before the first reading: keep the settings as they are
+			if (!Number.isFinite(newEv)) return;
 			if (auto === 0) {
 				const autoShutter = calcShutter(newEv, newAperture);
 				setParam([autoShutter, newAperture]);
@@ -60,63 +55,28 @@ export default function Exposure() {
 		updateParam(ev, newShutter, newAperture);
 	};
 
+	// before the first reading EV is -Infinity, and so is whatever is computed from it
+	const noReading = !Number.isFinite(ev);
+
 	return (
-		<Container maxWidth="md">
+		// A light meter: the EV, shutter and aperture display fills the panel, and the
+		// settings sit below it (beside it in landscape), within thumb reach.
+		<Page data-fit="">
 			<MyHead />
-			<Box
-				sx={{
-					position: 'relative',
-					'& .MuiTextField-root': { m: 1, width: '25ch' },
-				}}
-				component="form"
-				noValidate
-				autoComplete="off"
-			>
-				<Title>OLM - Exposure</Title>
-				<Paper sx={{ padding: 2 }}>
-					<Box>
-						<TextField label="EV" disabled id="outlined-basic" variant="outlined" value={Math.round(ev)} />
-						<TextField
-							label="ISO"
-							variant="outlined"
-							required
-							error={Number.isNaN(iso)}
-							defaultValue={`${iso}`}
-							onChange={(e) => setIso(parseInt(e.target.value))}
-						/>
-						<TextField
-							label="Gain"
-							error={Number.isNaN(gain)}
-							defaultValue={`${gain}`}
-							onChange={(e) => setGain(Number(e.target.value))}
-						/>
-					</Box>
-					<Box>
-						<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-							<Typography>Shutter</Typography>
-							<Switch
-								color="default"
-								defaultChecked={false}
-								onChange={(e) => setAuto(Number(e.target.checked))}
-							/>
-							<Typography>Aperture</Typography>
-						</Stack>
-					</Box>
-					<Box>
+			<Title jp="露出">OLM - Exposure</Title>
+			<Surface pad={false} className="olm-instrument" data-panel="exposure">
+				<form className="olm-exposure" noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+					<fieldset className="olm-exposure-meter" aria-label="Exposure">
+						<TextField label="EV" readOnly value={noReading ? '—' : `${Math.round(ev)}`} />
 						<TextField
 							label="Shutter"
-							slotProps={{
-								input: {
-									startAdornment: <InputAdornment position="start">1/</InputAdornment>,
-								},
-							}}
-							variant="outlined"
+							start="1/"
 							required
-							disabled={auto === 0}
+							inputMode="decimal"
+							readOnly={auto === 0}
 							error={!!(invalid & 1)}
-							value={shutterStr}
-							onChange={(e) => {
-								const v = e.target.value;
+							value={auto === 0 && noReading ? '—' : shutterStr}
+							onValueChange={(v) => {
 								setShutterStr(v);
 								const num = 1 / Number(v);
 								if (!Number.isNaN(num)) updateExposure(num, aperture);
@@ -124,26 +84,63 @@ export default function Exposure() {
 						/>
 						<TextField
 							label="Aperture"
-							slotProps={{
-								input: {
-									startAdornment: <InputAdornment position="start">f/</InputAdornment>,
-								},
-							}}
-							variant="outlined"
+							start="f/"
 							required
-							disabled={auto === 1}
+							inputMode="decimal"
+							readOnly={auto === 1}
 							error={!!(invalid & 2)}
-							value={apertureStr}
-							onChange={(e) => {
-								const v = e.target.value;
+							value={auto === 1 && noReading ? '—' : apertureStr}
+							onValueChange={(v) => {
 								setApertureStr(v);
 								const num = Number(v);
 								if (!Number.isNaN(num)) updateExposure(shutter, num);
 							}}
 						/>
-					</Box>
-				</Paper>
-			</Box>
-		</Container>
+					</fieldset>
+					<div className="olm-exposure-controls">
+						{/* like a camera's A and S modes: you set one, the meter computes the other */}
+						<Segmented<'aperture' | 'shutter'>
+							label="Priority"
+							value={auto ? 'shutter' : 'aperture'}
+							onValueChange={(v) => setAuto(v === 'shutter' ? 1 : 0)}
+							options={[
+								{
+									value: 'aperture',
+									label: (
+										<>
+											Aperture<span className="olm-seg-long"> priority</span>
+										</>
+									),
+								},
+								{
+									value: 'shutter',
+									label: (
+										<>
+											Shutter<span className="olm-seg-long"> priority</span>
+										</>
+									),
+								},
+							]}
+						/>
+						<TextField
+							label="ISO"
+							required
+							inputMode="numeric"
+							error={Number.isNaN(iso)}
+							defaultValue={`${iso}`}
+							onValueChange={(v) => setIso(parseInt(v, 10))}
+						/>
+						<TextField
+							label="Gain"
+							end="dB"
+							inputMode="decimal"
+							error={Number.isNaN(gain)}
+							defaultValue={`${gain}`}
+							onValueChange={(v) => setGain(Number(v))}
+						/>
+					</div>
+				</form>
+			</Surface>
+		</Page>
 	);
 }

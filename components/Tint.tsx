@@ -1,5 +1,5 @@
-import TextField from '@mui/material/TextField';
+import { TextField } from 'components/ui';
 
 export default function Tint({ value }: { value: number }) {
-	return <TextField label="Tint" disabled sx={{ m: 1, width: '10ch' }} value={`${Math.round(value)}`} />;
+	return <TextField label="Tint" readOnly width="10ch" value={`${Math.round(value)}`} />;
 }

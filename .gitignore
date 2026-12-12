@@ -1,3 +1,5 @@
 /.next
 /node_modules
 *.swp
+*.tsbuildinfo
+/next-env.d.ts

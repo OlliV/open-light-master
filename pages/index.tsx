@@ -1,91 +1,43 @@
-import ContrastIcon from '@mui/icons-material/Contrast';
-import DataArrayIcon from '@mui/icons-material/DataArray';
-import DifferenceIcon from '@mui/icons-material/Difference';
-import EqualizerIcon from '@mui/icons-material/Equalizer';
-import ExposureIcon from '@mui/icons-material/Exposure';
-import FluorescentIcon from '@mui/icons-material/Fluorescent';
-import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates';
-import WbIncandescentIcon from '@mui/icons-material/WbIncandescent';
-import Container from '@mui/material/Container';
-import Grid from '@mui/material/Grid';
-import Paper from '@mui/material/Paper';
-import { styled } from '@mui/material/styles';
-import Box from '@mui/system/Box';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import Link from 'next/link';
-
-const Item = styled(Paper)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === 'dark' ? '#1A2027' : '#fff',
-	...theme.typography.body2,
-	margin: 4,
-	padding: theme.spacing(2),
-	textAlign: 'center',
-	color: theme.palette.text.secondary,
-	width: 100,
-	height: 100,
-}));
-
-function MenuItem({ href, children }) {
-	return (
-		<Link href={href}>
-			<Item>{children}</Item>
-		</Link>
-	);
-}
+import { MenuItem, Page } from 'components/ui';
+import { Aperture, AudioWaveform, Brackets, ChartColumn, Contrast, Diff, Lightbulb, Rainbow } from 'lucide-react';
 
 export default function Home() {
 	return (
-		<Container maxWidth="md">
+		<Page data-fit="">
 			<MyHead />
-			<Box sx={{ position: 'relative', flexGrow: 1 }}>
-				<Title disableBack>OLM</Title>
-				<br />
-				<Grid
-					container
-					sx={{
-						alignItems: 'center',
-						justifyContent: 'center',
-						// Keep the MUI v5 GridLegacy geometry (container widened by the spacing).
-						width: { xs: 'calc(100% + 16px)', md: 'calc(100% + 24px)' },
-						ml: { xs: -2, md: -3 },
-						mt: { xs: -2, md: -3 },
-					}}
-				>
-					<MenuItem href="/exposure">
-						Exposure <br />
-						<ExposureIcon />
+			<Title disableBack jp="分光照度計">
+				OLM
+			</Title>
+			<nav className="olm-menu" aria-label="Tools">
+				<div className="olm-menu-grid">
+					<MenuItem href="/exposure" jp="露出" icon={<Aperture />}>
+						Exposure
 					</MenuItem>
-					<MenuItem href="/wb">
-						WB <br />
-						<WbIncandescentIcon />
+					<MenuItem href="/wb" jp="色温度" icon={<Lightbulb />}>
+						WB
 					</MenuItem>
-					<MenuItem href="/cri">
-						CRI <br />
-						<TipsAndUpdatesIcon />
+					<MenuItem href="/cri" jp="演色評価数" icon={<Rainbow />}>
+						CRI
 					</MenuItem>
-					<MenuItem href="/color">
-						Color <br />
-						<ContrastIcon />
+					<MenuItem href="/color" jp="色彩" icon={<Contrast />}>
+						Color
 					</MenuItem>
-					<MenuItem href="/spectrum">
-						Spectrum <br />
-						<EqualizerIcon />
+					<MenuItem href="/spectrum" jp="分光分布" icon={<ChartColumn />}>
+						Spectrum
 					</MenuItem>
-					<MenuItem href="/ssi">
-						SSI <br />
-						<DifferenceIcon />
+					<MenuItem href="/ssi" jp="分光類似度" icon={<Diff />}>
+						SSI
 					</MenuItem>
-					<MenuItem href="/text">
-						Text <br />
-						<DataArrayIcon />
+					<MenuItem href="/text" jp="測定値" icon={<Brackets />}>
+						Text
 					</MenuItem>
-					<MenuItem href="/flicker">
-						Flicker <br />
-						<FluorescentIcon />
+					<MenuItem href="/flicker" jp="明滅" icon={<AudioWaveform />}>
+						Flicker
 					</MenuItem>
-				</Grid>
-			</Box>
-		</Container>
+				</div>
+			</nav>
+		</Page>
 	);
 }

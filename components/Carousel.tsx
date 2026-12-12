@@ -1,97 +1,82 @@
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
-import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
-import { Children, type ReactNode, useState } from 'react';
-
-const navWrapperSx = {
-	position: 'absolute',
-	top: 0,
-	height: '100%',
-	zIndex: 1,
-	display: 'flex',
-	alignItems: 'center',
-	'&:hover button': {
-		backgroundColor: 'black',
-		filter: 'brightness(120%)',
-		opacity: 0.4,
-	},
-} as const;
-
-const navButtonSx = {
-	margin: '0 10px',
-	backgroundColor: '#494949',
-	color: 'white',
-	transition: '200ms',
-	opacity: 0,
-	'&:hover': {
-		backgroundColor: '#494949',
-		opacity: '0.6 !important',
-	},
-} as const;
+import { IconButton, playSfx } from 'components/ui';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Children, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 
 /**
  * A minimal sliding carousel with prev/next buttons (shown on hover) and
- * indicator dots. Replaces react-material-ui-carousel, which is unmaintained
- * and only supports MUI 5 and React <= 18.
+ * indicator bars, styled with the EVA-UI tokens.
  */
 export default function Carousel({ children }: { children: ReactNode }) {
 	const slides = Children.toArray(children);
-	const [active, setActive] = useState(0);
+	const [selected, setActive] = useState(0);
 	const n = slides.length;
-	const go = (i: number) => setActive(((i % n) + n) % n);
+	// The slides can change (a page may add or drop one as space allows): stay on a real one.
+	const active = Math.min(selected, n - 1);
+	// a new slide is a new choice: the arrows, dots and swipes all play the select cue
+	const go = (i: number) => {
+		const next = ((i % n) + n) % n;
+		if (next !== active) playSfx('select');
+		setActive(next);
+	};
+	// Touch screens have no hover for the arrows: a horizontal swipe changes the slide.
+	const swipe = useRef<{ x: number; y: number } | null>(null);
+	const onPointerDown = (e: PointerEvent) => {
+		if (e.pointerType !== 'mouse') swipe.current = { x: e.clientX, y: e.clientY };
+	};
+	const onPointerUp = (e: PointerEvent) => {
+		const s = swipe.current;
+		swipe.current = null;
+		if (!s) return;
+		const dx = e.clientX - s.x;
+		if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - s.y)) go(active + (dx < 0 ? 1 : -1));
+	};
 
 	return (
-		<Box>
-			<Box sx={{ position: 'relative', overflow: 'hidden' }}>
-				<Box
-					sx={{
-						display: 'flex',
-						transform: `translateX(-${active * 100}%)`,
-						transition: 'transform 500ms ease-in-out',
-					}}
-				>
+		<div className="olm-carousel">
+			<div
+				className="olm-carousel-viewport"
+				onPointerDown={onPointerDown}
+				onPointerUp={onPointerUp}
+				onPointerCancel={() => {
+					swipe.current = null;
+				}}
+			>
+				<div className="olm-carousel-track" style={{ transform: `translateX(-${active * 100}%)` }}>
 					{slides.map((slide, i) => (
-						<Box key={i} sx={{ flex: '0 0 100%', minWidth: 0 }} aria-hidden={i !== active}>
+						<div key={i} className="olm-carousel-slide" aria-hidden={i !== active} inert={i !== active}>
 							{slide}
-						</Box>
+						</div>
 					))}
-				</Box>
+				</div>
 				{n > 1 && (
 					<>
-						<Box sx={{ ...navWrapperSx, left: 0 }}>
-							<IconButton aria-label="Previous" sx={navButtonSx} onClick={() => go(active - 1)}>
-								<NavigateBeforeIcon fontSize="inherit" />
+						<div className="olm-carousel-nav" style={{ left: 0 }}>
+							<IconButton label="Previous" sfx={false} onClick={() => go(active - 1)}>
+								<ChevronLeft />
 							</IconButton>
-						</Box>
-						<Box sx={{ ...navWrapperSx, right: 0 }}>
-							<IconButton aria-label="Next" sx={navButtonSx} onClick={() => go(active + 1)}>
-								<NavigateNextIcon fontSize="inherit" />
+						</div>
+						<div className="olm-carousel-nav" style={{ right: 0 }}>
+							<IconButton label="Next" sfx={false} onClick={() => go(active + 1)}>
+								<ChevronRight />
 							</IconButton>
-						</Box>
+						</div>
 					</>
 				)}
-			</Box>
+			</div>
 			{n > 1 && (
-				<Box sx={{ width: '100%', marginTop: '10px', textAlign: 'center' }}>
+				<div className="olm-carousel-dots">
 					{slides.map((_, i) => (
-						<IconButton
+						<button
 							key={i}
+							type="button"
+							className="olm-carousel-dot"
 							aria-label={`Slide ${i + 1}`}
+							aria-current={i === active}
 							onClick={() => go(i)}
-							sx={{
-								padding: 0,
-								transition: '200ms',
-								color: i === active ? '#494949' : '#afafaf',
-								'&:hover': { color: i === active ? '#494949' : '#1f1f1f' },
-							}}
-						>
-							<FiberManualRecordIcon sx={{ fontSize: '15px' }} />
-						</IconButton>
+						/>
 					))}
-				</Box>
+				</div>
 			)}
-		</Box>
+		</div>
 	);
 }
