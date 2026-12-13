@@ -99,6 +99,7 @@ export const graphHelp = {
 		use: [
 			'MAG ×2 magnifies the area around the Planckian locus.',
 			'u′v′ switches to the CIE 1976 UCS diagram, where equal distances are closer to equal colour differences: better for judging how far apart two lights are.',
+			'SDCM draws MacAdam ellipses. The six ANSI C78.376 white-light tolerances are 7-step ellipses around 2700–6500 K, with the nearest also at 3 steps, and the readout gives the light’s distance in steps from that centre. On the whole diagram, MacAdam’s 1942 ellipses are drawn ×10: the just-noticeable difference is small in blue and large in green.',
 		],
 	},
 	cie1976: {
@@ -113,6 +114,7 @@ export const graphHelp = {
 		use: [
 			'MAG ×2 magnifies the area around the Planckian locus.',
 			'Turn u′v′ off for the CIE 1931 (x, y) diagram, which most datasheets plot.',
+			'SDCM draws the ANSI C78.376 MacAdam ellipses: nearly circles here, which is why a Δu′v′ circle of 0.0011 per step can stand in for them.',
 		],
 	},
 	cctDuv: {
