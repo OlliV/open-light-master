@@ -544,7 +544,17 @@ const PHASE_LIMIT = 5;
  * Ri is from the recalled light's. Two lamps that render colours alike meet at ±0;
  * samples past the band don't match. Beyond the scale a lead is pinned to the edge.
  */
-function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; showAll: boolean }) {
+function CriPhase({
+	cri,
+	recall,
+	showAll,
+	notes,
+}: {
+	cri: CRI;
+	recall?: RecallCri;
+	showAll: boolean;
+	notes?: readonly string[];
+}) {
 	const n = showAll ? 14 : 8;
 	const channels = useMemo(() => Array.from({ length: n }, (_, i) => ({ id: `R${i + 1}`, label: `R${i + 1}` })), [n]);
 	const deltas = useMemo(
@@ -569,7 +579,7 @@ function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; show
 	}
 	const off = deltas.filter((d) => Math.abs(d) > PHASE_LIMIT).length;
 	return (
-		<Exportable name="CRI delta Ri" help={graphHelp.criDelta} className="olm-phase" data-rows={n}>
+		<Exportable name="CRI delta Ri" notes={notes} help={graphHelp.criDelta} className="olm-phase" data-rows={n}>
 			<EvaPhasePlot
 				channels={channels}
 				offsets={offsets}
@@ -645,6 +655,14 @@ export default function Cri() {
 		return c ? { name: picked.name, cri: c } : undefined;
 	}, [picked]);
 
+	// as the readouts beside the scope show them; printed under every exported view
+	const num = (v: number, digits = 0) => (Number.isFinite(v) ? v.toFixed(digits) : '—');
+	const exportNotes = [
+		`CCT ${num(subject.CCT)} K · Duv ${num(subject.Duv, 3)} · Ra ${num(subject.cri.R[0])}`,
+		...(simulating ? [`Simulated: ${sim.name}`] : []),
+		...(recall ? [`${recall.name}: Ra ${num(recall.cri.R[0])}`] : []),
+	];
+
 	return (
 		// Fills the viewport like the WB page: see .olm-instrument[data-panel="cri"] in ui.css.
 		<Page data-fit="">
@@ -711,13 +729,22 @@ export default function Cri() {
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<ChartBox exportName="CRI colour vectors" help={graphHelp.criVectors}>
+								<ChartBox
+									exportName="CRI colour vectors"
+									exportNotes={exportNotes}
+									help={graphHelp.criVectors}
+								>
 									<CriChart cri={subject.cri} showAll={chartShowAll} mag={chartMag} />
 								</ChartBox>
-								<ChartBox exportName="CRI Ri bars" help={graphHelp.criBars}>
+								<ChartBox exportName="CRI Ri bars" exportNotes={exportNotes} help={graphHelp.criBars}>
 									<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
 								</ChartBox>
-								<CriPhase cri={subject.cri} recall={recall} showAll={chartShowAll} />
+								<CriPhase
+									cri={subject.cri}
+									recall={recall}
+									showAll={chartShowAll}
+									notes={exportNotes}
+								/>
 								{compact && (
 									<CriTiles cri={subject.cri} recall={recall} reserve={recalled.length > 0} screen />
 								)}
