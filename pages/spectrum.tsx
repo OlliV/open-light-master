@@ -187,10 +187,10 @@ export default function Spectrum() {
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<ChartBox>
+								<ChartBox exportName="Measured SPD">
 									<SpectrumBar data={norm} recallData={recallData} />
 								</ChartBox>
-								<ChartBox>
+								<ChartBox exportName="Interpolated SPD">
 									<SpectrumScatter data={scatter} recallData={recallData} />
 								</ChartBox>
 							</Carousel>

@@ -179,6 +179,7 @@ function ScopeChart({
 	jp,
 	status,
 	note,
+	exportNotes,
 	children,
 }: {
 	caption: string;
@@ -186,6 +187,8 @@ function ScopeChart({
 	status?: ReactNode;
 	/** lines under the caption row: how the reading was taken, and any caveats */
 	note?: ReactNode;
+	/** text lines printed under the graph when it is exported */
+	exportNotes?: readonly string[];
 	children: ReactNode;
 }) {
 	return (
@@ -198,7 +201,9 @@ function ScopeChart({
 				{status}
 			</div>
 			{note && <div className="olm-chart-note">{note}</div>}
-			<ChartBox>{children}</ChartBox>
+			<ChartBox exportName={`Flicker ${caption}`} exportNotes={exportNotes}>
+				{children}
+			</ChartBox>
 		</div>
 	);
 }
@@ -288,20 +293,33 @@ function CursorKeys({
  * Spectrum-analyser markers on the spectrum: where they are, and M2 relative to M1. Levels are
  * the amplitude of each frequency component in lux; the ratio is in dB of amplitude.
  */
-function MarkerReadout({ f, m }: { f: readonly [number, number]; m: readonly [number, number] }) {
+function markerTexts(f: readonly [number, number], m: readonly [number, number]) {
 	const db = m[0] > 0 && m[1] > 0 ? 20 * Math.log10(m[1] / m[0]) : Number.NaN;
 	const df = f[1] - f[0];
+	return {
+		at: [0, 1].map((i) => `${freqText(f[i])} · ${luxText(m[i])} lx`),
+		delta: `Δf ${df < 0 ? '−' : ''}${freqText(Math.abs(df))} · M2/M1 ${
+			Number.isFinite(db) ? `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB` : '—'
+		}`,
+	};
+}
+
+/** The marker readout as text lines, as on screen: for the exported picture. */
+const markerLines = (f: readonly [number, number], m: readonly [number, number]) => {
+	const { at, delta } = markerTexts(f, m);
+	return [`M1 ${at[0]}   M2 ${at[1]}`, delta];
+};
+
+function MarkerReadout({ f, m }: { f: readonly [number, number]; m: readonly [number, number] }) {
+	const { at, delta } = markerTexts(f, m);
 	return (
 		<>
 			<p>
-				<CursorTag slot={0}>M1</CursorTag> {freqText(f[0])} · {luxText(m[0])} lx{'  '}
-				<CursorTag slot={1}>M2</CursorTag> {freqText(f[1])} · {luxText(m[1])} lx
+				<CursorTag slot={0}>M1</CursorTag> {at[0]}
+				{'  '}
+				<CursorTag slot={1}>M2</CursorTag> {at[1]}
 			</p>
-			<p>
-				Δf {df < 0 ? '−' : ''}
-				{freqText(Math.abs(df))} · M2/M1{' '}
-				{Number.isFinite(db) ? `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB` : '—'}
-			</p>
+			<p>{delta}</p>
 		</>
 	);
 }
@@ -316,7 +334,7 @@ function MarkerReadout({ f, m }: { f: readonly [number, number]; m: readonly [nu
  * from the keyboard, 1 and 2 choose it, the arrow keys move it a bin at a time (ten with Shift),
  * and P, [ and ] search.
  */
-const FFT = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
+const FFT = ({ wave, freqDiv, info }: { wave: readonly number[]; freqDiv: number; info: readonly string[] }) => {
 	const data: Float32Array = useMemo(() => calcFft(wave), [wave]);
 	const bins = wave.length ? data.length : 0;
 	const binHz = 1e3 / freqDiv;
@@ -353,6 +371,10 @@ const FFT = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) =>
 		<ScopeChart
 			caption="Spectrum"
 			jp="周波数分析"
+			exportNotes={[
+				...(live ? markerLines([pos[0] * binHz, pos[1] * binHz], [level(0), level(1)]) : []),
+				...info,
+			]}
 			status={
 				<Toggle
 					size="small"
@@ -510,18 +532,32 @@ const FFT = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) =>
  * Oscilloscope-style time cursors on the waveform: where they are, and what lies between them.
  * Times are in ms, levels in lux; Δt and ΔMag run from A to B.
  */
-function CursorReadout({ t, y }: { t: readonly [number, number]; y: readonly [number, number] }) {
+function cursorTexts(t: readonly [number, number], y: readonly [number, number]) {
 	const dt = t[1] - t[0];
+	return {
+		at: [0, 1].map((i) => `${t[i].toFixed(2)} ms · ${luxText(y[i])} lx`),
+		delta: `Δt ${dt.toFixed(2)} ms · 1/Δt ${dt === 0 ? '—' : `${(1e3 / Math.abs(dt)).toFixed(1)} Hz`} · ΔMag ${luxText(
+			y[1] - y[0]
+		)} lx`,
+	};
+}
+
+/** The cursor readout as text lines, as on screen: for the exported picture. */
+const cursorLines = (t: readonly [number, number], y: readonly [number, number]) => {
+	const { at, delta } = cursorTexts(t, y);
+	return [`A ${at[0]}   B ${at[1]}`, delta];
+};
+
+function CursorReadout({ t, y }: { t: readonly [number, number]; y: readonly [number, number] }) {
+	const { at, delta } = cursorTexts(t, y);
 	return (
 		<>
 			<p>
-				<CursorTag slot={0}>A</CursorTag> {t[0].toFixed(2)} ms · {luxText(y[0])} lx{'  '}
-				<CursorTag slot={1}>B</CursorTag> {t[1].toFixed(2)} ms · {luxText(y[1])} lx
+				<CursorTag slot={0}>A</CursorTag> {at[0]}
+				{'  '}
+				<CursorTag slot={1}>B</CursorTag> {at[1]}
 			</p>
-			<p>
-				Δt {dt.toFixed(2)} ms · 1/Δt {dt === 0 ? '—' : `${(1e3 / Math.abs(dt)).toFixed(1)} Hz`} · ΔMag{' '}
-				{luxText(y[1] - y[0])} lx
-			</p>
+			<p>{delta}</p>
 		</>
 	);
 }
@@ -534,7 +570,7 @@ function CursorReadout({ t, y }: { t: readonly [number, number]; y: readonly [nu
  * or click or tap to bring the nearer one there; from the keyboard, the arrow keys move the chosen
  * cursor a sample at a time (ten with Shift), and A and B choose it.
  */
-const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
+const Wave = ({ wave, freqDiv, info }: { wave: readonly number[]; freqDiv: number; info: readonly string[] }) => {
 	const N = wave.length;
 	const dt = N ? freqDiv / N : 0;
 	const data = useMemo(() => wave.map((y, i) => ({ x: i * dt, y })), [wave, dt]);
@@ -555,6 +591,7 @@ const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) =
 		<ScopeChart
 			caption="Waveform"
 			jp="波形"
+			exportNotes={[...(live ? cursorLines(t, [level(0), level(1)]) : []), ...info]}
 			status={
 				<Toggle size="small" led pressed={cursorsOn} onPressedChange={setCursorsOn} disabled={N === 0}>
 					Cursors
@@ -699,6 +736,7 @@ const FlickerRiskChart = ({
 	mod,
 	note,
 	unsure,
+	info,
 }: {
 	verdict: Verdict;
 	fc: number;
@@ -707,6 +745,8 @@ const FlickerRiskChart = ({
 	mod: number;
 	note?: ReactNode;
 	unsure: boolean;
+	/** the readings and how they were taken, printed under the exported graph */
+	info: readonly string[];
 }) => {
 	const measured = verdict === 'flicker' && Number.isFinite(fc) && Number.isFinite(mod) && fc > 0;
 	// High sampling resolves flicker well above 10 kHz: widen the axis to the next decade.
@@ -721,6 +761,13 @@ const FlickerRiskChart = ({
 	// Slower flicker only has stricter limits: if it is high risk at the bound, it is high risk.
 	const riskBelow = verdict === 'flicker' && Number.isFinite(fcBelow) ? flickerRisk(fcBelow, mod) : undefined;
 	const risk = measured ? flickerRisk(fc, mod) : riskBelow === 'high' ? riskBelow : undefined;
+	const plates: { tone: StatusTone; jp: string; label: string }[] = [
+		...(verdict === 'idle' ? [{ tone: 'neutral' as const, jp: '未測定', label: 'No data' }] : []),
+		...(verdict === 'no-flicker' ? [{ tone: 'ok' as const, jp: '明滅なし', label: 'No flicker' }] : []),
+		...(verdict === 'too-dark' ? [{ tone: 'neutral' as const, jp: '暗すぎ', label: 'Too dark' }] : []),
+		...(verdict === 'flicker' && unsure ? [{ tone: 'warn' as const, jp: '要確認', label: 'Check' }] : []),
+		...(risk ? [riskZones[risk]] : []),
+	];
 
 	return (
 		<ScopeChart
@@ -728,34 +775,15 @@ const FlickerRiskChart = ({
 			jp="明滅危険度"
 			status={
 				<span className="olm-chart-plates">
-					{verdict === 'idle' && (
-						<StatusPlate tone="neutral" jp="未測定">
-							No data
+					{plates.map((p) => (
+						<StatusPlate key={p.label} tone={p.tone} jp={p.jp}>
+							{p.label}
 						</StatusPlate>
-					)}
-					{verdict === 'no-flicker' && (
-						<StatusPlate tone="ok" jp="明滅なし">
-							No flicker
-						</StatusPlate>
-					)}
-					{verdict === 'too-dark' && (
-						<StatusPlate tone="neutral" jp="暗すぎ">
-							Too dark
-						</StatusPlate>
-					)}
-					{verdict === 'flicker' && unsure && (
-						<StatusPlate tone="warn" jp="要確認">
-							Check
-						</StatusPlate>
-					)}
-					{risk && (
-						<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
-							{riskZones[risk].label}
-						</StatusPlate>
-					)}
+					))}
 				</span>
 			}
 			note={note}
+			exportNotes={[`IEEE 1789: ${plates.map((p) => p.label).join(' · ')}`, ...info]}
 		>
 			<Line
 				data={{
@@ -879,7 +907,8 @@ function reading(v: number, digits = 0) {
 	return Number.isFinite(v) ? v.toFixed(digits) : '—';
 }
 
-function Readouts({ r }: { r: FlickerResult }) {
+/** The meter readouts: label, value as shown, unit. */
+function readings(r: FlickerResult) {
 	const verdict = verdictOf(r);
 	const flicker = verdict === 'flicker';
 	// Without detected flicker the computed modulation is the noise's: give the limit instead.
@@ -889,14 +918,33 @@ function Readouts({ r }: { r: FlickerResult }) {
 			? `<${reading(r.modLimit, r.modLimit < 1 ? 2 : 1)}`
 			: '—';
 	const fc = !flicker ? '—' : Number.isFinite(r.fc) ? reading(r.fc, r.fc < 100 ? 1 : 0) : `<${reading(r.fcBelow)}`;
+	return [
+		{ label: 'CCT', value: reading(verdict === 'idle' ? Number.NaN : r.CCT), unit: 'K' },
+		{ label: 'Illuminance', value: reading(verdict === 'idle' ? Number.NaN : r.Lux), unit: 'lx' },
+		// a ratio from 0 to 1: rounding it to an integer would only ever show 0 or 1
+		{ label: 'Flicker index', value: flicker ? reading(r.flickerIndex, 3) : '—', unit: undefined },
+		{ label: 'Mod. depth', value: mod, unit: '%' },
+		{ label: 'fc', value: fc, unit: 'Hz' },
+	];
+}
+
+/** The readouts, how the capture was taken and its caveats, as text lines for an exported graph. */
+function infoLines(r: FlickerResult) {
+	const verdict = verdictOf(r);
+	const values = readings(r)
+		.map(({ label, value, unit }) => `${label} ${value}${unit && value !== '—' ? ` ${unit}` : ''}`)
+		.join(' · ');
+	if (verdict === 'idle') return [values];
+	const hint = shortCaptureHint(r);
+	return [values, captureSummary(r), ...(hint ? [hint] : []), ...r.warnings.map((w) => warningTexts[w](r))];
+}
+
+function Readouts({ r }: { r: FlickerResult }) {
 	return (
 		<>
-			<TextField label="CCT" readOnly value={reading(verdict === 'idle' ? Number.NaN : r.CCT)} end="K" />
-			<TextField label="Illuminance" readOnly value={reading(verdict === 'idle' ? Number.NaN : r.Lux)} end="lx" />
-			{/* a ratio from 0 to 1: rounding it to an integer would only ever show 0 or 1 */}
-			<TextField label="Flicker index" readOnly value={flicker ? reading(r.flickerIndex, 3) : '—'} />
-			<TextField label="Mod. depth" readOnly value={mod} end="%" />
-			<TextField label="fc" readOnly value={fc} end="Hz" />
+			{readings(r).map(({ label, value, unit }) => (
+				<TextField key={label} label={label} readOnly value={value} end={unit} />
+			))}
 		</>
 	);
 }
@@ -907,6 +955,7 @@ export default function Flicker() {
 	const [error, setError] = useState<string | null>(null);
 	const verdict = verdictOf(data);
 	const hint = shortCaptureHint(data);
+	const info = useMemo(() => infoLines(data), [data]);
 	// The summary line is always there, before the first capture too: it appearing would shrink the plot.
 	const note = error ? (
 		<p data-tone="alert">{error}</p>
@@ -945,9 +994,10 @@ export default function Flicker() {
 									mod={data.fluDepth}
 									note={note}
 									unsure={data.warnings.length > 0}
+									info={info}
 								/>
-								<Wave wave={data.wave} freqDiv={data.freqDiv} />
-								<FFT wave={data.wave} freqDiv={data.freqDiv} />
+								<Wave wave={data.wave} freqDiv={data.freqDiv} info={info} />
+								<FFT wave={data.wave} freqDiv={data.freqDiv} info={info} />
 							</Carousel>
 						</div>
 					</div>

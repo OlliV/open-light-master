@@ -14,6 +14,7 @@ export {
 	Toggle,
 } from './controls';
 export { DataGrid, type GridColumn } from './DataGrid';
+export { Exportable } from './GraphExport';
 export { Jp } from './Jp';
 export { ChartBox, cx, Heading, Overline, Page, Spacer, Stack, Surface, Text, Toolbar } from './layout';
 export { MenuItem } from './MenuItem';

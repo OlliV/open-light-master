@@ -39,6 +39,11 @@ export default function Text() {
 								CCT={meas.CCT}
 								Duv={meas.Duv}
 								secondaryPoints={secondary}
+								exportNotes={[
+									// as the readouts beside the diagram show them
+									`CCT ${Math.round(meas.CCT)} K · Duv ${meas.Duv.toFixed(3)} · Tint ${Math.round(meas.tint)}`,
+									...(Math.abs(meas.Duv) > 5e-2 ? ['Duv beyond ±0.05: CCT may not be valid'] : []),
+								]}
 							/>
 						</div>
 					</div>

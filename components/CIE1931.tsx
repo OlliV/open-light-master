@@ -254,12 +254,15 @@ export default function CIE1931({
 	CCT,
 	Duv,
 	secondaryPoints,
+	exportNotes,
 }: {
 	Ex: number;
 	Ey: number;
 	CCT: number;
 	Duv: number;
 	secondaryPoints?: { label: string; Ex: number; Ey: number; CCT: number; Duv: number }[];
+	/** text lines printed under the diagram when it is exported */
+	exportNotes?: readonly string[];
 }) {
 	const [zoom, setZoom] = useState(false);
 	// While the scales slew, the whole diagram is drawn: the locus slides in and out of view.
@@ -335,7 +338,7 @@ export default function CIE1931({
 	];
 
 	return (
-		<ChartBox>
+		<ChartBox exportName="CIE 1931 xy" exportNotes={exportNotes}>
 			<Scatter
 				ref={chartRef}
 				plugins={[phosphor, graticule]}

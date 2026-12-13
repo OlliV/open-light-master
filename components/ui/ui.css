@@ -2009,6 +2009,32 @@
 	position: relative;
 	width: 100%;
 }
+/* A graph that can be saved as a B&W JPEG: the save button sits in its top-right corner,
+   shown on hover or focus (faintly always on touch screens, which have no hover) */
+.olm-exportable {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+.olm-export-btn {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	z-index: 2;
+	background: var(--olm-card-2);
+	border-color: var(--olm-line);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+.olm-exportable:hover > .olm-export-btn,
+.olm-export-btn:focus-visible {
+	opacity: 1;
+}
+@media (hover: none) {
+	.olm-export-btn {
+		opacity: 0.6;
+	}
+}
 /* A captioned chart: the caption row (and any status plate) above, the chart filling the rest. */
 .olm-chart-frame {
 	display: flex;

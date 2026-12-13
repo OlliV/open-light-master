@@ -8,7 +8,19 @@ import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import { phosphor, slewScales } from 'components/phosphor';
 import Title from 'components/Title';
-import { ChartBox, Overline, Page, Segmented, Select, Stack, Surface, Text, TextField, Toggle } from 'components/ui';
+import {
+	ChartBox,
+	Exportable,
+	Overline,
+	Page,
+	Segmented,
+	Select,
+	Stack,
+	Surface,
+	Text,
+	TextField,
+	Toggle,
+} from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcCRI } from 'lib/cri';
 import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
@@ -552,7 +564,7 @@ function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; show
 	}
 	const off = deltas.filter((d) => Math.abs(d) > PHASE_LIMIT).length;
 	return (
-		<div className="olm-phase" data-rows={n}>
+		<Exportable name="CRI delta Ri" className="olm-phase" data-rows={n}>
 			<EvaPhasePlot
 				channels={channels}
 				offsets={offsets}
@@ -563,7 +575,7 @@ function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; show
 				unit="ΔRi"
 				ariaLabel={`Ri difference from ${recall?.name}: ${off} of ${n} samples beyond ±${PHASE_LIMIT}`}
 			/>
-		</div>
+		</Exportable>
 	);
 }
 
@@ -694,10 +706,10 @@ export default function Cri() {
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<ChartBox>
+								<ChartBox exportName="CRI colour vectors">
 									<CriChart cri={subject.cri} showAll={chartShowAll} mag={chartMag} />
 								</ChartBox>
-								<ChartBox>
+								<ChartBox exportName="CRI Ri bars">
 									<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
 								</ChartBox>
 								<CriPhase cri={subject.cri} recall={recall} showAll={chartShowAll} />

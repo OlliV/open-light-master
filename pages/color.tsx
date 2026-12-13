@@ -1,7 +1,7 @@
 import MyHead from 'components/MyHead';
 import Polar from 'components/Polar';
 import Title from 'components/Title';
-import { Page, Surface, TextField } from 'components/ui';
+import { Exportable, Page, Surface, TextField } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { chartColors } from 'lib/chartTheme';
 import { useGlobalState } from 'lib/global';
@@ -62,17 +62,19 @@ export default function Text() {
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
-							<Polar
-								title="Hue vs Sat"
-								pointer={{
-									borderColor: chartColors.ink,
-									backgroundColor: `oklch(65% ${okC} ${(okH * 180) / Math.PI})`,
-									r: sat,
-									angle: okH,
-								}}
-								// @ts-expect-error
-								datasets={[wls]}
-							/>
+							<Exportable name="Hue vs Sat">
+								<Polar
+									title="Hue vs Sat"
+									pointer={{
+										borderColor: chartColors.ink,
+										backgroundColor: `oklch(65% ${okC} ${(okH * 180) / Math.PI})`,
+										r: sat,
+										angle: okH,
+									}}
+									// @ts-expect-error
+									datasets={[wls]}
+								/>
+							</Exportable>
 						</div>
 					</div>
 					<div className="olm-instrument-readouts" data-group="hcs">

@@ -1,4 +1,5 @@
 import type { ComponentProps, CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { Exportable } from './GraphExport';
 
 function cx(...names: (string | false | null | undefined)[]) {
 	return names.filter(Boolean).join(' ');
@@ -91,21 +92,35 @@ export function Overline({ children }: { children: ReactNode }) {
 	return <span className="olm-overline">{children}</span>;
 }
 
-/** Sizes a Chart.js chart (the canvases mark themselves as bloom sources in components/Chart). */
+/**
+ * Sizes a Chart.js chart (the canvases mark themselves as bloom sources in components/Chart).
+ * With `exportName`, the chart gets a button to save it as a black-and-white JPEG, with
+ * `exportNotes` printed under it.
+ */
 export function ChartBox({
 	height,
 	maxWidth,
 	minWidth,
+	exportName,
+	exportNotes,
 	children,
 }: {
 	height?: CSSProperties['height'];
 	maxWidth?: CSSProperties['maxWidth'];
 	minWidth?: CSSProperties['minWidth'];
+	exportName?: string;
+	exportNotes?: readonly string[];
 	children: ReactNode;
 }) {
 	return (
 		<div className="olm-chart" style={{ height, maxWidth, minWidth, marginInline: maxWidth ? 'auto' : undefined }}>
-			{children}
+			{exportName ? (
+				<Exportable name={exportName} notes={exportNotes}>
+					{children}
+				</Exportable>
+			) : (
+				children
+			)}
 		</div>
 	);
 }
