@@ -813,11 +813,10 @@
 
 /* ---- home menu ---------------------------------------------------------- */
 
-/* The menu fills the screen under the app bar and never scrolls. Rows stay
- * balanced: 5 + 4 (last row centred) on landscape screens, 3 × 3 on
- * portrait ones, 2 × 5 only when three columns would be too narrow to tap.
- * Cards take the largest size that fits, capped so the pointer or thumb
- * never travels far. */
+/* The menu fills the screen under the app bar and never scrolls. The ten
+ * tools always make full rows: 5 × 2 on landscape screens, 2 × 5 on portrait
+ * ones (at a square screen both give the same card size). Cards take the
+ * largest size that fits, capped so the pointer or thumb never travels far. */
 .olm-menu {
 	flex: 1 1 auto;
 	min-height: 0;
@@ -827,8 +826,8 @@
 }
 .olm-menu-grid {
 	--gap: 8px;
-	--cols: 3;
-	--rows: 3;
+	--cols: 2;
+	--rows: 5;
 	--card: min(
 		176px,
 		(100cqw - (var(--cols) - 1) * var(--gap)) /
@@ -852,12 +851,6 @@
 		--rows: 2;
 	}
 }
-@container (max-width: 259px) and (max-aspect-ratio: 1) {
-	.olm-menu-grid {
-		--cols: 2;
-		--rows: 5;
-	}
-}
 .olm-menu-item {
 	display: flex;
 	flex-direction: column;
@@ -867,8 +860,9 @@
 	aspect-ratio: 1;
 	background: var(--olm-card);
 	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	/* shrinks on small cards so the longest name, SPECTRUM, stays inside */
 	font:
-		600 13px / 1 var(--eva-telop),
+		600 min(13px, calc(var(--card) * 0.13)) / 1 var(--eva-telop),
 		sans-serif;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
@@ -898,7 +892,6 @@
 .olm-menu-item:active {
 	scale: 0.98;
 }
-
 /* ---- settings cards ----------------------------------------------------- */
 
 .olm-plate {
@@ -2398,6 +2391,23 @@
 	margin: 0;
 	font-size: 12px;
 	transform-origin: center;
+}
+/* Small cards (under about 84 px, e.g. a watch-sized screen) have no room for the
+   Japanese label: drop it and pull the icon closer, so the card stays square.
+   After the label rules, which it overrides. */
+@container ((max-aspect-ratio: 1) and (max-height: 451px)) or (
+	(min-aspect-ratio: 1) and ((max-width: 451px) or (max-height: 175px))
+) {
+	.olm-menu-item {
+		gap: 6px;
+	}
+	.olm-menu-item svg {
+		width: min(26px, calc(var(--card) * 0.36));
+		height: min(26px, calc(var(--card) * 0.36));
+	}
+	.olm-menu-jp {
+		display: none;
+	}
 }
 .olm-settings-jp {
 	margin-left: 2px;
