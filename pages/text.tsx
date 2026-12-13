@@ -7,6 +7,7 @@ import { calcCRI } from 'lib/cri';
 import { DASH } from 'lib/format';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
+import { tintOn } from 'lib/tint';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 const rowFormatter: { [key: string]: (value: never) => string } = {
@@ -18,6 +19,8 @@ const rowFormatter: { [key: string]: (value: never) => string } = {
 	v: (value: number) => `${value.toFixed(4)}`,
 	Duv: (value: number) => value.toFixed(3),
 	Tint: (value: number) => value.toFixed(0),
+	'Tint [G/M]': (value: number) => value.toFixed(2),
+	'Tint [CC]': (value: number) => value.toFixed(1),
 	Hue: (value: number) => `${value} deg`,
 	Sat: (value: number) => `${(100 * value).toFixed(0)} %`,
 	Illuminance: (value: number) => `${Math.round(value)} lx`,
@@ -108,6 +111,7 @@ function makeRecallCols(cols: number[]) {
 export default function Text() {
 	const [meas] = useGlobalState('res_lm_measurement');
 	const recall = useMemoryRecall();
+	const [tintScale] = useGlobalState('tintScale');
 	const rows = useMemo(() => {
 		const { hab: hue, sat } = calcHueSat(meas.Ex, meas.Ey, meas.Lux);
 		const cri = lm3CalcCRI(meas);
@@ -128,7 +132,12 @@ export default function Text() {
 			{ id: 0, name: 'u', value: meas.Eu, ...makeRecallCols(recall.map((item) => item.meas.Eu)) },
 			{ id: 0, name: 'v', value: meas.Ev, ...makeRecallCols(recall.map((item) => item.meas.Ev)) },
 			{ id: 0, name: 'Duv', value: meas.Duv, ...makeRecallCols(recall.map((item) => item.meas.Duv)) },
-			{ id: 0, name: 'Tint', value: meas.tint, ...makeRecallCols(recall.map((item) => item.meas.tint)) },
+			{
+				id: 0,
+				name: tintScale === 'fixture' ? 'Tint [G/M]' : tintScale === 'alexa' ? 'Tint [CC]' : 'Tint',
+				value: tintOn(tintScale, meas),
+				...makeRecallCols(recall.map((item) => tintOn(tintScale, item.meas))),
+			},
 			{
 				id: 0,
 				name: 'Hue',
@@ -170,7 +179,7 @@ export default function Text() {
 		];
 		for (let i = 0; i < array.length; i++) array[i].id = i;
 		return array;
-	}, [meas, recall]);
+	}, [meas, recall, tintScale]);
 
 	return (
 		// Fills the viewport: the table shows as many rows per page as fit (DataGrid pageSize="fit").

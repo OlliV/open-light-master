@@ -10,6 +10,8 @@ import { graphHelp } from 'components/graphHelp';
 import ScopeChart from 'components/ScopeChart';
 import { PanelButton, StatusPlate, type StatusTone, Toggle } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
+import { cameraFilters, ccForDuv, suggestGels, suggestionText } from 'lib/gels';
+import { useGlobalState } from 'lib/global';
 import planckian_xy from 'lib/planckian';
 import {
 	ansiBinOf,
@@ -417,6 +419,15 @@ export function CorrectionChart({ live, readings }: { live: WbPoint; readings: s
 			: `Duv ${signed(c.duv, 4)} (${c.duv < 0 ? 'minus green, toward magenta' : 'plus green'})`
 		: '';
 	const summary = c ? `To ${target} K: ${signed(c.mired, 0)} mired ≈ ${gelText(c.mired)}; ${green}` : undefined;
+	const [gelBrand] = useGlobalState('gelBrand');
+	// magenta (minus green) is positive CC, and lowers Duv
+	const cc = c ? ccForDuv(c.duv, target) : 0;
+	const brandGels = c ? suggestGels(c.mired, cc, gelBrand) : [];
+	const gelLinesText = brandGels.map((b) => `${b.brand}: ${suggestionText(b)}`);
+	const lens = c ? cameraFilters(c.mired, cc) : undefined;
+	const lensText = lens
+		? `Lens: ${lens.lb}${lens.wratten ? ` (Wratten ${lens.wratten})` : ''} · ${lens.cc}`
+		: undefined;
 	const gelLines = [-1, -0.5, -0.25, 0.25, 0.5, 1].map((f) => ({
 		f,
 		x: f > 0 ? f * fullCto : -f * fullCtb,
@@ -431,7 +442,11 @@ export function CorrectionChart({ live, readings }: { live: WbPoint; readings: s
 			status={
 				c ? (
 					<StatusPlate tone="neutral" jp="フィルター">
-						{gelText(c.mired)}
+						{brandGels.length
+							? suggestionText(brandGels[0]) === 'none'
+								? 'none'
+								: `${brandGels[0].brand} ${suggestionText(brandGels[0])}`
+							: gelText(c.mired)}
 					</StatusPlate>
 				) : (
 					noData
@@ -457,12 +472,18 @@ export function CorrectionChart({ live, readings }: { live: WbPoint; readings: s
 						{summary ??
 							`Gels: LEE 204 full CTO ${signed(fullCto, 0)} mired, LEE 201 full CTB ${fullCtb} mired.`}
 					</p>
+					{gelLinesText.map((t) => (
+						<p key={t}>{t}</p>
+					))}
+					{lensText && <p>{lensText}</p>}
 				</>
 			}
 			exportPrefix="WB"
 			exportNotes={[
 				readings,
 				...(summary ? [summary] : []),
+				...gelLinesText,
+				...(lensText ? [lensText] : []),
 				`Gels as fractions of LEE 204 full CTO (${signed(fullCto, 0)} mired) and LEE 201 full CTB (${fullCtb} mired)`,
 			]}
 		>

@@ -2,6 +2,8 @@
 // Copyright 2024-2025 Olli Vanhoja
 // SPDX-License-Identifier: MIT
 
+import { ccForDuv } from './gels';
+
 const kTintScale = -3000.0;
 
 /*****************************************************************************/
@@ -119,4 +121,44 @@ export default function calcTint(x: number, y: number) {
 	}
 
 	return [fTemperature, fTint];
+}
+
+/*****************************************************************************/
+
+/**
+ * The scales a light's green–magenta offset can be read on. All read positive for a green
+ * light (above the Planckian locus), the one a magenta correction would neutralise.
+ *
+ * - adobe: Adobe DNG / Lightroom / Camera Raw tint, as calcTint gives it: −3000 times the
+ *   distance along the isotemperature line in CIE 1960 (u, v), about +3000 Duv.
+ * - fixture: an LED fixture's G/M control (ARRI SkyPanel, Aputure and others): ±1 is a full
+ *   plus or minus green gel, about Kodak CC 30.
+ * - alexa: ARRI camera CC, taking one step as ⅛ of a full gel (±8 a full gel). Not checked
+ *   against a camera.
+ */
+export type TintScale = 'adobe' | 'fixture' | 'alexa';
+
+export const tintScales: readonly { value: TintScale; label: string }[] = [
+	{ value: 'adobe', label: 'Adobe / GoPro (DNG)' },
+	{ value: 'fixture', label: 'LED fixture G/M (±1 = full gel)' },
+	{ value: 'alexa', label: 'ARRI ALEXA CC (unverified)' },
+];
+
+/** Decimals and unit a tint on each scale is shown with. */
+export const tintFormat: Readonly<Record<TintScale, { digits: number; unit: string }>> = {
+	adobe: { digits: 0, unit: '' },
+	fixture: { digits: 2, unit: 'G/M' },
+	alexa: { digits: 1, unit: 'CC' },
+};
+
+/** Kodak CC units in a full plus or minus green gel. */
+const fullGreenCc = 30;
+
+/** A light's tint on the given scale, from its Adobe tint, or from its CCT and Duv. */
+export function tintOn(scale: TintScale, { tint, CCT, Duv }: { tint: number; CCT: number; Duv: number }) {
+	if (scale === 'adobe') return tint;
+	if (!(CCT > 0)) return Number.NaN;
+	// the magenta CC filter that would bring the light to the Planckian locus
+	const cc = ccForDuv(-Duv, CCT);
+	return scale === 'fixture' ? cc / fullGreenCc : cc / (fullGreenCc / 8);
 }

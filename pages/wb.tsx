@@ -4,7 +4,7 @@ import CIE1931 from 'components/CIE1931';
 import Duv from 'components/Duv';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
-import Tint from 'components/Tint';
+import Tint, { tintText } from 'components/Tint';
 import Title from 'components/Title';
 import { Page, Surface } from 'components/ui';
 import {
@@ -20,6 +20,7 @@ import { useGlobalState, useMemoryRecall } from 'lib/global';
 
 export default function Text() {
 	const [meas] = useGlobalState('res_lm_measurement');
+	const [tintScale] = useGlobalState('tintScale');
 	const secondary: WbPoint[] = useMemoryRecall().map(({ name, meas }) => ({
 		label: name,
 		Ex: meas.Ex,
@@ -30,7 +31,7 @@ export default function Text() {
 	const live: WbPoint = { label: 'Live', Ex: meas.Ex, Ey: meas.Ey, CCT: meas.CCT, Duv: meas.Duv };
 	const [history, clearHistory] = useWbHistory(live, meas);
 	// as the readouts beside the scope show them; printed under every exported view
-	const readings = `CCT ${fmt(meas.CCT)} K · Duv ${fmt(meas.Duv, 3)} · Tint ${fmt(meas.tint)}`;
+	const readings = `CCT ${fmt(meas.CCT)} K · Duv ${fmt(meas.Duv, 3)} · ${tintText(tintScale, meas)}`;
 	const readingNotes = [readings, ...(Math.abs(meas.Duv) > 5e-2 ? ['Duv beyond ±0.05: CCT may not be valid'] : [])];
 
 	return (
@@ -44,7 +45,7 @@ export default function Text() {
 					<div className="olm-instrument-readouts">
 						<CCT value={meas.CCT} />
 						<Duv value={meas.Duv} />
-						<Tint value={meas.tint} />
+						<Tint meas={meas} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
