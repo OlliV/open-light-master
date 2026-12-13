@@ -3,3 +3,4 @@
 *.swp
 *.tsbuildinfo
 /next-env.d.ts
+.claude/worktrees/
