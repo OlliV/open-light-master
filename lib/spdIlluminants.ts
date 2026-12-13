@@ -42,7 +42,7 @@ const CIE_DIlluminant = Float64Array.from([
 
 export function SPDofD(CCT: number) {
 	const xlo = -4.607e9 / CCT ** 3 + 2.9678e6 / CCT ** 2 + 0.09911e3 / CCT + 0.244063; // 4000 - 7000 K
-	const xhi = 2.0064e9 / CCT ** 3 + 1.9018e6 / CCT ** 2 + 0.24748e3 / CCT + 0.23704; // 7001 - 25000 K
+	const xhi = -2.0064e9 / CCT ** 3 + 1.9018e6 / CCT ** 2 + 0.24748e3 / CCT + 0.23704; // 7001 - 25000 K
 	const xd = CCT < 7000 ? xlo : xhi;
 	const yd = -3 * xd ** 2 + 2.87 * xd - 0.275;
 
