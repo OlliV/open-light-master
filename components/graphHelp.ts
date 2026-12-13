@@ -255,4 +255,53 @@ export const graphHelp = {
 		],
 		use: ['Many signs in one sector tell which colours to watch on set, or which grade to prepare.'],
 	},
+	tm30Cvg: {
+		title: 'TM-30 colour vector graphic',
+		jp: '色ベクトル',
+		about: 'The ANSI/IES TM-30-18 colour vector graphic: how the light shifts hue and saturation, on average, in each of 16 hue bins of the 99 colour evaluation samples, compared with a reference light of the same CCT.',
+		read: [
+			'The white circle is the reference light, normalised so every hue bin sits on it. The red line is the measured light; a recalled reading is the blue dashed line.',
+			'Each arrow, in its bin’s colour, goes from the reference to the measured light. Outward means that hue is rendered more saturated, inward duller, sideways with a shifted hue.',
+			'The dashed rings mark ±20 % chroma. A red line that bulges past the circle means Rg above 100.',
+		],
+		use: [
+			'Look at the shape: an oval stretched along red–green makes reds and greens vivid, one squashed along it makes them dull.',
+			'Rf is the fidelity (100 = like the reference), Rg the gamut (100 = same average saturation). Hover a corner for its Rcs, Rhs and Rf,h.',
+		],
+	},
+	tm30Rcs: {
+		title: 'TM-30 local chroma shift',
+		jp: '彩度変化',
+		about: 'Rcs,hj: the change in chroma of each of the 16 hue bins under the measured light, compared with the reference, in percent.',
+		read: [
+			'Above zero the light renders that hue more saturated, below zero duller. With a recalled reading, its bars are blue outlines.',
+			'Bin 1 is red (h1) and bin 16 purple-red; bins 1 and 16, and 7 and 8, are where skin tones and foliage are most sensitive.',
+		],
+		use: [
+			'A light for retail or food may be chosen for a few percent more red chroma (h1, h16); for colour-critical work keep every bin within about ±10 %.',
+		],
+	},
+	tm30Rfh: {
+		title: 'TM-30 local fidelity',
+		jp: '局所忠実度',
+		about: 'Rf,hj: the fidelity index of the samples in each of the 16 hue bins, on the same 0–100 scale as Rf.',
+		read: [
+			'100 means the hue bin looks as it does under the reference. A low bin shows which colours the light renders worst.',
+		],
+		use: [
+			'A good light keeps every bin close to its Rf; one bin far below the rest is worth checking with the CVG.',
+		],
+	},
+	tm30RfRg: {
+		title: 'TM-30 Rf–Rg',
+		jp: '忠実度・彩度',
+		about: 'The light’s fidelity index Rf against its gamut index Rg, with a recalled reading for comparison.',
+		read: [
+			'Right is more faithful. Above the dashed line (Rg = 100) colours look more saturated on average, below it duller.',
+			'The higher Rf is, the closer Rg must be to 100: very saturated or very dull rendering always costs fidelity.',
+		],
+		use: [
+			'IES TM-30 annex E suggests Rf ≥ 85 with Rg 89–118 for preference (P1), Rf ≥ 78 with Rg ≥ 95 for vivid (V), and Rf ≥ 90 for fidelity-critical use.',
+		],
+	},
 } satisfies Record<string, GraphHelpEntry>;

@@ -13,7 +13,8 @@ type MeasurementData = {
 	CCT: number;
 };
 
-export default function lm3CalcCRI(meas: MeasurementData) {
+/** The LM3's six channels as a 380…780 nm, 5 nm spectrum. */
+export function lm3Spd(meas: MeasurementData) {
 	const spd = interpolateSPD([
 		{ l: 450, v: meas.V1 },
 		{ l: 500, v: meas.B1 },
@@ -22,11 +23,11 @@ export default function lm3CalcCRI(meas: MeasurementData) {
 		{ l: 600, v: meas.O1 },
 		{ l: 650, v: meas.R1 },
 	]);
+	return Float64Array.from(spd, ({ v }) => v);
+}
 
-	return calcCRI(
-		meas.CCT,
-		Float64Array.from(spd, ({ v }) => v)
-	);
+export default function lm3CalcCRI(meas: MeasurementData) {
+	return calcCRI(meas.CCT, lm3Spd(meas));
 }
 
 export function lm3NormSPD(meas: MeasurementData) {

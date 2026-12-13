@@ -1920,7 +1920,8 @@
  *   from 5:4            scope | readouts, source, R tiles, controls
  *   from 8:5            readouts, source | scope | R tiles, controls
  */
-.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+.olm-instrument[data-panel="cri"] .olm-instrument-grid,
+.olm-instrument[data-panel="tm30"] .olm-instrument-grid {
 	grid-template:
 		"readouts" auto
 		"source" auto
@@ -1929,11 +1930,13 @@
 		"controls" auto
 		/ minmax(0, 1fr);
 }
-.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input,
+.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
 	font-size: clamp(15px, 5cqw, 26px);
 }
 @container instrument (min-aspect-ratio: 5 / 4) {
-	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-grid {
 		grid-template:
 			"scope readouts" auto
 			"scope source" auto
@@ -1941,60 +1944,76 @@
 			"scope controls" minmax(0, 1fr)
 			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(250px, 1fr);
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
 		font-size: clamp(15px, 2cqw, 22px);
 	}
 }
 @container instrument (min-aspect-ratio: 8 / 5) {
 	/* each side is a column of its own, so a tall item on one side never stretches the other */
-	.olm-instrument[data-panel="cri"] .olm-instrument-grid {
+	.olm-instrument[data-panel="cri"] .olm-instrument-grid,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-grid {
 		grid-template:
 			"start scope end" minmax(0, 1fr)
 			/ minmax(180px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(180px, 1fr);
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-side {
+	.olm-instrument[data-panel="cri"] .olm-instrument-side,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-side {
 		display: flex;
 		flex-direction: column;
 		gap: var(--olm-gap);
 		min-width: 0;
 		min-height: 0;
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="start"] {
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="start"],
+	.olm-instrument[data-panel="tm30"] .olm-instrument-side[data-side="start"] {
 		grid-area: start;
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="end"] {
+	.olm-instrument[data-panel="cri"] .olm-instrument-side[data-side="end"],
+	.olm-instrument[data-panel="tm30"] .olm-instrument-side[data-side="end"] {
 		grid-area: end;
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-side .olm-instrument-controls {
+	.olm-instrument[data-panel="cri"] .olm-instrument-side .olm-instrument-controls,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-side .olm-instrument-controls {
 		margin-top: auto;
 	}
 	/* the side columns are narrow but tall: stack the readouts, and use larger tiles */
-	.olm-instrument[data-panel="cri"] .olm-instrument-readouts {
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-readouts {
 		flex-direction: column;
 	}
-	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
+	.olm-instrument[data-panel="cri"] .olm-instrument-readouts .olm-field[data-readout] .eu-input,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field[data-readout] .eu-input {
 		font-size: clamp(15px, min(2cqw, 4cqh), 28px);
 	}
-	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtiles {
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtiles,
+	.olm-instrument[data-panel="tm30"] .olm-cri-rgrid .olm-rtiles {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
-	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd {
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd,
+	.olm-instrument[data-panel="tm30"] .olm-cri-rgrid .olm-rtile dd {
 		font-size: clamp(14px, 1.6cqw, 22px);
 	}
-	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd.olm-rtile-recall {
+	.olm-instrument[data-panel="cri"] .olm-cri-rgrid .olm-rtile dd.olm-rtile-recall,
+	.olm-instrument[data-panel="tm30"] .olm-cri-rgrid .olm-rtile dd.olm-rtile-recall {
 		font-size: 12px;
 	}
 }
 
-/* TM-30 has five readouts: CCT and Duv on one row, Rf, Rg and Ra on the next */ {
+/* TM-30 has five readouts: CCT and Duv on one row, Rf, Rg and Ra on the next */
+.olm-instrument[data-panel="tm30"] .olm-instrument-readouts {
 	flex-wrap: wrap;
-} {
+}
+.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field {
 	flex: 1 1 40%;
-} {
+}
+.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field:nth-child(n + 3) {
 	flex-basis: 25%;
 }
 @container instrument (min-aspect-ratio: 8 / 5) {
-	/* a column of its own there: one readout under another */ {
+	/* a column of its own there: one readout under another */
+	.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field,
+	.olm-instrument[data-panel="tm30"] .olm-instrument-readouts .olm-field:nth-child(n + 3) {
 		flex: 0 0 auto;
 	}
 }

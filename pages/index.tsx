@@ -10,6 +10,7 @@ import {
 	Contrast,
 	Diff,
 	Lightbulb,
+	Palette,
 	Rainbow,
 } from 'lucide-react';
 
@@ -30,6 +31,9 @@ export default function Home() {
 					</MenuItem>
 					<MenuItem href="/cri" jp="演色評価数" icon={<Rainbow />}>
 						CRI
+					</MenuItem>
+					<MenuItem href="/tm30" jp="演色性評価" icon={<Palette />}>
+						TM-30
 					</MenuItem>
 					<MenuItem href="/tlci" jp="テレビ照明" icon={<Clapperboard />}>
 						TLCI
