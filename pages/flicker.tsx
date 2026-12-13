@@ -727,30 +727,33 @@ const FlickerRiskChart = ({
 			caption="Risk · IEEE 1789"
 			jp="明滅危険度"
 			status={
-				verdict !== 'idle' && (
-					<span className="olm-chart-plates">
-						{verdict === 'no-flicker' && (
-							<StatusPlate tone="ok" jp="明滅なし">
-								No flicker
-							</StatusPlate>
-						)}
-						{verdict === 'too-dark' && (
-							<StatusPlate tone="neutral" jp="暗すぎ">
-								Too dark
-							</StatusPlate>
-						)}
-						{verdict === 'flicker' && unsure && (
-							<StatusPlate tone="warn" jp="要確認">
-								Check
-							</StatusPlate>
-						)}
-						{risk && (
-							<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
-								{riskZones[risk].label}
-							</StatusPlate>
-						)}
-					</span>
-				)
+				<span className="olm-chart-plates">
+					{verdict === 'idle' && (
+						<StatusPlate tone="neutral" jp="未測定">
+							No data
+						</StatusPlate>
+					)}
+					{verdict === 'no-flicker' && (
+						<StatusPlate tone="ok" jp="明滅なし">
+							No flicker
+						</StatusPlate>
+					)}
+					{verdict === 'too-dark' && (
+						<StatusPlate tone="neutral" jp="暗すぎ">
+							Too dark
+						</StatusPlate>
+					)}
+					{verdict === 'flicker' && unsure && (
+						<StatusPlate tone="warn" jp="要確認">
+							Check
+						</StatusPlate>
+					)}
+					{risk && (
+						<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
+							{riskZones[risk].label}
+						</StatusPlate>
+					)}
+				</span>
 			}
 			note={note}
 		>
@@ -904,20 +907,21 @@ export default function Flicker() {
 	const [error, setError] = useState<string | null>(null);
 	const verdict = verdictOf(data);
 	const hint = shortCaptureHint(data);
+	// The summary line is always there, before the first capture too: it appearing would shrink the plot.
 	const note = error ? (
 		<p data-tone="alert">{error}</p>
+	) : verdict === 'idle' ? (
+		<p>No capture yet: press Measure.</p>
 	) : (
-		verdict !== 'idle' && (
-			<>
-				<p>{captureSummary(data)}</p>
-				{hint && <p>{hint}</p>}
-				{data.warnings.map((w) => (
-					<p key={w} data-tone="warn">
-						{warningTexts[w](data)}
-					</p>
-				))}
-			</>
-		)
+		<>
+			<p>{captureSummary(data)}</p>
+			{hint && <p>{hint}</p>}
+			{data.warnings.map((w) => (
+				<p key={w} data-tone="warn">
+					{warningTexts[w](data)}
+				</p>
+			))}
+		</>
 	);
 
 	return (

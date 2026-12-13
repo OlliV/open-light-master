@@ -2024,7 +2024,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	min-height: 22px;
+	/* as tall as a status plate: a plate appearing must not push the plot down */
+	min-height: 24px;
 }
 /* as the CRI phase plot's caption: small tracked grey capitals, the Japanese after it */
 .olm-chart-cap {
