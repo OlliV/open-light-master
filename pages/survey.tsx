@@ -23,7 +23,7 @@ import {
 	surveyStats,
 	walkOrder,
 } from 'lib/survey';
-import { Crosshair, Download, Eraser, Grid3x3, Hexagon, Pin, PinOff } from 'lucide-react';
+import { Crosshair, Download, Eraser, Grid3x3, Hexagon, Pin, PinOff, Trash2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
 
 type Shown = 'lux' | 'cct' | 'stops';
@@ -86,7 +86,8 @@ function cellFill(
 /**
  * The hex view's mesh: hexagons a third of a grid cell across, each coloured by the estimate at
  * its centre from the grid points around it (lib/survey interpolateAt): illuminance, and colour
- * temperature in mired, where equal steps look alike. Hexes far from any reading fade out.
+ * temperature in mired, where equal steps look alike. Hexes far from any reading fade to the
+ * faint grey of an unmeasured one.
  */
 function HexMesh({ s, shown, scale, W, L }: { s: Survey; shown: Shown; scale: FillScale; W: number; L: number }) {
 	const hexes = useMemo(() => {
@@ -103,8 +104,17 @@ function HexMesh({ s, shown, scale, W, L }: { s: Survey; shown: Shown; scale: Fi
 			return { points: hexPoints(x, y, r), ...cellFill(point, shown, scale, lux.measured), r };
 		});
 	}, [s, shown, scale, W, L]);
+	// every hexagon, faintly, so the pattern shows before the first reading and where readings are far
+	const base = useMemo(() => hexes.map((h) => `M${h.points.replace(/ /g, 'L')}Z`).join(''), [hexes]);
 	return (
 		<g pointerEvents="none">
+			<path
+				d={base}
+				fill={chartColors.card2}
+				fillOpacity={0.55}
+				stroke={chartColors.card}
+				strokeWidth={(hexes[0]?.r ?? 0) * 0.14}
+			/>
 			{hexes.map((h) => (
 				<polygon
 					key={h.points}
@@ -426,6 +436,15 @@ export default function SurveyPage() {
 		setSurvey({ ...survey, points });
 	};
 
+	/** Every reading and the REF point go; the room size and grid stay. */
+	const eraseAll = () => {
+		if (!survey || !stats?.n) return;
+		if (!window.confirm(`Erase all ${stats.n} readings? The room size and grid stay.`)) return;
+		setCountdown(null);
+		setSurvey({ ...survey, points: survey.points.map(() => null), ref: null });
+		setSelected(0);
+	};
+
 	const exportCsv = () => {
 		if (!survey) return;
 		const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
@@ -572,6 +591,12 @@ export default function SurveyPage() {
 									aria-label="Clear the selected point"
 									disabled={!survey || selected == null || !survey.points[selected]}
 									onClick={clearPoint}
+								/>
+								<Button
+									icon={<Trash2 />}
+									aria-label="Erase all readings"
+									disabled={!stats?.n}
+									onClick={eraseAll}
 								/>
 								<Button
 									icon={<Download />}
