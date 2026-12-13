@@ -7,6 +7,7 @@ import { fmtUnit } from 'lib/format';
 import { type LM3Measurement, type MemoryItem, useGlobalState } from 'lib/global';
 import { analyse, fromMemory, type ReportMeasurement } from 'lib/report/analyse';
 import { buildReport, type ReportBranding, type ReportSection, reportSections } from 'lib/report/document';
+import { loadSurvey, type Survey } from 'lib/survey';
 import { Building2, FileDown, FileText, ImagePlus, ListChecks, Ruler, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -35,7 +36,9 @@ const defaultBranding: ReportBranding = {
 	notes: '',
 };
 
-const defaultSections: ReportSection[] = reportSections.map((s) => s.id).filter((id) => id !== 'flicker');
+const defaultSections: ReportSection[] = reportSections
+	.map((s) => s.id)
+	.filter((id) => id !== 'flicker' && id !== 'plant');
 
 const targets = [
 	{ value: '', label: 'No correction' },
@@ -45,7 +48,7 @@ const targets = [
 	{ value: '6500', label: '6500 K (D65)' },
 ];
 
-type Saved = { branding: ReportBranding; sections: ReportSection[]; target: string };
+type Saved = { branding: ReportBranding; sections: ReportSection[]; target: string; photoperiod: string };
 
 function loadSaved(): Saved {
 	try {
@@ -55,12 +58,13 @@ function loadSaved(): Saved {
 				branding: { ...defaultBranding, ...s.branding },
 				sections: Array.isArray(s.sections) ? s.sections : defaultSections,
 				target: typeof s.target === 'string' ? s.target : '5600',
+				photoperiod: typeof s.photoperiod === 'string' ? s.photoperiod : '16',
 			};
 		}
 	} catch {
 		// unreadable: start over
 	}
-	return { branding: defaultBranding, sections: defaultSections, target: '5600' };
+	return { branding: defaultBranding, sections: defaultSections, target: '5600', photoperiod: '16' };
 }
 
 function saveSaved(s: Saved) {
@@ -121,6 +125,10 @@ export default function Report() {
 	const [branding, setBranding] = useState<ReportBranding>(defaultBranding);
 	const [sections, setSections] = useState<ReportSection[]>(defaultSections);
 	const [target, setTarget] = useState('5600');
+	const [photoperiod, setPhotoperiod] = useState('16');
+	const hours = Number(photoperiod);
+	const hoursValid = photoperiod.trim() !== '' && hours >= 0 && hours <= 24;
+	const [survey, setSurvey] = useState<Survey | null>(null);
 	const [chosen, setChosen] = useState<Set<string> | null>(null);
 	/** The live reading as it was when ticked: the preview doesn't follow every update. */
 	const [liveSnap, setLiveSnap] = useState<{ meas: LM3Measurement; at: number } | null>(null);
@@ -133,11 +141,13 @@ export default function Report() {
 		setBranding(s.branding);
 		setSections(s.sections);
 		setTarget(s.target);
+		setPhotoperiod(s.photoperiod);
+		setSurvey(loadSurvey());
 		setLoaded(true);
 	}, []);
 	useEffect(() => {
-		if (loaded) saveSaved({ branding, sections, target });
-	}, [loaded, branding, sections, target]);
+		if (loaded) saveSaved({ branding, sections, target, photoperiod });
+	}, [loaded, branding, sections, target, photoperiod]);
 
 	const hasLive = live.CCT > 0 && live.Lux > 0;
 	const liveRef = useRef(live);
@@ -189,10 +199,12 @@ export default function Report() {
 						gelBrand,
 						tintScale,
 						flicker: flicker.wave.length ? flicker : null,
+						survey,
+						photoperiod: hoursValid ? hours : 16,
 						date: new Date(),
 					})
 				: '',
-		[loaded, branding, sections, analysed, target, gelBrand, tintScale, flicker]
+		[loaded, branding, sections, analysed, target, gelBrand, tintScale, flicker, survey, hoursValid, hours]
 	);
 
 	const set = (k: keyof ReportBranding) => (v: string) => setBranding((b) => ({ ...b, [k]: v }));
@@ -293,6 +305,20 @@ export default function Report() {
 						<SettingRow title="Correct to" description="White the gel and lens-filter advice aims for.">
 							<Select label="Correct to" value={target} options={targets} onValueChange={setTarget} />
 						</SettingRow>
+						{sections.includes('plant') && (
+							<SettingRow title="Photoperiod" description="Hours of light a day, for the plant DLI.">
+								<TextField
+									label="Photoperiod"
+									value={photoperiod}
+									onValueChange={setPhotoperiod}
+									inputMode="decimal"
+									end="h"
+									error={!hoursValid}
+									helperText={hoursValid ? undefined : '0–24 hours'}
+									width="12ch"
+								/>
+							</SettingRow>
+						)}
 					</SettingsCard>
 
 					<SettingsCard index="03" icon={<Building2 />} title="Branding & details">

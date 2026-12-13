@@ -5,6 +5,9 @@
 import { calcCRI } from 'lib/cri';
 import type { LM3Measurement, MemoryItem, RefMeasurement } from 'lib/global';
 import { lm3NormSPD, lm3Spd } from 'lib/lm3calc';
+import { nearestAnsiEllipse } from 'lib/macadam';
+import { type NonVisual, nonVisual } from 'lib/melanopic';
+import { type PlantMetrics, plantMetrics } from 'lib/plant';
 import type { SPD } from 'lib/spd';
 import { type TlResult, tlci } from 'lib/tlci';
 import { calcTM30, type TM30 } from 'lib/tm30';
@@ -40,6 +43,15 @@ export type Analysis = {
 	upvp: [number, number];
 	/** ANSI C78.377 bin name, if the light falls in one. */
 	ansi: string | undefined;
+	/** The nearest ANSI C78.376 MacAdam ellipse and how many steps (SDCM) away the light is. */
+	macadam: ReturnType<typeof nearestAnsiEllipse> | null;
+	/**
+	 * Non-visual (CIE S 026) quantities. For a standard illuminant, which has no illuminance of
+	 * its own, they are worked out per 100 lx: only the ratios mean anything.
+	 */
+	nonVisual: NonVisual | null;
+	/** Plant lighting figures; per 100 lx for a standard illuminant, as nonVisual. */
+	plant: PlantMetrics | null;
 };
 
 /** The memory items a report can use: LM3 readings and standard illuminants. */
@@ -97,6 +109,8 @@ export function analyse(m: ReportMeasurement): Analysis {
 	};
 	const { Ex, Ey, CCT, Duv } = m.meas;
 	const bin = ok ? ansiBinOf(CCT, Duv) : undefined;
+	// a standard illuminant's Lux is only relative: take 100 lx, and show only ratios for it
+	const absoluteLux = m.source === 'ref' ? 100 : m.meas.Lux;
 	return {
 		m,
 		spd,
@@ -107,5 +121,8 @@ export function analyse(m: ReportMeasurement): Analysis {
 		tlci: safe(() => tlci(spd)),
 		upvp: xy2upvp(Ex, Ey) as [number, number],
 		ansi: bin ? `${bin.nominal} K` : undefined,
+		macadam: ok && Number.isFinite(Ex) && Number.isFinite(Ey) ? nearestAnsiEllipse(Ex, Ey) : null,
+		nonVisual: safe(() => nonVisual(spd, absoluteLux) ?? null),
+		plant: safe(() => plantMetrics(spd, absoluteLux)),
 	};
 }

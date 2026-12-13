@@ -8,12 +8,17 @@ import type { FlickerResult } from 'lib/flicker';
 import { flickerRisk } from 'lib/flicker';
 import { DASH, fmt } from 'lib/format';
 import { cameraFilters, ccForDuv, type GelBrand, suggestGels, suggestionText } from 'lib/gels';
+import { alphaOpics, mediAdvice } from 'lib/melanopic';
+import { dli } from 'lib/plant';
 import { ssi } from 'lib/ssi';
+import { type Survey, surveyStats } from 'lib/survey';
 import { type TintScale, tintFormat, tintOn, tintScales } from 'lib/tint';
 import { adviceText } from 'lib/tlci';
 import { correction, gelText } from 'lib/wb';
 import type { Analysis } from './analyse';
 import {
+	alphaOpicBars,
+	bandBar,
 	type ChromaPoint,
 	cie1931,
 	criBars,
@@ -22,6 +27,7 @@ import {
 	seriesColour,
 	spectraOverlay,
 	spectrumChart,
+	surveyMap,
 	tlciChecker,
 	tm30ChromaBars,
 	tm30Cvg,
@@ -54,6 +60,19 @@ export const reportSections = [
 	{ id: 'cri', label: 'CRI', scope: 'sheet', hint: 'CIE 13.3 Ra and R1–R14' },
 	{ id: 'tm30', label: 'TM-30', scope: 'sheet', hint: 'Rf, Rg, colour vector graphic, hue-bin shifts' },
 	{ id: 'tlci', label: 'TLCI', scope: 'sheet', hint: 'TLCI-2012 Qa, ColorChecker and colourist advice' },
+	{
+		id: 'circadian',
+		label: 'Circadian',
+		scope: 'sheet',
+		hint: 'Melanopic EDI, α-opic quantities, EML and blue-light hazard',
+	},
+	{ id: 'plant', label: 'Plant lighting', scope: 'sheet', hint: 'PPFD, DLI, PAR irradiance and blue:red' },
+	{
+		id: 'survey',
+		label: 'Illuminance survey',
+		scope: 'report',
+		hint: 'The Survey page’s grid: Ē, E_min, U₀ on the floor plan',
+	},
 	{ id: 'flicker', label: 'Flicker', scope: 'report', hint: 'The latest flicker capture (live only, not saved)' },
 	{
 		id: 'methods',
@@ -88,6 +107,10 @@ export type ReportOptions = {
 	tintScale: TintScale;
 	/** The latest flicker capture, if there is one. */
 	flicker: FlickerResult | null;
+	/** The illuminance survey, if one has been started. */
+	survey: Survey | null;
+	/** Hours of light a day, for the daily light integral. */
+	photoperiod: number;
 	date: Date;
 };
 
@@ -192,17 +215,17 @@ function chromaticitySection(ms: readonly Analysis[]) {
 			) => `<tr><td><span class="dot" style="background:${seriesColour(i)}"></span>${i + 1}</td><td class="name">${esc(a.m.name)}</td>
 			<td class="num">${fmt(a.m.meas.Ex, 4)}</td><td class="num">${fmt(a.m.meas.Ey, 4)}</td>
 			<td class="num">${fmt(a.upvp[0], 4)}</td><td class="num">${fmt(a.upvp[1], 4)}</td>
-			<td class="num">${fmt(a.m.meas.CCT)}</td><td class="num">${fmt(a.m.meas.Duv, 4)}</td><td>${esc(a.ansi ?? '—')}</td></tr>`
+			<td class="num">${fmt(a.m.meas.CCT)}</td><td class="num">${fmt(a.m.meas.Duv, 4)}</td><td>${esc(a.ansi ?? '—')}</td><td class="num">${esc(a.macadam ? `${fmt(a.macadam.steps, 1)} · ${a.macadam.ellipse.label}` : DASH)}</td></tr>`
 		)
 		.join('');
 	return `<section class="block">
 		<h2>Chromaticity</h2>
 		<div class="row two">
 			<figure>${cie1931(points)}<figcaption>CIE 1931 (x, y) with the Planckian locus.</figcaption></figure>
-			<figure>${uvCloseUp(points)}<figcaption>CIE 1976 (u′, v′) close-up. Shaded: Duv within ±0.006 (ANSI C78.377).</figcaption></figure>
+			<figure>${uvCloseUp(points)}<figcaption>CIE 1976 (u′, v′) close-up. Shaded: Duv within ±0.006 (ANSI C78.377). Ellipses: 3 and 7 MacAdam steps (ANSI C78.376).</figcaption></figure>
 		</div>
 		<table class="data compact">
-			<thead><tr><th>#</th><th>Measurement</th><th class="num">x</th><th class="num">y</th><th class="num">u′</th><th class="num">v′</th><th class="num">CCT [K]</th><th class="num">Duv</th><th>ANSI bin</th></tr></thead>
+			<thead><tr><th>#</th><th>Measurement</th><th class="num">x</th><th class="num">y</th><th class="num">u′</th><th class="num">v′</th><th class="num">CCT [K]</th><th class="num">Duv</th><th>ANSI bin</th><th class="num">SDCM</th></tr></thead>
 			<tbody>${rows}</tbody>
 		</table>
 	</section>`;
@@ -245,6 +268,7 @@ function colourBlock(a: Analysis, o: ReportOptions) {
 		['CIE 1931 x, y', `${fmt(meas.Ex, 4)}, ${fmt(meas.Ey, 4)}`],
 		['CIE 1976 u′, v′', `${fmt(a.upvp[0], 4)}, ${fmt(a.upvp[1], 4)}`],
 		['ANSI C78.377 bin', a.ansi ?? 'outside'],
+		['MacAdam (ANSI C78.376)', macadamText(a)],
 	];
 	let corr = '';
 	if (o.target && meas.CCT > 0) {
@@ -357,6 +381,108 @@ function tlciBlock(a: Analysis) {
 	</section>`;
 }
 
+function macadamText(a: Analysis) {
+	if (!a.macadam) return DASH;
+	const { ellipse, steps } = a.macadam;
+	return `${fmt(steps, 1)} steps from ${ellipse.label}${steps > 7 ? ' (outside 7 steps)' : ''}`;
+}
+
+/** A row of small figures: label, value and a note under it. */
+const figures = (items: [string, string, string?, Grade?][]) =>
+	`<div class="figs">${items
+		.map(
+			([label, value, note, g]) =>
+				`<div class="fig ${g ?? 'none'}"><div class="tile-label">${esc(label)}</div><div class="fig-value">${esc(value)}</div>${note ? `<div class="tile-sub">${esc(note)}</div>` : ''}</div>`
+		)
+		.join('')}</div>`;
+
+function circadianBlock(a: Analysis) {
+	const nv = a.nonVisual;
+	if (!nv) return '';
+	const measured = isMeasured(a);
+	const medi = nv.edi.mel;
+	const maxTime = Number.isFinite(nv.blueMaxTime)
+		? `${fmt(nv.blueMaxTime, nv.blueMaxTime < 10 ? 1 : 0)} s`
+		: 'no limit';
+	const head = measured
+		? figures([
+				['Melanopic EDI', `${fmt(medi, medi < 10 ? 1 : 0)} lx`, mediAdvice(medi)],
+				['EML', `${fmt(nv.eml, nv.eml < 10 ? 1 : 0)}`, 'WELL equivalent melanopic lux'],
+				['Melanopic DER', fmt(nv.der.mel, 3), 'D65 = 1'],
+				['Blue-light hazard E_B', `${fmt(nv.blueHazard * 1000, 1)} mW/m²`, `small source: ${maxTime}`],
+			])
+		: figures([
+				['Melanopic DER', fmt(nv.der.mel, 3), 'D65 = 1'],
+				['Melanopic ELR', `${fmt(nv.elr.mel, 3)} mW/lm`],
+				['Blue-light efficacy K_B,v', `${fmt(nv.blueEfficacy, 3)} mW/lm`],
+				['mEDI at 100 lx', `${fmt(medi, 0)} lx`, 'relative spectrum'],
+			]);
+	const values = measured ? nv.edi : nv.der;
+	const max = Math.max(...alphaOpics.map((k) => values[k]));
+	return `<section class="block">
+		<h3>Circadian &amp; non-visual (CIE S 026)</h3>
+		${head}
+		<div class="row two">
+			<figure>${alphaOpicBars(values, measured ? (max < 10 ? 1 : 0) : 3, measured ? ' lx' : '')}<figcaption>${measured ? 'α-opic equivalent daylight illuminances (EDI).' : 'α-opic daylight efficacy ratios (DER): D65 = 1.'}</figcaption></figure>
+			<table class="kv">
+				${alphaOpics.map((k) => `<tr><th>${esc(k === 'mel' ? 'Melanopic' : k === 'rh' ? 'Rhodopic' : `${k[0].toUpperCase()}-cone`)}</th><td>${measured ? `${fmt(nv.irradiance[k], 1)} mW/m²` : `${fmt(nv.elr[k], 3)} mW/lm`}</td></tr>`).join('')}
+			</table>
+		</div>
+	</section>`;
+}
+
+function plantBlock(a: Analysis, hours: number) {
+	const p = a.plant;
+	if (!p) return '';
+	const measured = isMeasured(a);
+	const shares = {
+		blue: (100 * p.pfd.blue) / p.pfd.par,
+		green: (100 * p.pfd.green) / p.pfd.par,
+		red: (100 * p.pfd.red) / p.pfd.par,
+	};
+	const head = measured
+		? figures([
+				['PPFD', `${fmt(p.ppfd, p.ppfd < 10 ? 2 : 1)} µmol/m²/s`],
+				['DLI', `${fmt(dli(p.ppfd, hours), 2)} mol/m²/d`, `${hours} h a day`],
+				['PAR irradiance', `${fmt(p.parIrradiance, 2)} W/m²`],
+				['PPFD per klx', fmt(p.ppfdPerKlux, 1), 'for this spectrum'],
+				['Blue : red', fmt(p.blueRed, 2)],
+			])
+		: figures([
+				['PPFD per klx', fmt(p.ppfdPerKlux, 1), 'for this spectrum'],
+				['Blue : red', fmt(p.blueRed, 2)],
+			]);
+	return `<section class="block">
+		<h3>Plant lighting</h3>
+		${head}
+		<figure>${bandBar(shares, { w: 680 })}<figcaption>Share of PPFD in each band.</figcaption></figure>
+	</section>`;
+}
+
+function surveySection(sv: Survey | null, accent: string) {
+	const st = sv ? surveyStats(sv) : null;
+	if (!sv || !st?.n) {
+		return `<section class="block"><h2>Illuminance survey</h2><p class="muted">No survey readings: take them on the Survey page first.</p></section>`;
+	}
+	const u0g: Grade = grade(st.u0, 0.6, 0.4);
+	return `<section class="block">
+		<h2>Illuminance survey</h2>
+		${figures([
+			['Average Ē', `${fmt(st.avg, 0)} lx`, `${st.n} of ${sv.points.length} points`],
+			['E min', `${fmt(st.min, 0)} lx`],
+			['E max', `${fmt(st.max, 0)} lx`],
+			['Uniformity U₀', fmt(st.u0, 2), 'E_min / Ē', u0g],
+			['E min / E max', fmt(st.ud, 2)],
+			[
+				'CCT range',
+				Number.isFinite(st.cctMin) ? `${fmt(st.cctMin)}–${fmt(st.cctMax)} K` : DASH,
+				Number.isFinite(st.miredSpread) ? `${fmt(st.miredSpread, 0)} mired apart` : '',
+			],
+		])}
+		<figure>${surveyMap(sv, st, accent)}<figcaption>Floor plan, ${esc(sv.width)} × ${esc(sv.length)} m, near wall at the bottom. Readings in lx; darker is brighter. Grid after EN 12464-1.</figcaption></figure>
+	</section>`;
+}
+
 function measurementSheet(a: Analysis, i: number, count: number, o: ReportOptions) {
 	const s = new Set(o.sections);
 	const colour = seriesColour(i);
@@ -366,6 +492,8 @@ function measurementSheet(a: Analysis, i: number, count: number, o: ReportOption
 		s.has('cri') ? criBlock(a, o.branding.accent) : '',
 		s.has('tm30') ? tm30Block(a) : '',
 		s.has('tlci') ? tlciBlock(a) : '',
+		s.has('circadian') ? circadianBlock(a) : '',
+		s.has('plant') ? plantBlock(a, o.photoperiod) : '',
 	].join('');
 	return `<article class="sheet">
 		${runningHead(o)}
@@ -426,6 +554,10 @@ function methodsSection() {
 			<dt>TLCI</dt><dd>EBU Tech 3355 Television Lighting Consistency Index: how a standard camera renders a ColorChecker under the light compared with a reference.</dd>
 			<dt>SSI</dt><dd>Academy Spectral Similarity Index: how closely one spectrum matches another, 100 being identical.</dd>
 			<dt>Flicker</dt><dd>Percent flicker and flicker index from a temporal capture of illuminance, rated against the IEEE 1789-2015 recommended practice.</dd>
+			<dt>MacAdam</dt><dd>Steps (SDCM) from the nearest ANSI C78.376 lamp ellipse in CIE 1931 (x, y). Lamps within 3 steps look alike side by side; 7 steps is the classic binning limit.</dd>
+			<dt>Circadian</dt><dd>CIE S 026 α-opic equivalent daylight (D65) illuminances. Melanopic EDI is rated against Brown et al. (2022): at least 250 lx in the day, at most 10 lx in the evening and 1 lx at night, at the eye. EML is the WELL Building Standard’s equivalent melanopic lux. Blue-light hazard follows IEC TR 62778 and the ICNIRP limits for small sources.</dd>
+			<dt>Plant</dt><dd>Photosynthetic photon flux density over 400–700 nm (ISO 23539), from the illuminance and the spectrum. DLI is PPFD held for the photoperiod.</dd>
+			<dt>Survey</dt><dd>EN 12464-1 grid: Ē the mean illuminance, U₀ = E<sub>min</sub> / Ē. Required U₀ depends on the task area, typically 0.40–0.70.</dd>
 			<dt>Gels</dt><dd>Corrections use the makers’ nominal mired and CC ratings. Real gels shift a little with the source’s spectrum.</dd>
 		</dl>
 	</section>`;
@@ -528,6 +660,10 @@ table.meta td { padding: 1mm 0; font-size: 10pt; }
 .tile-value .unit { font-size: 8pt; font-weight: 500; color: var(--muted); margin-left: 1mm; }
 .tile-sub { font-size: 7.5pt; color: var(--muted); }
 
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(30mm, 1fr)); gap: 2.5mm; margin-bottom: 3mm; }
+.fig { border-left: 3px solid var(--accent); padding: 1mm 0 1mm 2.5mm; }
+.fig.good { border-left-color: #2e7d32; } .fig.fair { border-left-color: #c77c02; } .fig.poor { border-left-color: #c62828; }
+.fig-value { font-size: 12.5pt; font-weight: 600; line-height: 1.25; }
 .metric-head { display: flex; gap: 6mm; margin-bottom: 2mm; flex-wrap: wrap; }
 .big { font-size: 20pt; font-weight: 700; line-height: 1.1; display: flex; flex-direction: column; }
 .big small { font-size: 7.5pt; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -590,6 +726,9 @@ export function buildReport(o: ReportOptions): string {
 		`<article class="sheet">${first}</article>`,
 		comparison ? `<article class="sheet">${runningHead(o)}${comparison}</article>` : '',
 		sheetSections.length ? ms.map((a, i) => measurementSheet(a, i, ms.length, o)).join('') : '',
+		s.has('survey')
+			? `<article class="sheet">${runningHead(o)}${surveySection(o.survey, o.branding.accent)}</article>`
+			: '',
 		s.has('flicker') || s.has('methods')
 			? `<article class="sheet">${runningHead(o)}${s.has('flicker') ? flickerSection(o.flicker, o.branding.accent) : ''}${s.has('methods') ? methodsSection() : ''}</article>`
 			: '',

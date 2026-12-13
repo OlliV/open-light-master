@@ -7,7 +7,10 @@
 
 import { xy2uv } from 'lib/CIEConv';
 import { CIE1931_2DEG_CMF } from 'lib/CMF';
+import { ansiEllipses, ellipsePoints } from 'lib/macadam';
+import { type AlphaOpic, alphaOpicNames, alphaOpics, type PerAlphaOpic } from 'lib/melanopic';
 import planckianCalc_xy from 'lib/planckian';
+import { pointPosition, type Survey, type SurveyStats } from 'lib/survey';
 import type { TlResult } from 'lib/tlci';
 import { binColours, HUE_BINS, type TM30 } from 'lib/tm30';
 import wavelengthToColor from 'lib/wl2rgb';
@@ -495,6 +498,19 @@ export function uvCloseUp(points: readonly ChromaPoint[], { w = 330, h = 330 } =
 		band.map(([u, v]) => [sx(u), sy(v)]),
 		true
 	)}" fill="rgba(46,125,50,.08)" stroke="rgba(46,125,50,.35)" stroke-dasharray="4 3"/>`;
+	// ANSI C78.376 lamp ellipses: 7 steps dashed, 3 steps solid
+	for (const e of ansiEllipses) {
+		for (const [steps, dash] of [
+			[7, ' stroke-dasharray="3 2"'],
+			[3, ''],
+		] as const) {
+			const pts = ellipsePoints(e, steps).map(({ x, y }) => {
+				const [u, v] = xy2uv(x, y);
+				return [sx(u), sy(1.5 * v)] as const;
+			});
+			inner += `<path d="${path(pts, true)}" fill="none" stroke="#8a6d3b" stroke-width="0.8" opacity="0.8"${dash}/>`;
+		}
+	}
 	inner += `<path d="${path(locus(0).map(([u, v]) => [sx(u), sy(v)]))}" fill="none" stroke="${ink}" stroke-width="1.3"/>`;
 	for (const T of [2000, 2700, 3000, 3500, 4000, 5000, 5600, 6500, 8000, 10000]) {
 		const [x, y] = planckianCalc_xy(T);
@@ -559,4 +575,127 @@ export function scoreGauge(value: number, colour: string, { w = 160, h = 8 } = {
 		`<rect width="${w}" height="${h}" rx="${h / 2}" fill="#eceff2"/><rect width="${n((w * v) / 100)}" height="${h}" rx="${h / 2}" fill="${colour}"/>`,
 		'score gauge'
 	);
+}
+
+/** Colours of the α-opic quantities, after the photoreceptors they belong to. */
+export const alphaOpicColours: Readonly<Record<AlphaOpic, string>> = Object.freeze({
+	sc: '#5b6ee1',
+	mc: '#43a047',
+	lc: '#e53935',
+	rh: '#8d8d8d',
+	mel: '#0097b2',
+});
+
+/** One horizontal bar per α-opic quantity, with its value at the end. */
+export function alphaOpicBars(values: PerAlphaOpic, digits: number, unit: string, { w = 360, h = 150 } = {}) {
+	const m = { l: 76, r: 64, t: 6, b: 6 };
+	const pw = w - m.l - m.r;
+	const row = (h - m.t - m.b) / alphaOpics.length;
+	const max = Math.max(...alphaOpics.map((a) => values[a]).filter(Number.isFinite), 1e-9);
+	let body = '';
+	alphaOpics.forEach((a, i) => {
+		const v = values[a];
+		const y = m.t + i * row;
+		const bw = Number.isFinite(v) ? (Math.max(0, v) / max) * pw : 0;
+		body += text(
+			m.l - 6,
+			y + row / 2 + 3.5,
+			alphaOpicNames[a],
+			`class="tick${a === 'mel' ? ' strong' : ''}" text-anchor="end"`
+		);
+		body += `<rect x="${m.l}" y="${n(y + row * 0.18)}" width="${n(pw)}" height="${n(row * 0.64)}" fill="#f1f3f5" rx="2"/>`;
+		body += `<rect x="${m.l}" y="${n(y + row * 0.18)}" width="${n(bw)}" height="${n(row * 0.64)}" fill="${alphaOpicColours[a]}" rx="2"/>`;
+		body += text(
+			m.l + bw + 5,
+			y + row / 2 + 3.5,
+			Number.isFinite(v) ? `${v.toFixed(digits)}${unit}` : '—',
+			`class="value"`
+		);
+	});
+	return svg(w, h, body, 'α-opic quantities');
+}
+
+/** PPFD split into its blue, green and red bands, as one stacked bar. */
+export function bandBar(shares: { blue: number; green: number; red: number }, { w = 360, h = 46 } = {}) {
+	const parts = [
+		['Blue 400–500', shares.blue, '#3f6fd8'],
+		['Green 500–600', shares.green, '#43a047'],
+		['Red 600–700', shares.red, '#e53935'],
+	] as const;
+	let x = 0;
+	let body = '';
+	for (const [label, v, colour] of parts) {
+		const bw = (Math.max(0, Number.isFinite(v) ? v : 0) / 100) * w;
+		body += `<rect x="${n(x)}" y="0" width="${n(bw)}" height="22" fill="${colour}"/>`;
+		if (bw > 40)
+			body += text(
+				x + bw / 2,
+				15,
+				`${v.toFixed(0)} %`,
+				`class="value" fill="#fff" style="fill:#fff" text-anchor="middle"`
+			);
+		body += text(x + 2, 38, label, 'class="tick small"');
+		x += bw;
+	}
+	return svg(w, h, body, 'Blue, green and red shares of PPFD');
+}
+
+/** `#rrggbb` between white (t = 0) and `hex` (t = 1). */
+function tint(hex: string, t: number) {
+	const c = Number.parseInt(hex.slice(1), 16);
+	const mix = (v: number) => Math.round(255 + (v - 255) * Math.max(0, Math.min(1, t)));
+	const r = mix((c >> 16) & 255);
+	const g = mix((c >> 8) & 255);
+	const b = mix(c & 255);
+	return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+}
+
+/**
+ * The survey grid on the room's floor plan, each point's cell shaded by its illuminance from
+ * E_min (palest) to E_max (the accent), with the reading in it.
+ */
+export function surveyMap(s: Survey, stats: SurveyStats, accent: string, { w = 680, maxH = 520 } = {}) {
+	const pad = 34;
+	const scale = Math.min((w - pad - 8) / s.width, (maxH - pad - 8) / s.length);
+	const W = s.width * scale;
+	const L = s.length * scale;
+	const cw = W / s.cols;
+	const ch = L / s.rows;
+	const h = L + pad + 8;
+	const ox = pad;
+	const oy = 8;
+	const span = stats.max - stats.min;
+	const font = Math.max(6, Math.min(11, cw / 4.5, ch / 2.2));
+	let body = `<rect x="${ox}" y="${oy}" width="${n(W)}" height="${n(L)}" fill="#fff" stroke="${ink}" stroke-width="1.5"/>`;
+	s.points.forEach((p, i) => {
+		const col = i % s.cols;
+		const row = Math.floor(i / s.cols);
+		// row 0 is the near wall: draw it at the bottom, like a plan seen from the door
+		const x = ox + col * cw;
+		const y = oy + L - (row + 1) * ch;
+		if (p) {
+			const t = span > 0 ? 0.12 + (0.88 * (p.lux - stats.min)) / span : 0.6;
+			const dark = t > 0.6;
+			body += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" fill="${tint(accent, t)}" stroke="#fff" stroke-width="0.8"/>`;
+			const pos = pointPosition(s, i);
+			body += `<circle cx="${n(ox + (pos.x / s.width) * W)}" cy="${n(oy + L - (pos.y / s.length) * L)}" r="1.6" fill="${dark ? '#fff' : ink}" opacity="0.6"/>`;
+			body += text(
+				x + cw / 2,
+				y + ch / 2 + font * 1.1,
+				p.lux.toFixed(p.lux < 100 ? 1 : 0),
+				`class="value" style="font-size:${n(font)}px;fill:${dark ? '#fff' : ink}" text-anchor="middle"`
+			);
+		} else {
+			body += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" fill="#f4f5f7" stroke="#fff" stroke-width="0.8"/>`;
+			body += text(x + cw / 2, y + ch / 2 + 3.5, '·', `class="tick" text-anchor="middle"`);
+		}
+	});
+	body += text(ox + W / 2, h - 2, `${s.width} m · ${s.cols} points`, `class="axis-title" text-anchor="middle"`);
+	body += text(
+		12,
+		oy + L / 2,
+		`${s.length} m · ${s.rows} rows`,
+		`class="axis-title" text-anchor="middle" transform="rotate(-90 12 ${n(oy + L / 2)})"`
+	);
+	return svg(w, n(h), body, 'Illuminance survey on the floor plan');
 }
