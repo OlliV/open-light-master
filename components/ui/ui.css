@@ -809,12 +809,48 @@
 	stroke-width: 1;
 }
 
+/* ---- circadian ---------------------------------------------------------- */
+
+/* melanopic EDI gauge: an SVG filling the screen, clear of the help and save buttons */
+.olm-mel-gauge {
+	width: 100%;
+	height: 100%;
+	padding-top: 40px;
+	box-sizing: border-box;
+}
+.olm-mel-gauge svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	font-family: var(--eu-font-mono, ui-monospace, monospace);
+}
+.olm-mel-gauge text {
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.olm-mel-title {
+	fill: var(--olm-live);
+	font-size: 40px;
+	letter-spacing: 0.04em;
+}
+.olm-mel-sub,
+.olm-mel-zone {
+	fill: var(--olm-label);
+	font-size: 17px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+}
+.olm-mel-tick {
+	fill: var(--olm-label);
+	font-size: 13px;
+}
+
 /* ---- home menu ---------------------------------------------------------- */
 
-/* The menu fills the screen under the app bar and never scrolls. The ten
- * tools always make full rows: 5 × 2 on landscape screens, 2 × 5 on portrait
- * ones (at a square screen both give the same card size). Cards take the
- * largest size that fits, capped so the pointer or thumb never travels far. */
+/* The menu fills the screen under the app bar and never scrolls. The tools
+ * sit 4 × 3 on landscape screens and 3 × 4 on portrait ones (at a square
+ * screen both give the same card size); the last row is centred. Cards take
+ * the largest size that fits, capped so the pointer or thumb never travels far. */
 .olm-menu {
 	flex: 1 1 auto;
 	min-height: 0;
@@ -824,8 +860,8 @@
 }
 .olm-menu-grid {
 	--gap: 8px;
-	--cols: 2;
-	--rows: 5;
+	--cols: 3;
+	--rows: 4;
 	--card: min(
 		176px,
 		(100cqw - (var(--cols) - 1) * var(--gap)) /
@@ -845,8 +881,8 @@
 }
 @container (min-aspect-ratio: 1) {
 	.olm-menu-grid {
-		--cols: 5;
-		--rows: 2;
+		--cols: 4;
+		--rows: 3;
 	}
 }
 .olm-menu-item {
@@ -1529,7 +1565,8 @@
 		[data-panel="spectrum"],
 		[data-panel="ssi"],
 		[data-panel="flicker"],
-		[data-panel="tlci"]
+		[data-panel="tlci"],
+		[data-panel="circadian"]
 	)
 	.olm-instrument-grid {
 	grid-template:
@@ -1545,7 +1582,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-scope {
 		place-items: start center;
@@ -1559,7 +1597,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-grid {
 		grid-template:
@@ -1574,7 +1613,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-scope {
 		height: calc(100cqw - 2 * var(--olm-gap));
@@ -1584,7 +1624,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts {
 		container: readouts / size;
@@ -1597,7 +1638,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts
 		.olm-field {
@@ -1612,7 +1654,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts
 		.olm-field[data-readout]
@@ -1627,7 +1670,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-grid {
 		grid-template:
@@ -1640,7 +1684,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts {
 		flex-direction: column;
@@ -1650,7 +1695,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts
 		.olm-field[data-readout]
@@ -1664,7 +1710,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-grid {
 		grid-template:
@@ -1676,7 +1723,8 @@
 			[data-panel="spectrum"],
 			[data-panel="ssi"],
 			[data-panel="flicker"],
-			[data-panel="tlci"]
+			[data-panel="tlci"],
+			[data-panel="circadian"]
 		)
 		.olm-instrument-readouts {
 		align-self: start;

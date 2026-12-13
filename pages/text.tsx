@@ -6,7 +6,8 @@ import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { calcCRI } from 'lib/cri';
 import { DASH } from 'lib/format';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
-import lm3CalcCRI from 'lib/lm3calc';
+import lm3CalcCRI, { lm3Spd } from 'lib/lm3calc';
+import { type NonVisual, nonVisual } from 'lib/melanopic';
 import { tintOn } from 'lib/tint';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
@@ -41,6 +42,10 @@ const rowFormatter: { [key: string]: (value: never) => string } = {
 	R12: (value: number) => `${value.toFixed(0)}`,
 	R13: (value: number) => `${value.toFixed(0)}`,
 	R14: (value: number) => `${value.toFixed(0)}`,
+	'Melanopic EDI': (value: number) => `${Math.round(value)} lx`,
+	EML: (value: number) => `${Math.round(value)}`,
+	'Melanopic DER': (value: number) => value.toFixed(3),
+	'Blue hazard E_B': (value: number) => `${value.toFixed(1)} mW/m²`,
 	Temperature: (value: number) => `${value.toFixed(2)} °C`,
 };
 
@@ -104,6 +109,15 @@ function calcHueSat(x: number, y: number, Lux: number) {
 const KtoMK = (cct: number) => 1_000_000 / cct;
 const Lux2fc = (lux: number) => lux * 0.09293680297;
 
+/** The non-visual quantities of a measurement or a recalled one; reference SPDs carry a relative illuminance. */
+function nonVisualOf(type: string, meas: { Lux: number }): NonVisual | undefined {
+	// @ts-expect-error meas is LM3Measurement for 'LM3' and RefMeasurement for 'ref'
+	if (type === 'LM3') return nonVisual(lm3Spd(meas), meas.Lux);
+	// @ts-expect-error see above
+	if (type === 'ref') return nonVisual(meas.SPD, meas.Lux);
+	return undefined;
+}
+
 function makeRecallCols(cols: number[]) {
 	return cols.reduce((prev, cur, i) => ((prev[`recall${i}`] = cur), prev), {});
 }
@@ -119,6 +133,8 @@ export default function Text() {
 			// @ts-expect-error
 			t === 'LM3' ? lm3CalcCRI(rMeas) : t === 'ref' ? calcCRI(rMeas.CCT, rMeas.SPD) : null
 		);
+		const nv = nonVisualOf('LM3', meas);
+		const recallNv = recall.map(({ type: t, meas: rMeas }) => nonVisualOf(t, rMeas));
 		const array = [
 			{ id: 0, name: 'CCT', value: meas.CCT, ...makeRecallCols(recall.map((item) => item.meas.CCT)) },
 			{
@@ -169,6 +185,25 @@ export default function Text() {
 				value: Math.round(cri.R[i + 1]),
 				...makeRecallCols(recallCri.map((cri) => cri.R[i + 1])),
 			})),
+			{
+				id: 0,
+				name: 'Melanopic EDI',
+				value: nv?.edi.mel ?? Number.NaN,
+				...makeRecallCols(recallNv.map((r) => r?.edi.mel)),
+			},
+			{ id: 0, name: 'EML', value: nv?.eml ?? Number.NaN, ...makeRecallCols(recallNv.map((r) => r?.eml)) },
+			{
+				id: 0,
+				name: 'Melanopic DER',
+				value: nv?.der.mel ?? Number.NaN,
+				...makeRecallCols(recallNv.map((r) => r?.der.mel)),
+			},
+			{
+				id: 0,
+				name: 'Blue hazard E_B',
+				value: nv ? nv.blueHazard * 1000 : Number.NaN,
+				...makeRecallCols(recallNv.map((r) => r && r.blueHazard * 1000)),
+			},
 			{
 				id: 0,
 				name: 'Temperature',

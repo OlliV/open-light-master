@@ -12,6 +12,7 @@ import {
 	Lightbulb,
 	Palette,
 	Rainbow,
+	SunMoon,
 } from 'lucide-react';
 
 export default function Home() {
@@ -43,6 +44,9 @@ export default function Home() {
 					</MenuItem>
 					<MenuItem href="/spectrum" jp="分光分布" icon={<ChartColumn />}>
 						Spectrum
+					</MenuItem>
+					<MenuItem href="/circadian" jp="非視覚" icon={<SunMoon />}>
+						Circadian
 					</MenuItem>
 					<MenuItem href="/ssi" jp="分光類似度" icon={<Diff />}>
 						SSI
