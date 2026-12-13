@@ -5,7 +5,7 @@
  */
 
 import type { FlickerResult } from 'lib/flicker';
-import { flickerRisk } from 'lib/flicker';
+import { calcFft, flickerRisk, nyquist } from 'lib/flicker';
 import { DASH, fmt } from 'lib/format';
 import { cameraFilters, ccForDuv, type GelBrand, suggestGels, suggestionText } from 'lib/gels';
 import { alphaOpics, mediAdvice } from 'lib/melanopic';
@@ -23,6 +23,7 @@ import {
 	cie1931,
 	criBars,
 	esc,
+	flickerFft,
 	flickerWave,
 	fmtStops,
 	seriesColour,
@@ -527,6 +528,7 @@ function flickerSection(f: FlickerResult | null, accent: string) {
 	if (!f?.wave.length) {
 		return `<section class="block"><h2>Flicker</h2><p class="muted">No flicker capture: measure on the Flicker page first. Flicker readings are not saved with measurements.</p></section>`;
 	}
+	const fft = calcFft(f.wave);
 	const risk = f.detected && Number.isFinite(f.fc) ? flickerRisk(f.fc, f.fluDepth) : 'none';
 	const riskText = { none: 'No observable effect (NOEL)', low: 'Low risk', high: 'High risk' }[risk];
 	const riskGrade: Grade = risk === 'none' ? 'good' : risk === 'low' ? 'fair' : 'poor';
@@ -551,7 +553,8 @@ function flickerSection(f: FlickerResult | null, accent: string) {
 		<div class="metric-head">
 			<div class="big ${riskGrade}">${esc(riskText)}<small>IEEE 1789-2015</small></div>
 		</div>
-		<figure>${flickerWave(f.wave, f.freqDiv, accent)}</figure>
+		<figure>${flickerWave(f.wave, f.freqDiv, accent)}<figcaption>Illuminance through the capture.</figcaption></figure>
+		${fft.length > 1 ? `<figure>${flickerFft(fft, 1e3 / f.freqDiv, f.detected ? f.fc : Number.NaN, accent)}<figcaption>Spectrum (FFT) of the capture, mean removed: the amplitude of each frequency component, up to ${fmt(nyquist(f.freqDiv) / 1e3, 1)} kHz. Dashed: the flicker frequency.</figcaption></figure>` : ''}
 		<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
 	</section>`;
 }

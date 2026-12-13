@@ -575,6 +575,112 @@ export function flickerWave(wave: readonly number[], durationMs: number, accent:
 	return svg(w, h, body, 'Flicker waveform');
 }
 
+/**
+ * The capture's amplitude spectrum, as the Flicker page's FFT: each frequency component's
+ * amplitude [lx], from DC to the capture's Nyquist frequency. The flicker frequency is marked,
+ * and the strongest other peaks named.
+ * @param spectrum amplitudes of bins 0…N/2 − 1 (lib/flicker calcFft)
+ * @param binHz bin spacing [Hz]: 1000 / the capture's length in ms
+ */
+export function flickerFft(
+	spectrum: ArrayLike<number>,
+	binHz: number,
+	fc: number,
+	accent: string,
+	{ w = 680, h = 200 } = {}
+) {
+	const m = { l: 48, r: 10, t: 16, b: 32 };
+	const pw = w - m.l - m.r;
+	const ph = h - m.t - m.b;
+	const bins = spectrum.length;
+	const fMax = (bins - 1) * binHz;
+	const kHz = fMax >= 2000;
+	const max = Math.max(...Array.from(spectrum).slice(1), 1e-9);
+	const sx = (f: number) => m.l + (f / fMax) * pw;
+	const sy = (v: number) => m.t + ph - (Math.max(0, v) / (max * 1.08)) * ph;
+	let body = '';
+	for (let k = 0; k <= 4; k++) {
+		const v = (max * 1.08 * k) / 4;
+		body += `<line x1="${m.l}" x2="${m.l + pw}" y1="${n(sy(v))}" y2="${n(sy(v))}" stroke="${grid}"/>`;
+		body += text(m.l - 5, sy(v) + 3.5, v.toFixed(v < 1 ? 2 : v < 10 ? 1 : 0), `class="tick" text-anchor="end"`);
+	}
+	const step = niceStep(fMax / 6);
+	for (let f = 0; f <= fMax + 1e-9; f += step) {
+		body += `<line x1="${n(sx(f))}" x2="${n(sx(f))}" y1="${m.t}" y2="${m.t + ph}" stroke="${grid}"/>`;
+		body += text(
+			sx(f),
+			m.t + ph + 15,
+			kHz ? (f / 1000).toFixed(step < 1000 ? 1 : 0) : f.toFixed(0),
+			`class="tick" text-anchor="middle"`
+		);
+	}
+	// bin 0 is the mean, which calcFft removes: start the trace at bin 1
+	const pts: (readonly [number, number])[] = [];
+	for (let i = 1; i < bins; i++) pts.push([sx(i * binHz), sy(spectrum[i])]);
+	if (pts.length) {
+		body += `<path d="${path([[pts[0][0], sy(0)], ...pts, [pts[pts.length - 1][0], sy(0)]], true)}" fill="${tint(accent, 0.18)}"/>`;
+		body += `<path d="${path(pts)}" fill="none" stroke="${accent}" stroke-width="1.2" stroke-linejoin="round"/>`;
+	}
+	// peaks: local maxima well above the spectrum's median, strongest first
+	const sorted = Array.from(spectrum)
+		.slice(1)
+		.sort((a, b) => a - b);
+	const floor = sorted[Math.floor(sorted.length / 2)] ?? 0;
+	const peaks: number[] = [];
+	for (let i = 2; i < bins - 1; i++) {
+		if (
+			spectrum[i] > spectrum[i - 1] &&
+			spectrum[i] >= spectrum[i + 1] &&
+			spectrum[i] > 3 * floor &&
+			spectrum[i] > 0.05 * max
+		)
+			peaks.push(i);
+	}
+	peaks.sort((a, b) => spectrum[b] - spectrum[a]);
+	const freqText = (f: number) => (f < 1000 ? `${f.toFixed(f < 100 ? 1 : 0)} Hz` : `${(f / 1000).toFixed(2)} kHz`);
+	const fcMarked = Number.isFinite(fc) && fc > 0 && fc <= fMax;
+	// the flicker frequency's own peak is named by its marker
+	const labelled: number[] = fcMarked ? [fc / binHz] : [];
+	for (const i of peaks) {
+		if (labelled.length >= 5) break;
+		// keep labels apart
+		if (labelled.some((j) => Math.abs(sx(j * binHz) - sx(i * binHz)) < 30)) continue;
+		labelled.push(i);
+		body += `<circle cx="${n(sx(i * binHz))}" cy="${n(sy(spectrum[i]))}" r="2.4" fill="${accent}"/>`;
+		body += text(
+			sx(i * binHz),
+			sy(spectrum[i]) - 6,
+			freqText(i * binHz),
+			`class="tick small" text-anchor="middle"`
+		);
+	}
+	if (fcMarked) {
+		body += `<line x1="${n(sx(fc))}" x2="${n(sx(fc))}" y1="${m.t}" y2="${m.t + ph}" stroke="#c62828" stroke-width="1" stroke-dasharray="4 3"/>`;
+		body += text(sx(fc) + 4, m.t + 9, `fc ${freqText(fc)}`, `class="value" style="fill:#c62828"`);
+	}
+	body += `<line x1="${m.l}" x2="${m.l + pw}" y1="${n(sy(0))}" y2="${n(sy(0))}" stroke="${axis}"/>`;
+	body += text(
+		m.l + pw / 2,
+		h - 2,
+		kHz ? 'Frequency [kHz]' : 'Frequency [Hz]',
+		`class="axis-title" text-anchor="middle"`
+	);
+	body += text(
+		12,
+		m.t + ph / 2,
+		'Amplitude [lx]',
+		`class="axis-title" text-anchor="middle" transform="rotate(-90 12 ${n(m.t + ph / 2)})"`
+	);
+	return svg(w, h, body, 'Flicker spectrum (FFT)');
+}
+
+/** A round axis step (1, 2 or 5 × 10ⁿ) near `raw`. */
+function niceStep(raw: number) {
+	const p = 10 ** Math.floor(Math.log10(raw));
+	const k = raw / p;
+	return (k < 1.5 ? 1 : k < 3.5 ? 2 : k < 7.5 ? 5 : 10) * p;
+}
+
 /** A horizontal gauge 0…100 for a score, coloured by its grade. */
 export function scoreGauge(value: number, colour: string, { w = 160, h = 8 } = {}) {
 	const v = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
