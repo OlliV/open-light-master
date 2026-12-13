@@ -96,6 +96,74 @@ export function referenceLux(s: Survey): { lux: number; point: number | null } {
 	return p ? { lux: p.lux, point: s.ref } : { lux: surveyStats(s).avg, point: null };
 }
 
+/**
+ * An estimate of a reading's value anywhere in the room, from the grid points around it: bilinear
+ * between the four nearest grid points, held level from the outermost points out to the walls.
+ * Grid points without a reading are left out and the rest weighted up, so `measured` (0…1) says
+ * how much of the estimate rests on real readings; it is 0, with a NaN value, where none of the
+ * four has one.
+ */
+export function interpolateAt(
+	s: Survey,
+	x: number,
+	y: number,
+	value: (p: SurveyPoint) => number
+): { value: number; measured: number } {
+	const axis = (pos: number, size: number, n: number) => {
+		const f = Math.min(n - 1, Math.max(0, (pos / size) * n - 0.5));
+		const i0 = Math.floor(f);
+		return { i0, i1: Math.min(n - 1, i0 + 1), t: f - i0 };
+	};
+	const cx = axis(x, s.width, s.cols);
+	const cy = axis(y, s.length, s.rows);
+	let sum = 0;
+	let weight = 0;
+	for (const [col, wx] of [
+		[cx.i0, 1 - cx.t],
+		[cx.i1, cx.t],
+	]) {
+		for (const [row, wy] of [
+			[cy.i0, 1 - cy.t],
+			[cy.i1, cy.t],
+		]) {
+			const w = wx * wy;
+			const p = s.points[row * s.cols + col];
+			const v = p ? value(p) : NaN;
+			if (w > 0 && Number.isFinite(v)) {
+				sum += w * v;
+				weight += w;
+			}
+		}
+	}
+	return weight > 1e-9 ? { value: sum / weight, measured: weight } : { value: NaN, measured: 0 };
+}
+
+/**
+ * Centres of pointy-topped hexagons of circumradius `r` that tile a `width` × `length` area, with a
+ * row past each edge so the tiling reaches the walls when clipped to them. Rows are √3·r apart
+ * horizontally and 1.5·r vertically, every other row offset by half a hexagon.
+ */
+export function hexCentres(width: number, length: number, r: number): { x: number; y: number }[] {
+	const dx = Math.sqrt(3) * r;
+	const dy = 1.5 * r;
+	const out: { x: number; y: number }[] = [];
+	for (let row = -1; row * dy <= length + r; row++) {
+		const offset = row % 2 ? dx / 2 : 0;
+		for (let x = -dx + offset; x <= width + dx; x += dx) out.push({ x, y: row * dy });
+	}
+	return out;
+}
+
+/** The outline of a pointy-topped hexagon of circumradius `r` at (`x`, `y`), as SVG points. */
+export function hexPoints(x: number, y: number, r: number): string {
+	const pts: string[] = [];
+	for (let k = 0; k < 6; k++) {
+		const a = (Math.PI / 3) * k + Math.PI / 6;
+		pts.push(`${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`);
+	}
+	return pts.join(' ');
+}
+
 export type SurveyStats = {
 	/** grid points with a reading */
 	n: number;

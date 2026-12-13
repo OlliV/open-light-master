@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 import {
 	gridSize,
 	gridSpacing,
+	hexCentres,
+	interpolateAt,
 	newSurvey,
 	nextEmpty,
 	pointPosition,
@@ -113,5 +115,42 @@ describe('stops', () => {
 	it('measures from the reference point when it has a reading', () => {
 		assert.deepEqual(referenceLux({ ...s, ref: 1 }), { lux: 800, point: 1 });
 		assert.deepEqual(referenceLux({ ...s, points: [reading(200), null], ref: 1 }), { lux: 200, point: null });
+	});
+});
+
+describe('interpolation', () => {
+	// 2 × 1 m, two points at x = 0.5 and 1.5
+	const s = { cols: 2, rows: 1, width: 2, length: 1, points: [reading(100), reading(300)] };
+	const lux = (p: { lux: number }) => p.lux;
+	it('gives the reading at a grid point', () => {
+		assert.deepEqual(interpolateAt(s, 0.5, 0.5, lux), { value: 100, measured: 1 });
+	});
+	it('is linear between grid points', () => {
+		near(interpolateAt(s, 1, 0.5, lux).value, 200, 1e-9);
+		near(interpolateAt(s, 1.25, 0.5, lux).value, 250, 1e-9);
+	});
+	it('holds the outermost reading out to the wall', () => {
+		near(interpolateAt(s, 0, 0, lux).value, 100, 1e-9);
+		near(interpolateAt(s, 2, 1, lux).value, 300, 1e-9);
+	});
+	it('leaves out a missing point and says how much was measured', () => {
+		const t = { ...s, points: [reading(100), null] };
+		const e = interpolateAt(t, 1.25, 0.5, lux);
+		near(e.value, 100, 1e-9);
+		near(e.measured, 0.25, 1e-9);
+		assert.deepEqual(interpolateAt(t, 1.5, 0.5, lux), { value: NaN, measured: 0 });
+	});
+});
+
+describe('hex tiling', () => {
+	it('covers every spot of the area within one circumradius of a centre', () => {
+		const r = 0.2;
+		const cs = hexCentres(3, 2, r);
+		for (let x = 0; x <= 3; x += 0.07) {
+			for (let y = 0; y <= 2; y += 0.07) {
+				const d = Math.min(...cs.map((c) => Math.hypot(c.x - x, c.y - y)));
+				assert.ok(d <= r + 1e-9, `(${x}, ${y}) is ${d} from the nearest centre`);
+			}
+		}
 	});
 });

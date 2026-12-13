@@ -379,6 +379,7 @@ export const graphHelp = {
 			'Each cell is one grid point, brighter gold for more light, with its reading in lux. A dot marks a point not measured yet.',
 			'The gold outline is the point the next capture goes to; the red dashed outline is the darkest point, E_min.',
 			'Row 0 is at the bottom: start in the bottom-left corner and walk the rows back and forth, as the capture order does.',
+			'In the hex view the colour between points is blended from the nearest readings, the way light falls off smoothly: an estimate, not a measurement. Only the numbers are readings, and the hexes fade where few readings are near. The hexagon button switches to one plain cell per point.',
 		],
 		use: [
 			'Hold the meter flat at the height of the task, usually 0.75 m for desks or 0.85 m in workshops, or on the floor for corridors. Use the delay to step back out of the light.',

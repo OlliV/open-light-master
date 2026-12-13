@@ -8,6 +8,9 @@ import { fmt, fmtUnit } from 'lib/format';
 import { getGlobalState, useGlobalState } from 'lib/global';
 import {
 	gridSize,
+	hexCentres,
+	hexPoints,
+	interpolateAt,
 	loadSurvey,
 	newSurvey,
 	nextEmpty,
@@ -20,11 +23,17 @@ import {
 	surveyStats,
 	walkOrder,
 } from 'lib/survey';
-import { Crosshair, Download, Eraser, Pin, PinOff } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Crosshair, Download, Eraser, Grid3x3, Hexagon, Pin, PinOff } from 'lucide-react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 type Shown = 'lux' | 'cct' | 'stops';
 type Delay = '0' | '3' | '5';
+
+/** Hexagons across one grid cell in the hex view: fine enough to read as a gradient. */
+const HEX_PER_CELL = 3;
+/** At most this many hexagons, so a big room stays quick to draw. */
+const MAX_HEX = 4000;
+const VIEW_KEY = 'olm_survey_view';
 
 /** The plan is drawn in centimetres, so text sizes come out in sensible numbers. */
 const CM = 100;
@@ -43,29 +52,70 @@ function fmtStops(v: number) {
 	return r === 0 ? '0' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
 }
 
+type FillScale = { max: number; refLux: number; maxStops: number; meanMired: number; maxDev: number };
+
 /**
  * A cell's fill and whether its text needs to be dark: illuminance as the strength of the live gold;
  * stops gold above the reference and blue below it; CCT warm or cool of the mean, in mired.
+ * `weight` (0…1) fades the colour, for an estimate that rests only partly on readings.
  */
 function cellFill(
-	p: SurveyPoint | null,
+	p: Pick<SurveyPoint, 'lux' | 'cct'> | null,
 	shown: Shown,
-	scale: { max: number; refLux: number; maxStops: number; meanMired: number; maxDev: number }
+	scale: FillScale,
+	weight = 1
 ): { fill: string; dark: boolean } {
 	if (!p) return { fill: 'rgba(0, 0, 0, 0)', dark: false };
+	const none = { fill: rgba([39, 39, 42], weight), dark: false }; // chartColors.card2
 	if (shown === 'lux') {
-		const t = scale.max > 0 ? p.lux / scale.max : 0;
-		return { fill: rgba(gold, 0.08 + 0.85 * t), dark: t > 0.6 };
+		const t = scale.max > 0 ? Math.min(1, p.lux / scale.max) : 0;
+		return { fill: rgba(gold, (0.08 + 0.85 * t) * weight), dark: t > 0.6 };
 	}
 	if (shown === 'stops') {
 		const st = stopsFrom(p.lux, scale.refLux);
-		if (!Number.isFinite(st) || !(scale.maxStops > 0)) return { fill: chartColors.card2, dark: false };
+		if (!Number.isFinite(st) || !(scale.maxStops > 0)) return none;
 		const t = Math.min(1, Math.abs(st) / scale.maxStops);
-		return { fill: rgba(st >= 0 ? gold : cool, 0.12 + 0.75 * t), dark: st > 0 && t > 0.6 };
+		return { fill: rgba(st >= 0 ? gold : cool, (0.12 + 0.75 * t) * weight), dark: st > 0 && t > 0.6 };
 	}
-	if (!(p.cct > 0) || !(scale.maxDev > 0)) return { fill: chartColors.card2, dark: false };
+	if (!(p.cct > 0) || !(scale.maxDev > 0)) return none;
 	const dev = 1e6 / p.cct - scale.meanMired; // positive: warmer than the mean
-	return { fill: rgba(dev > 0 ? warm : cool, 0.15 + 0.7 * Math.min(1, Math.abs(dev) / scale.maxDev)), dark: false };
+	const t = Math.min(1, Math.abs(dev) / scale.maxDev);
+	return { fill: rgba(dev > 0 ? warm : cool, (0.15 + 0.7 * t) * weight), dark: false };
+}
+
+/**
+ * The hex view's mesh: hexagons a third of a grid cell across, each coloured by the estimate at
+ * its centre from the grid points around it (lib/survey interpolateAt): illuminance, and colour
+ * temperature in mired, where equal steps look alike. Hexes far from any reading fade out.
+ */
+function HexMesh({ s, shown, scale, W, L }: { s: Survey; shown: Shown; scale: FillScale; W: number; L: number }) {
+	const hexes = useMemo(() => {
+		let r = Math.min(W / s.cols, L / s.rows) / HEX_PER_CELL / Math.sqrt(3);
+		// a hexagon covers 1.5·√3·r² of the plan
+		r = Math.max(r, Math.sqrt((W * L) / (MAX_HEX * 1.5 * Math.sqrt(3))));
+		return hexCentres(W, L, r).map(({ x, y }) => {
+			// the plan's y runs down from the far wall, the survey's up from the near wall
+			const xm = x / CM;
+			const ym = (L - y) / CM;
+			const lux = interpolateAt(s, xm, ym, (p) => p.lux);
+			const mired = interpolateAt(s, xm, ym, (p) => (p.cct > 0 ? 1e6 / p.cct : NaN));
+			const point = Number.isFinite(lux.value) ? { lux: lux.value, cct: 1e6 / mired.value } : null;
+			return { points: hexPoints(x, y, r), ...cellFill(point, shown, scale, lux.measured), r };
+		});
+	}, [s, shown, scale, W, L]);
+	return (
+		<g pointerEvents="none">
+			{hexes.map((h) => (
+				<polygon
+					key={h.points}
+					points={h.points}
+					fill={h.fill}
+					stroke={chartColors.card}
+					strokeWidth={h.r * 0.14}
+				/>
+			))}
+		</g>
+	);
 }
 
 /**
@@ -75,14 +125,18 @@ function cellFill(
 function SurveyMap({
 	s,
 	shown,
+	hex,
 	selected,
 	onSelect,
 }: {
 	s: Survey;
 	shown: Shown;
+	/** Draw a smoothed hexagon mesh under the readings instead of a cell per point. */
+	hex: boolean;
 	selected: number | null;
 	onSelect: (i: number) => void;
 }) {
+	const clipId = `survey-clip-${useId().replace(/[^\w-]/g, '')}`;
 	const scale = Math.max(s.width, s.length);
 	const pad = MARGIN * scale * CM;
 	const W = s.width * CM;
@@ -96,7 +150,11 @@ function SurveyMap({
 	const minIndex = stats.n ? s.points.findIndex((p) => p && p.lux === stats.min) : -1;
 	const ref = referenceLux(s);
 	const maxStops = s.points.reduce((m, p) => (p ? Math.max(m, Math.abs(stopsFrom(p.lux, ref.lux)) || 0) : m), 0);
-	const fillScale = { max: stats.max, refLux: ref.lux, maxStops, meanMired, maxDev };
+	const fillScale = useMemo(
+		() => ({ max: stats.max, refLux: ref.lux, maxStops, meanMired, maxDev }),
+		[stats.max, ref.lux, maxStops, meanMired, maxDev]
+	);
+	const ring = Math.min(cw, ch) * 0.36;
 	const font = Math.min(cw, ch) * 0.26;
 	const labelFont = pad * 0.42;
 	const order = walkOrder(s);
@@ -111,7 +169,17 @@ function SurveyMap({
 			aria-label={`Floor plan, ${s.cols} by ${s.rows} grid points`}
 			style={{ fontFamily: chartFont, display: 'block' }}
 		>
-			<rect x={0} y={0} width={W} height={L} fill={chartColors.card} stroke={chartColors.line2} strokeWidth={2} />
+			<defs>
+				<clipPath id={clipId}>
+					<rect x={0} y={0} width={W} height={L} />
+				</clipPath>
+			</defs>
+			<rect x={0} y={0} width={W} height={L} fill={chartColors.card} />
+			{hex && (
+				<g clipPath={`url(#${clipId})`}>
+					<HexMesh s={s} shown={shown} scale={fillScale} W={W} L={L} />
+				</g>
+			)}
 			{s.points.map((p, i) => {
 				const col = i % s.cols;
 				const row = Math.floor(i / s.cols);
@@ -124,7 +192,11 @@ function SurveyMap({
 						: shown === 'stops'
 							? fmtStops(stopsFrom(p.lux, ref.lux))
 							: fmt(p.cct, 0);
-				const { fill, dark } = cellFill(p, shown, fillScale);
+				const { fill, dark: darkCell } = cellFill(p, shown, fillScale);
+				// over the hex mesh the text carries its own dark halo instead
+				const dark = darkCell && !hex;
+				const cx = x + cw / 2;
+				const cy = y + ch / 2;
 				const stopsText =
 					p && ref.lux > 0 ? `, ${fmtStops(stopsFrom(p.lux, ref.lux))} stops from the reference` : '';
 				return (
@@ -152,23 +224,27 @@ function SurveyMap({
 							y={y}
 							width={cw}
 							height={ch}
-							fill={fill}
-							stroke={chartColors.line}
+							fill={hex ? 'rgba(0, 0, 0, 0)' : fill}
+							stroke={hex ? 'none' : chartColors.line}
 							strokeWidth={1}
 						/>
 						{p ? (
 							<text
-								x={x + cw / 2}
-								y={y + ch / 2}
+								x={cx}
+								y={cy}
 								fontSize={font}
 								textAnchor="middle"
 								dominantBaseline="central"
 								fill={dark ? chartColors.card : chartColors.ink}
+								stroke={hex ? chartColors.card : undefined}
+								strokeWidth={hex ? font * 0.2 : undefined}
+								strokeLinejoin="round"
+								paintOrder="stroke"
 							>
 								{value}
 							</text>
 						) : (
-							<circle cx={x + cw / 2} cy={y + ch / 2} r={font * 0.15} fill={chartColors.muted} />
+							<circle cx={cx} cy={cy} r={font * 0.15} fill={chartColors.muted} />
 						)}
 						{i === ref.point && (
 							<text
@@ -182,7 +258,18 @@ function SurveyMap({
 								REF
 							</text>
 						)}
-						{i === minIndex && stats.n > 1 && (
+						{i === minIndex && stats.n > 1 && hex && (
+							<circle
+								cx={cx}
+								cy={cy}
+								r={ring}
+								fill="none"
+								stroke={chartColors.alert}
+								strokeWidth={2}
+								strokeDasharray="6 4"
+							/>
+						)}
+						{i === minIndex && stats.n > 1 && !hex && (
 							<rect
 								x={x + 3}
 								y={y + 3}
@@ -197,7 +284,18 @@ function SurveyMap({
 					</g>
 				);
 			})}
-			{selected != null && selected < s.points.length && (
+			{selected != null && selected < s.points.length && hex && (
+				<circle
+					cx={((selected % s.cols) + 0.5) * cw}
+					cy={L - (Math.floor(selected / s.cols) + 0.5) * ch}
+					r={ring + 3}
+					fill="none"
+					stroke={chartColors.live}
+					strokeWidth={4}
+					pointerEvents="none"
+				/>
+			)}
+			{selected != null && selected < s.points.length && !hex && (
 				<rect
 					x={(selected % s.cols) * cw + 1.5}
 					y={L - (Math.floor(selected / s.cols) + 1) * ch + 1.5}
@@ -209,6 +307,7 @@ function SurveyMap({
 					pointerEvents="none"
 				/>
 			)}
+			<rect x={0} y={0} width={W} height={L} fill="none" stroke={chartColors.line2} strokeWidth={2} />
 			<text x={W / 2} y={L + pad * 0.7} fontSize={labelFont} textAnchor="middle" fill={chartColors.muted}>
 				{shown === 'stops'
 					? `Stops from ${ref.point != null ? 'the REF point' : `the average, ${fmtUnit(ref.lux, 'lx')}`}`
@@ -243,11 +342,17 @@ export default function SurveyPage() {
 	const [lengthStr, setLengthStr] = useState(DEFAULT_LENGTH);
 	const [selected, setSelected] = useState<number | null>(0);
 	const [shown, setShown] = useState<Shown>('lux');
+	const [hex, setHexState] = useState(true);
+	const setHex = (v: boolean) => {
+		setHexState(v);
+		localStorage.setItem(VIEW_KEY, v ? 'hex' : 'grid');
+	};
 	const [delay, setDelay] = useState<Delay>('0');
 	const [countdown, setCountdown] = useState<number | null>(null);
 
 	// The saved survey is read after hydration, as lib/global does with the settings.
 	useEffect(() => {
+		setHexState(localStorage.getItem(VIEW_KEY) !== 'grid');
 		const s = loadSurvey() ?? newSurvey(Number(DEFAULT_WIDTH), Number(DEFAULT_LENGTH));
 		setSurveyState(s);
 		setWidthStr(`${s.width}`);
@@ -378,7 +483,13 @@ export default function SurveyPage() {
 								}
 							>
 								{survey && (
-									<SurveyMap s={survey} shown={shown} selected={selected} onSelect={setSelected} />
+									<SurveyMap
+										s={survey}
+										shown={shown}
+										hex={hex}
+										selected={selected}
+										onSelect={setSelected}
+									/>
 								)}
 							</ChartBox>
 						</div>
@@ -441,6 +552,11 @@ export default function SurveyPage() {
 								>
 									{countdown != null ? `${countdown}…` : 'Capture'}
 								</Button>
+								<Button
+									icon={hex ? <Grid3x3 /> : <Hexagon />}
+									aria-label={hex ? 'Show a cell per grid point' : 'Show a smoothed hexagon map'}
+									onClick={() => setHex(!hex)}
+								/>
 								<Button
 									icon={isRef ? <PinOff /> : <Pin />}
 									aria-label={
