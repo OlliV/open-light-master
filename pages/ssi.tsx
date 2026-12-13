@@ -107,7 +107,7 @@ export default function Text() {
 					<div className="olm-instrument-readouts">
 						<CCT value={meas.CCT} />
 						<Duv value={meas.Duv} />
-						<Tint value={meas.tint} />
+						<Tint meas={meas} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">

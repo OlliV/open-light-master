@@ -1,6 +1,7 @@
 import { Select, Switch, TextField } from 'components/ui';
 import { type GelBrand, gelBrands } from 'lib/gels';
 import { useGlobalState } from 'lib/global';
+import { type TintScale, tintScales } from 'lib/tint';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { SettingRow, SettingsCard } from './SettingsCard';
@@ -10,6 +11,7 @@ export default function Parameters() {
 	const [avg, setAvg] = useGlobalState('avg');
 	const [sfx, setSfx] = useGlobalState('sfx');
 	const [gelBrand, setGelBrand] = useGlobalState('gelBrand');
+	const [tintScale, setTintScale] = useGlobalState('tintScale');
 	// The fields below only take their starting text from hz and avg: show the saved values
 	// by remounting them once the saved config has loaded.
 	const [configLoaded] = useGlobalState('configLoaded');
@@ -64,6 +66,14 @@ export default function Parameters() {
 					value={gelBrand}
 					options={[...gelBrands]}
 					onValueChange={(v) => setGelBrand(v as GelBrand)}
+				/>
+			</SettingRow>
+			<SettingRow title="Tint" description="The green–magenta scale the Tint readouts show.">
+				<Select
+					label="Tint"
+					value={tintScale}
+					options={[...tintScales]}
+					onValueChange={(v) => setTintScale(v as TintScale)}
 				/>
 			</SettingRow>
 			<SettingRow title="Sound effects" description="Short interface cues.">

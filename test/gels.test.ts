@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { cameraFilters, ccForDuv, duvPerCc, suggestGels, suggestionText } from 'lib/gels';
+import { tintOn } from 'lib/tint';
 import { correction } from 'lib/wb';
 
 const near = (a: number, b: number, tol: number) => assert.ok(Math.abs(a - b) <= tol, `${a} not within ${tol} of ${b}`);
@@ -55,5 +56,22 @@ describe('lens filters', () => {
 		assert.deepEqual(cameraFilters(131, 0), { lb: 'LBA 13', wratten: '85B', cc: 'none' });
 		assert.deepEqual(cameraFilters(-131, 30), { lb: 'LBB 13', wratten: '80A', cc: 'CC 30M' });
 		assert.equal(cameraFilters(0, -5).cc, 'CC 05G');
+	});
+});
+
+describe('tint scales', () => {
+	it('reads Adobe tint as is, and the others positive for a green light', () => {
+		const green = { tint: 24, CCT: 5600, Duv: 0.008 };
+		assert.equal(tintOn('adobe', green), 24);
+		near(tintOn('fixture', green), 0.25, 0.03);
+		near(tintOn('alexa', green), 2, 0.2);
+	});
+	it('gives a full gel as ±1 G/M and ±8 ALEXA CC', () => {
+		const full = { tint: 0, CCT: 3200, Duv: -30 * duvPerCc(3200) };
+		near(tintOn('fixture', full), 1, 1e-6);
+		near(tintOn('alexa', full), 8, 1e-5);
+	});
+	it('has no tint before a reading', () => {
+		assert.ok(Number.isNaN(tintOn('fixture', { tint: 0, CCT: 0, Duv: 0 })));
 	});
 });

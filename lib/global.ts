@@ -4,6 +4,7 @@ import { createGlobalState } from 'react-hooks-global-state';
 import type { Paired } from './ble';
 import type { FlickerResult } from './flicker';
 import type { GelBrand } from './gels';
+import type { TintScale } from './tint';
 
 export type LM3Measurement = {
 	// corrected
@@ -90,6 +91,8 @@ export type GlobalState = {
 	sfx: boolean;
 	/** Whose gels the WB page's filter correction names. */
 	gelBrand: GelBrand;
+	/** The scale the Tint readouts show. */
+	tintScale: TintScale;
 	/** The saved settings and memory have been read from localStorage (see loadConfig). */
 	configLoaded: boolean;
 	// Memory function
@@ -150,6 +153,7 @@ const initialState: GlobalState = {
 	avg: 1,
 	sfx: true,
 	gelBrand: 'generic',
+	tintScale: 'adobe',
 	configLoaded: false,
 	// Memory feature
 	memory: [],
@@ -159,8 +163,8 @@ const initialState: GlobalState = {
 
 const { useGlobalState: _useGlobalState, getGlobalState, setGlobalState } = createGlobalState(initialState);
 
-type ConfigKey = 'avg' | 'hz' | 'sfx' | 'gelBrand' | 'memory';
-const configKeys: readonly ConfigKey[] = ['hz', 'avg', 'sfx', 'gelBrand', 'memory'];
+type ConfigKey = 'avg' | 'hz' | 'sfx' | 'gelBrand' | 'tintScale' | 'memory';
+const configKeys: readonly ConfigKey[] = ['hz', 'avg', 'sfx', 'gelBrand', 'tintScale', 'memory'];
 
 /**
  * Read the saved settings and memory from localStorage. Call once after hydration (the app
@@ -210,6 +214,7 @@ function saveConfig() {
 		avg: getGlobalState('avg'),
 		sfx: getGlobalState('sfx'),
 		gelBrand: getGlobalState('gelBrand'),
+		tintScale: getGlobalState('tintScale'),
 		memory: getGlobalState('memory'),
 	};
 	localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
