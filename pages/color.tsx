@@ -5,6 +5,7 @@ import Title from 'components/Title';
 import { Exportable, Page, Surface, TextField } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { chartColors } from 'lib/chartTheme';
+import { fmt } from 'lib/format';
 import { useGlobalState } from 'lib/global';
 import { Oklab2Oklch, XYZD65toOklab } from 'lib/Oklab';
 import { normalize2 } from 'lib/vector';
@@ -57,9 +58,9 @@ export default function Text() {
 			<Surface pad={false} className="olm-instrument" data-panel="color">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts" data-group="lab">
-						<TextField label="L*" readOnly value={Lab[0].toFixed(1)} />
-						<TextField label="a*" readOnly value={Lab[1].toFixed(1)} />
-						<TextField label="b*" readOnly value={Lab[2].toFixed(1)} />
+						<TextField label="L*" readOnly value={fmt(Lab[0], 1)} />
+						<TextField label="a*" readOnly value={fmt(Lab[1], 1)} />
+						<TextField label="b*" readOnly value={fmt(Lab[2], 1)} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
@@ -79,9 +80,9 @@ export default function Text() {
 						</div>
 					</div>
 					<div className="olm-instrument-readouts" data-group="hcs">
-						<TextField label="Hue" readOnly value={`${posHab}`} end="°" />
-						<TextField label="Chroma" readOnly value={`${Math.round(chroma)}`} />
-						<TextField label="Sat" readOnly value={`${Math.round(sat * 100)}`} end="%" />
+						<TextField label="Hue" readOnly value={fmt(posHab)} end="°" />
+						<TextField label="Chroma" readOnly value={fmt(chroma)} />
+						<TextField label="Sat" readOnly value={fmt(sat * 100)} end="%" />
 					</div>
 				</div>
 			</Surface>

@@ -10,6 +10,7 @@ import Title from 'components/Title';
 import { ChartBox, Overline, Page, Segmented, Select, Stack, Surface, Text, TextField } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcCRI } from 'lib/cri';
+import { DASH, fmt } from 'lib/format';
 import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
 import { lm3Spd } from 'lib/lm3calc';
 import { binColours, calcTM30, HUE_BINS, type TM30 } from 'lib/tm30';
@@ -30,9 +31,8 @@ function memoryToSpd({ type, meas }: MemoryItem): Float64Array | null {
 const binLabels = Array.from({ length: HUE_BINS }, (_, j) => `h${j + 1}`);
 /** The test light's line, red as on a TM-30 colour vector graphic. */
 const testRed = '#ff4a3d';
-const fmt = (v: number | undefined, digits = 0) => (v !== undefined && Number.isFinite(v) ? v.toFixed(digits) : '—');
 const pct = (v: number | undefined) =>
-	v !== undefined && Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%` : '—';
+	v !== undefined && Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%` : DASH;
 
 /** Half the side of the CVG's view, in units of the reference chroma. */
 const CVG_HALF = 1.45;

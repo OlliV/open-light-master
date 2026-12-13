@@ -3,6 +3,7 @@ import { graphHelp } from 'components/graphHelp';
 import { ChartBox, playSfx, Toggle } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
+import { fmt } from 'lib/format';
 import planckianCalc_xy from 'lib/planckian';
 import { xy2upvp } from 'lib/wb';
 import { useEffect, useRef, useState } from 'react';
@@ -358,7 +359,7 @@ export default function CIE1931({
 				callbacks: {
 					beforeLabel: () => 'current',
 					label: (tooltipItem) =>
-						`${names.coords}: ${tooltipItem.formattedValue} CCT: ${CCT.toFixed(0)} K Duv: ${Duv.toFixed(3)}`,
+						`${names.coords}: ${tooltipItem.formattedValue} CCT: ${fmt(CCT)} K Duv: ${fmt(Duv, 3)}`,
 				},
 			},
 		},

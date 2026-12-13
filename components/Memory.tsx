@@ -1,5 +1,6 @@
 import { ActionButton, SettingsCard } from 'components/settings/SettingsCard';
 import { Button, Checkbox, Combobox, Dialog, IconButton, Stack, Text, TextField } from 'components/ui';
+import { fmtUnit } from 'lib/format';
 import { type MemoryItem, useGlobalState } from 'lib/global';
 import { getDateTime } from 'lib/locale';
 import { calcRefMeas } from 'lib/spd';
@@ -141,7 +142,7 @@ export default function Memory() {
 		setMemory([
 			...memory,
 			{
-				name: name.length > 0 ? name : `${getDateTime(new Date())}: ${meas.CCT.toFixed(0)} K`,
+				name: name.length > 0 ? name : `${getDateTime(new Date())}: ${fmtUnit(meas.CCT, 'K')}`,
 				created: Date.now(),
 				type: 'LM3',
 				recall: false,

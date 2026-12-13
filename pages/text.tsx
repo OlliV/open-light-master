@@ -4,6 +4,7 @@ import Title from 'components/Title';
 import { DataGrid, type GridColumn, Page, Surface } from 'components/ui';
 import { LabHueSatChroma, XYZ2Lab, XYZnD65, xy2XYZ } from 'lib/CIEConv';
 import { calcCRI } from 'lib/cri';
+import { DASH } from 'lib/format';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -42,11 +43,9 @@ const rowFormatter: { [key: string]: (value: never) => string } = {
 
 type Row = { id: number; name: string; value: number; [recall: `recall${number}`]: number };
 
-// A value that can't be shown (the mired of 0 K, say) reads as a dash rather than "Infinity".
+// A value that can't be shown (no reading yet, the mired of 0 K) reads as a dash rather than NaN or "Infinity".
 const formatValue = (value: unknown, { name }: Row) =>
-	Number.isFinite(value as number) || !value
-		? (rowFormatter[name] as (v: number) => string)((value as number) || 0)
-		: '—';
+	Number.isFinite(value as number) ? (rowFormatter[name] as (v: number) => string)(value as number) : DASH;
 
 function DataArray({
 	rows,

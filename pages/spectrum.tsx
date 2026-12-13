@@ -6,6 +6,7 @@ import MyHead from 'components/MyHead';
 import Title from 'components/Title';
 import { ChartBox, Page, Surface, TextField } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
+import { fmt } from 'lib/format';
 import { type LM3Measurement, type RefMeasurement, useGlobalState, useMemoryRecall } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
 import { interpolateSPD, type SPD } from 'lib/spd';
@@ -183,7 +184,7 @@ export default function Spectrum() {
 			<Surface pad={false} className="olm-instrument" data-panel="spectrum">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">
-						<TextField label="Illuminance" readOnly value={`${Math.round(meas.Lux)}`} end="lx" />
+						<TextField label="Illuminance" readOnly value={fmt(meas.Lux)} end="lx" />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">

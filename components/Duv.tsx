@@ -1,4 +1,5 @@
 import { TextField } from 'components/ui';
+import { fmt } from 'lib/format';
 
 export default function Duv({ value }: { value: number }) {
 	// "The concept of correlated color temperature should not be used if the
@@ -14,7 +15,7 @@ export default function Duv({ value }: { value: number }) {
 			readOnly
 			width="12ch"
 			error={duvErr}
-			value={`${value.toFixed(3)}`}
+			value={fmt(value, 3)}
 			helperText={duvErr ? 'Invalid CCT?' : ' '}
 		/>
 	);

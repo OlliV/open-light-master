@@ -2,8 +2,10 @@ import CCT from 'components/CCT';
 import Duv from 'components/Duv';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
+import Tint from 'components/Tint';
 import Title from 'components/Title';
 import { Page, Surface, TextField } from 'components/ui';
+import { DASH } from 'lib/format';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
 import { makeMatrix } from 'lib/matrix';
@@ -47,7 +49,9 @@ function Matrix({ head, m }: { head: string[]; m: number[][] }) {
 								key={j}
 								data-bloom="text"
 								style={Number.isFinite(v) ? ({ '--v': v } as CSSProperties) : undefined}
-							>{`${v}`}</td>
+							>
+								{Number.isFinite(v) ? `${v}` : DASH}
+							</td>
 						))}
 					</tr>
 				))}
@@ -103,7 +107,7 @@ export default function Text() {
 					<div className="olm-instrument-readouts">
 						<CCT value={meas.CCT} />
 						<Duv value={meas.Duv} />
-						<TextField label="Tint" readOnly value={`${Math.round(meas.tint)}`} />
+						<Tint value={meas.tint} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">

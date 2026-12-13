@@ -15,6 +15,7 @@ import {
 	useWbHistory,
 	type WbPoint,
 } from 'components/WbCharts';
+import { fmt } from 'lib/format';
 import { useGlobalState, useMemoryRecall } from 'lib/global';
 
 export default function Text() {
@@ -29,7 +30,7 @@ export default function Text() {
 	const live: WbPoint = { label: 'Live', Ex: meas.Ex, Ey: meas.Ey, CCT: meas.CCT, Duv: meas.Duv };
 	const [history, clearHistory] = useWbHistory(live, meas);
 	// as the readouts beside the scope show them; printed under every exported view
-	const readings = `CCT ${Math.round(meas.CCT)} K · Duv ${meas.Duv.toFixed(3)} · Tint ${Math.round(meas.tint)}`;
+	const readings = `CCT ${fmt(meas.CCT)} K · Duv ${fmt(meas.Duv, 3)} · Tint ${fmt(meas.tint)}`;
 	const readingNotes = [readings, ...(Math.abs(meas.Duv) > 5e-2 ? ['Duv beyond ±0.05: CCT may not be valid'] : [])];
 
 	return (

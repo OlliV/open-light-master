@@ -6,6 +6,7 @@ import MyHead from 'components/MyHead';
 import Title from 'components/Title';
 import { ChartBox, Exportable, Overline, Page, Segmented, Select, Surface, Text, TextField } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
+import { fmt } from 'lib/format';
 import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
 import { lm3NormSPD } from 'lib/lm3calc';
 import { interpolateSPD } from 'lib/spd';
@@ -228,14 +229,14 @@ export default function Tlci() {
 							label={`${label} Qa`}
 							readOnly
 							width="12ch"
-							value={res && ok(res.Q) ? `${Math.round(res.Q)}` : '—'}
+							value={fmt(res?.Q)}
 							helperText={res ? `vs ${res.reference.name}` : ' '}
 						/>
 						<TextField
 							label="CCT"
 							readOnly
 							width="15ch"
-							value={cct ? `${Math.round(cct.CCT)}` : '—'}
+							value={fmt(cct?.CCT)}
 							end="K"
 							helperText={cct ? `${cct.CCT > 5000 ? 'daylight' : 'Planckian'} locus` : ' '}
 						/>
@@ -244,15 +245,10 @@ export default function Tlci() {
 							readOnly
 							width="12ch"
 							error={!!cct && Math.abs(cct.d) > 1}
-							value={cct ? cct.d.toFixed(2) : '—'}
+							value={fmt(cct?.d, 2)}
 							helperText={cct && Math.abs(cct.d) > 1 ? 'Off the locus' : ' '}
 						/>
-						<TextField
-							label="ΔE*a"
-							readOnly
-							width="12ch"
-							value={res && ok(res.dEa) ? res.dEa.toFixed(2) : '—'}
-						/>
+						<TextField label="ΔE*a" readOnly width="12ch" value={fmt(res?.dEa, 2)} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">

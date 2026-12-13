@@ -2,6 +2,7 @@ import MyHead from 'components/MyHead';
 import Title from 'components/Title';
 import { Page, Segmented, Surface, TextField } from 'components/ui';
 import { calcEV, calcFstop, calcShutter, closestAperture, closestShutter } from 'lib/exposure';
+import { DASH } from 'lib/format';
 import { useGlobalState } from 'lib/global';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -67,7 +68,7 @@ export default function Exposure() {
 			<Surface pad={false} className="olm-instrument" data-panel="exposure">
 				<form className="olm-exposure" noValidate autoComplete="off" onSubmit={(e) => e.preventDefault()}>
 					<fieldset className="olm-exposure-meter" aria-label="Exposure">
-						<TextField label="EV" readOnly value={noReading ? '—' : `${Math.round(ev)}`} />
+						<TextField label="EV" readOnly value={noReading ? DASH : `${Math.round(ev)}`} />
 						<TextField
 							label="Shutter"
 							start="1/"
@@ -75,7 +76,7 @@ export default function Exposure() {
 							inputMode="decimal"
 							readOnly={auto === 0}
 							error={!!(invalid & 1)}
-							value={auto === 0 && noReading ? '—' : shutterStr}
+							value={auto === 0 && noReading ? DASH : shutterStr}
 							onValueChange={(v) => {
 								setShutterStr(v);
 								const num = 1 / Number(v);
@@ -89,7 +90,7 @@ export default function Exposure() {
 							inputMode="decimal"
 							readOnly={auto === 1}
 							error={!!(invalid & 2)}
-							value={auto === 1 && noReading ? '—' : apertureStr}
+							value={auto === 1 && noReading ? DASH : apertureStr}
 							onValueChange={(v) => {
 								setApertureStr(v);
 								const num = Number(v);

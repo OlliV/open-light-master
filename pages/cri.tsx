@@ -25,6 +25,7 @@ import {
 } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import { calcCRI } from 'lib/cri';
+import { fmt } from 'lib/format';
 import { type MemoryItem, useGlobalState, useMemoryRecall, useRefIlluminants } from 'lib/global';
 import lm3CalcCRI from 'lib/lm3calc';
 import Link from 'next/link';
@@ -81,12 +82,12 @@ function CriTiles({
 						key={`cri${i}`}
 						className="olm-rtile"
 						style={{ '--olm-swatch': swatch[j] } as CSSProperties}
-						title={`R${i}${recall ? ` · ${recall.name}: ${Math.round(recall.cri.R[i])}` : ''}`}
+						title={`R${i}${recall ? ` · ${recall.name}: ${fmt(recall.cri.R[i])}` : ''}`}
 					>
 						<dt>R{i}</dt>
-						<dd data-bloom="text">{`${Math.round(r)}`}</dd>
+						<dd data-bloom="text">{fmt(r)}</dd>
 						{(recall || reserve) && (
-							<dd className="olm-rtile-recall">{recall ? `${Math.round(recall.cri.R[i])}` : ''}</dd>
+							<dd className="olm-rtile-recall">{recall ? fmt(recall.cri.R[i]) : ''}</dd>
 						)}
 					</div>
 				);
@@ -656,11 +657,10 @@ export default function Cri() {
 	}, [picked]);
 
 	// as the readouts beside the scope show them; printed under every exported view
-	const num = (v: number, digits = 0) => (Number.isFinite(v) ? v.toFixed(digits) : '—');
 	const exportNotes = [
-		`CCT ${num(subject.CCT)} K · Duv ${num(subject.Duv, 3)} · Ra ${num(subject.cri.R[0])}`,
+		`CCT ${fmt(subject.CCT)} K · Duv ${fmt(subject.Duv, 3)} · Ra ${fmt(subject.cri.R[0])}`,
 		...(simulating ? [`Simulated: ${sim.name}`] : []),
-		...(recall ? [`${recall.name}: Ra ${num(recall.cri.R[0])}`] : []),
+		...(recall ? [`${recall.name}: Ra ${fmt(recall.cri.R[0])}`] : []),
 	];
 
 	return (
@@ -678,10 +678,10 @@ export default function Cri() {
 							<TextField
 								label="Ra"
 								readOnly
-								value={`${Math.round(subject.cri.R[0])}`}
+								value={fmt(subject.cri.R[0])}
 								helperText={
 									recall
-										? `${recall.name}: ${Math.round(recall.cri.R[0])}`
+										? `${recall.name}: ${fmt(recall.cri.R[0])}`
 										: recalled.length > 0
 											? '\u00a0'
 											: undefined

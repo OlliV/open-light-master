@@ -32,6 +32,7 @@ import {
 	type SamplingMode,
 	samplingModes,
 } from 'lib/flicker';
+import { DASH, fmt } from 'lib/format';
 import { useGlobalState } from 'lib/global';
 import { Download, RefreshCw } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -261,7 +262,7 @@ function markerTexts(f: readonly [number, number], m: readonly [number, number])
 	return {
 		at: [0, 1].map((i) => `${freqText(f[i])} · ${luxText(m[i])} lx`),
 		delta: `Δf ${df < 0 ? '−' : ''}${freqText(Math.abs(df))} · M2/M1 ${
-			Number.isFinite(db) ? `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB` : '—'
+			Number.isFinite(db) ? `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB` : DASH
 		}`,
 	};
 }
@@ -500,7 +501,7 @@ function cursorTexts(t: readonly [number, number], y: readonly [number, number])
 	const dt = t[1] - t[0];
 	return {
 		at: [0, 1].map((i) => `${t[i].toFixed(2)} ms · ${luxText(y[i])} lx`),
-		delta: `Δt ${dt.toFixed(2)} ms · 1/Δt ${dt === 0 ? '—' : `${(1e3 / Math.abs(dt)).toFixed(1)} Hz`} · ΔMag ${luxText(
+		delta: `Δt ${dt.toFixed(2)} ms · 1/Δt ${dt === 0 ? DASH : `${(1e3 / Math.abs(dt)).toFixed(1)} Hz`} · ΔMag ${luxText(
 			y[1] - y[0]
 		)} lx`,
 	};
@@ -871,9 +872,7 @@ const FlickerRiskChart = ({
 };
 
 /** A reading, or a dash before the first measurement. */
-function reading(v: number, digits = 0) {
-	return Number.isFinite(v) ? v.toFixed(digits) : '—';
-}
+const reading = fmt;
 
 /** The meter readouts: label, value as shown, unit. */
 function readings(r: FlickerResult) {
@@ -884,13 +883,13 @@ function readings(r: FlickerResult) {
 		? reading(r.fluDepth, 1)
 		: verdict === 'no-flicker'
 			? `<${reading(r.modLimit, r.modLimit < 1 ? 2 : 1)}`
-			: '—';
-	const fc = !flicker ? '—' : Number.isFinite(r.fc) ? reading(r.fc, r.fc < 100 ? 1 : 0) : `<${reading(r.fcBelow)}`;
+			: DASH;
+	const fc = !flicker ? DASH : Number.isFinite(r.fc) ? reading(r.fc, r.fc < 100 ? 1 : 0) : `<${reading(r.fcBelow)}`;
 	return [
 		{ label: 'CCT', value: reading(verdict === 'idle' ? Number.NaN : r.CCT), unit: 'K' },
 		{ label: 'Illuminance', value: reading(verdict === 'idle' ? Number.NaN : r.Lux), unit: 'lx' },
 		// a ratio from 0 to 1: rounding it to an integer would only ever show 0 or 1
-		{ label: 'Flicker index', value: flicker ? reading(r.flickerIndex, 3) : '—', unit: undefined },
+		{ label: 'Flicker index', value: flicker ? reading(r.flickerIndex, 3) : DASH, unit: undefined },
 		{ label: 'Mod. depth', value: mod, unit: '%' },
 		{ label: 'fc', value: fc, unit: 'Hz' },
 	];
@@ -900,7 +899,7 @@ function readings(r: FlickerResult) {
 function infoLines(r: FlickerResult) {
 	const verdict = verdictOf(r);
 	const values = readings(r)
-		.map(({ label, value, unit }) => `${label} ${value}${unit && value !== '—' ? ` ${unit}` : ''}`)
+		.map(({ label, value, unit }) => `${label} ${value}${unit && value !== DASH ? ` ${unit}` : ''}`)
 		.join(' · ');
 	if (verdict === 'idle') return [values];
 	const hint = shortCaptureHint(r);
