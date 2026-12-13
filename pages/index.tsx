@@ -1,7 +1,17 @@
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
 import { MenuItem, Page } from 'components/ui';
-import { Aperture, AudioWaveform, Brackets, ChartColumn, Contrast, Diff, Lightbulb, Rainbow } from 'lucide-react';
+import {
+	Aperture,
+	AudioWaveform,
+	Brackets,
+	ChartColumn,
+	Clapperboard,
+	Contrast,
+	Diff,
+	Lightbulb,
+	Rainbow,
+} from 'lucide-react';
 
 export default function Home() {
 	return (
@@ -20,6 +30,9 @@ export default function Home() {
 					</MenuItem>
 					<MenuItem href="/cri" jp="演色評価数" icon={<Rainbow />}>
 						CRI
+					</MenuItem>
+					<MenuItem href="/tlci" jp="テレビ照明" icon={<Clapperboard />}>
+						TLCI
 					</MenuItem>
 					<MenuItem href="/color" jp="色彩" icon={<Contrast />}>
 						Color

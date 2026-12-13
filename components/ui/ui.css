@@ -753,11 +753,69 @@
 	border-radius: 2px;
 }
 
+/* ---- TLCI ------------------------------------------------------------- */
+
+/* the ColorChecker fills the screen, centred */
+.olm-tl-checker-box {
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+}
+.olm-tl-checker {
+	width: 100%;
+	height: 100%;
+}
+.olm-tl-controls {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+.olm-tl-controls .olm-select {
+	width: 100% !important;
+	margin: 0;
+}
+/* colourist's advice: a 4 x 13 table filling the screen */
+.olm-tl-advice {
+	container: advice / size;
+	width: 100%;
+	height: 100%;
+	/* keep the header clear of the help and save buttons */
+	padding-top: 40px;
+	box-sizing: border-box;
+}
+.olm-tl-advice table {
+	width: 100%;
+	height: 100%;
+	border-collapse: collapse;
+	font-family: var(--eu-font-mono, ui-monospace, monospace);
+	font-size: clamp(10px, 5.2cqh, 22px);
+	font-variant-numeric: tabular-nums;
+}
+.olm-tl-advice :is(th, td) {
+	padding: 0 8px;
+	text-align: center;
+	border-bottom: 1px solid var(--olm-line);
+}
+.olm-tl-advice th {
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	color: var(--olm-label);
+}
+.olm-tl-advice td {
+	color: var(--olm-live);
+	letter-spacing: 0.1em;
+}
+.olm-tl-advice tr[data-interpolated] :is(th, td) {
+	opacity: 0.5;
+}
+
 /* ---- home menu ---------------------------------------------------------- */
 
 /* The menu fills the screen under the app bar and never scrolls. Rows stay
- * balanced: 4 + 4 on landscape screens, 3 + 3 + 2 (last row centred) on
- * portrait ones, 2 × 4 only when three columns would be too narrow to tap.
+ * balanced: 5 + 4 (last row centred) on landscape screens, 3 × 3 on
+ * portrait ones, 2 × 5 only when three columns would be too narrow to tap.
  * Cards take the largest size that fits, capped so the pointer or thumb
  * never travels far. */
 .olm-menu {
@@ -790,14 +848,14 @@
 }
 @container (min-aspect-ratio: 1) {
 	.olm-menu-grid {
-		--cols: 4;
+		--cols: 5;
 		--rows: 2;
 	}
 }
 @container (max-width: 259px) and (max-aspect-ratio: 1) {
 	.olm-menu-grid {
 		--cols: 2;
-		--rows: 4;
+		--rows: 5;
 	}
 }
 .olm-menu-item {
@@ -1475,7 +1533,13 @@
  *   from 5:4            scope | readouts over controls
  *   from 8:5            readouts | scope | controls
  */
-.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+.olm-instrument:is(
+		[data-panel="wb"],
+		[data-panel="spectrum"],
+		[data-panel="ssi"],
+		[data-panel="flicker"],
+		[data-panel="tlci"]
+	)
 	.olm-instrument-grid {
 	grid-template:
 		"readouts" auto
@@ -1485,7 +1549,13 @@
 }
 @container instrument (max-aspect-ratio: 5 / 4) {
 	/* the scope is as wide as the panel: spare height goes above the controls */
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-scope {
 		place-items: start center;
 	}
@@ -1493,7 +1563,13 @@
 /* Tall phones: the height left over under the full-width scope becomes large
    meter-style readouts right above the controls, within thumb reach. */
 @container instrument (max-aspect-ratio: 2 / 3) {
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-grid {
 		grid-template:
 			"scope" auto
@@ -1502,18 +1578,36 @@
 			/ minmax(0, 1fr);
 	}
 	/* a size container has no height of its own, so give the scope its square */
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-scope {
 		height: calc(100cqw - 2 * var(--olm-gap));
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts {
 		container: readouts / size;
 		flex-direction: column;
 		justify-content: space-evenly;
 		gap: 0;
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts
 		.olm-field {
 		flex: none;
@@ -1522,7 +1616,13 @@
 		align-items: end;
 		gap: 12px;
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts
 		.olm-field[data-readout]
 		.eu-input {
@@ -1531,18 +1631,36 @@
 	}
 }
 @container instrument (min-aspect-ratio: 5 / 4) {
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-grid {
 		grid-template:
 			"scope readouts" auto
 			"scope controls" minmax(0, 1fr)
 			/ minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(170px, 1fr);
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts {
 		flex-direction: column;
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts
 		.olm-field[data-readout]
 		.eu-input {
@@ -1550,13 +1668,25 @@
 	}
 }
 @container instrument (min-aspect-ratio: 8 / 5) {
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-grid {
 		grid-template:
 			"readouts scope controls" minmax(0, 1fr)
 			/ minmax(150px, 1fr) minmax(0, calc(100cqh - 2 * var(--olm-gap))) minmax(150px, 1fr);
 	}
-	.olm-instrument:is([data-panel="wb"], [data-panel="spectrum"], [data-panel="ssi"], [data-panel="flicker"])
+	.olm-instrument:is(
+			[data-panel="wb"],
+			[data-panel="spectrum"],
+			[data-panel="ssi"],
+			[data-panel="flicker"],
+			[data-panel="tlci"]
+		)
 		.olm-instrument-readouts {
 		align-self: start;
 	}
@@ -1856,6 +1986,19 @@
 	}
 }
 
+/* TM-30 has five readouts: CCT and Duv on one row, Rf, Rg and Ra on the next */ {
+	flex-wrap: wrap;
+} {
+	flex: 1 1 40%;
+} {
+	flex-basis: 25%;
+}
+@container instrument (min-aspect-ratio: 8 / 5) {
+	/* a column of its own there: one readout under another */ {
+		flex: 0 0 auto;
+	}
+}
+
 /* Source switch and illuminant picker: they keep their space in either mode. */
 .olm-cri-source {
 	grid-area: source;
@@ -1921,6 +2064,15 @@
 @container rgrid (max-width: 260px) {
 	.olm-rtiles {
 		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+/* TM-30's 16 hue bins: two rows of eight, or four of four in a side column */
+.olm-rtiles[data-bins] {
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+@container rgrid (max-width: 260px) {
+	.olm-rtiles[data-bins] {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 .olm-rtiles[data-screen] {

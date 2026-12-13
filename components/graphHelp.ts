@@ -219,4 +219,40 @@ export const graphHelp = {
 			'The readout gives each marker’s frequency and level, and Δf and the level ratio in dB between them.',
 		],
 	},
+	tlChecker: {
+		title: 'TLCI ColorChecker',
+		jp: 'カラーチェッカー',
+		about: 'The ColorChecker as the EBU standard television camera would show it on a BT.709 display: each patch lit by the reference luminaire, with the test luminaire’s rendering in the inner square.',
+		read: [
+			'The less the inner squares stand out, the better the light renders colour for television. A visible square means a colourist would have to correct that colour.',
+			'TLCI: the camera is white-balanced to each luminaire in turn, and only the 18 colour patches count. The reference has the test’s CCT: Planckian under 3400 K, daylight over 5000 K, a mix in between.',
+			'TLMF: the reference is another luminaire, and the camera stays balanced to it, so a colour cast shows in the grey scale too: all 24 patches count.',
+			'Patches outlined with dashes are left out of Qa: the grey scale in TLCI, and any colour the camera would clip.',
+		],
+		use: [
+			'Qa 85–100: no correction needed; 75–85 small; 50–75 a colourist can correct; under 50 hard to correct (EBU Tech 3355, film-style production).',
+			'Use TLMF with a recalled measurement to check whether two luminaires can light the same scene.',
+			'The LM3 resolves only six bands, so a live Qa is an estimate; a simulated illuminant uses its full spectrum.',
+		],
+	},
+	tlDelta: {
+		title: 'TLCI patch ΔE',
+		jp: '色差',
+		about: 'The CIEDE2000 colour difference of each ColorChecker patch between the test and reference luminaire, through the standard camera and display.',
+		read: [
+			'Bars are numbered as the chart, left to right and top to bottom; empty bars are not counted in Qa.',
+			'The dashed blue line is ΔE 3.16, where Qa is 50; the solid line is ΔE*a, the fourth-power mean that gives Qa, so the worst patches weigh the most.',
+		],
+		use: ['Find the colours that pull Qa down: skin tones are patches 1 and 2.'],
+	},
+	tlAdvice: {
+		title: 'Colourist’s advice',
+		jp: '色補正',
+		about: 'How much a colourist would have to correct each of twelve hue sectors to make the test luminaire match the reference, after EBU Tech 3355.',
+		read: [
+			'Plus means increase lightness or chroma, or rotate hue anticlockwise (red towards yellow, green towards cyan); minus the opposite. Each sign is about a sixth of ΔE 3.16; 0 means no correction.',
+			'Greyed rows have no patch of their own and are interpolated from their neighbours.',
+		],
+		use: ['Many signs in one sector tell which colours to watch on set, or which grade to prepare.'],
+	},
 } satisfies Record<string, GraphHelpEntry>;
