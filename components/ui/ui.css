@@ -1798,6 +1798,56 @@
 	min-height: 44px;
 	font-size: 18px;
 }
+/* the filter stack: stops + fraction + add on one row, the stacked filters as removable chips */
+.olm-exposure-filters {
+	grid-column: 1 / -1;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	gap: 6px;
+}
+.olm-exposure-filters > legend {
+	padding: 0;
+	margin-bottom: 10px;
+}
+.olm-exposure-filters-total {
+	color: var(--olm-live);
+	font-variant-numeric: tabular-nums;
+}
+.olm-exposure-filter-add {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 8px;
+}
+.olm-exposure-filter-add .olm-select {
+	width: auto;
+	min-width: 0;
+	margin: 0;
+}
+.olm-exposure-filter-add .eu-select-trigger {
+	width: 100%;
+	min-height: 44px;
+	font-size: 18px;
+}
+.olm-exposure-filter-add .olm-icon-btn {
+	width: 44px;
+	height: 44px;
+}
+.olm-exposure-filter-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.olm-exposure-filter-list .eu-btn {
+	min-height: 36px;
+	font-variant-numeric: tabular-nums;
+}
 /* a narrow settings column: "Aperture" / "Shutter" (the group is named Priority) */
 @container exposure-controls (max-width: 320px) {
 	.olm-exposure-controls .olm-seg-long {

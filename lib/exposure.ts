@@ -73,3 +73,26 @@ export function calcShutter(ev: number, fstop: number): number {
 export function calcFstop(ev: number, shutter: number): number {
 	return Math.sqrt(shutter * 2 ** ev);
 }
+
+/**
+ * Filters in front of the lens (ND, colour correction or any other) are counted in sixths of a
+ * stop: whole stops plus ⅓, ½ or ⅔, and any sum of those, are whole numbers of sixths.
+ */
+const sixthGlyphs = ['', '⅙', '⅓', '½', '⅔', '⅚'];
+
+/** A filter's or a stack's light loss in stops: "1", "⅔", "2½", "0". */
+export function formatStops(sixths: number): string {
+	const whole = Math.floor(sixths / 6);
+	const frac = sixthGlyphs[sixths % 6];
+	return whole ? `${whole}${frac}` : frac || '0';
+}
+
+/** The ND optical density that loses this much light: 0.3 a stop. */
+export function stopsToDensity(sixths: number): number {
+	return (sixths / 6) * Math.log10(2);
+}
+
+/** The filter factor: how many times more exposure the filter needs. */
+export function stopsToFactor(sixths: number): number {
+	return 2 ** (sixths / 6);
+}
