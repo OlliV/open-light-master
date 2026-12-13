@@ -5,6 +5,7 @@ import Title from 'components/Title';
 import {
 	Button,
 	ChartBox,
+	Jp,
 	Page,
 	Segmented,
 	Stack,
@@ -17,7 +18,7 @@ import { chartColors } from 'lib/chartTheme';
 import { calcFft, type FlickerRisk, flickerRisk, ieee1789 } from 'lib/flicker';
 import { useGlobalState } from 'lib/global';
 import { RefreshCw } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 /** Sampling resolution: number of samples to read for each setting. */
 const sampling = { low: 146, medium: 25, high: 11 } as const;
@@ -93,13 +94,42 @@ function typedArrayMax(arr: TypedArray): number {
 	return max;
 }
 
+/**
+ * A chart on the scope with a caption above it, English and Japanese as on the CRI phase plot,
+ * and an optional status at the right of the caption row.
+ */
+function ScopeChart({
+	caption,
+	jp,
+	status,
+	children,
+}: {
+	caption: string;
+	jp: string;
+	status?: ReactNode;
+	children: ReactNode;
+}) {
+	return (
+		<div className="olm-chart-frame">
+			<div className="olm-chart-head">
+				<span className="olm-chart-cap">
+					{caption}
+					<Jp className="olm-chart-cap-jp">{jp}</Jp>
+				</span>
+				{status}
+			</div>
+			<ChartBox>{children}</ChartBox>
+		</div>
+	);
+}
+
 const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: number; setFc: (fc: number) => void }) => {
 	const data: Float32Array = useMemo(() => calcFft(wave), [wave]);
 	const unitMul = freqDiv > 26 ? 1 : 1 / 1000;
 	useEffect(() => setFc((1e3 * data.indexOf(typedArrayMax(data.subarray(1)))) / freqDiv), [freqDiv, setFc, data]);
 
 	return (
-		<ChartBox>
+		<ScopeChart caption="Spectrum" jp="周波数分析">
 			<Line
 				data={{
 					labels: Array.from({ length: data?.length || 0 }, (_, i) => i),
@@ -162,7 +192,7 @@ const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: numbe
 					},
 				}}
 			/>
-		</ChartBox>
+		</ScopeChart>
 	);
 };
 
@@ -177,7 +207,7 @@ const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) =
 	}, [wave, freqDiv]);
 
 	return (
-		<ChartBox>
+		<ScopeChart caption="Waveform" jp="波形">
 			<Line
 				data={{
 					datasets: [
@@ -239,15 +269,21 @@ const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) =
 					},
 				}}
 			/>
-		</ChartBox>
+		</ScopeChart>
 	);
 };
 
 /** IEEE 1789 risk zones: the plate tone, its label, and the zone's line and fill on the chart. */
-const riskZones: Record<FlickerRisk, { tone: StatusTone; label: string; line: string; fill: string }> = {
-	none: { tone: 'ok', label: 'No risk', line: chartColors.muted, fill: 'rgba(159, 159, 169, 0.12)' },
-	low: { tone: 'warn', label: 'Low risk', line: chartColors.live, fill: 'rgba(213, 180, 101, 0.14)' },
-	high: { tone: 'alert', label: 'High risk', line: chartColors.alert, fill: 'rgba(224, 54, 28, 0.14)' },
+const riskZones: Record<FlickerRisk, { tone: StatusTone; label: string; jp: string; line: string; fill: string }> = {
+	none: { tone: 'ok', label: 'No risk', jp: '影響なし', line: chartColors.muted, fill: 'rgba(159, 159, 169, 0.12)' },
+	low: { tone: 'warn', label: 'Low risk', jp: '低リスク', line: chartColors.live, fill: 'rgba(213, 180, 101, 0.14)' },
+	high: {
+		tone: 'alert',
+		label: 'High risk',
+		jp: '高リスク',
+		line: chartColors.alert,
+		fill: 'rgba(224, 54, 28, 0.14)',
+	},
 };
 
 const riskModMin = 0.01; // %
@@ -272,7 +308,17 @@ const FlickerRiskChart = ({ fc, mod }: { fc: number; mod: number }) => {
 	const risk = measured ? flickerRisk(fc, mod) : undefined;
 
 	return (
-		<ChartBox>
+		<ScopeChart
+			caption="Risk · IEEE 1789"
+			jp="明滅危険度"
+			status={
+				risk && (
+					<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
+						{riskZones[risk].label}
+					</StatusPlate>
+				)
+			}
+		>
 			<Line
 				data={{
 					datasets: [
@@ -386,12 +432,7 @@ const FlickerRiskChart = ({ fc, mod }: { fc: number; mod: number }) => {
 					},
 				}}
 			/>
-			{risk && (
-				<div className="olm-chart-status">
-					<StatusPlate tone={riskZones[risk].tone}>{riskZones[risk].label}</StatusPlate>
-				</div>
-			)}
-		</ChartBox>
+		</ScopeChart>
 	);
 };
 

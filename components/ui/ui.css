@@ -1430,7 +1430,8 @@
 }
 .olm-instrument-screen .olm-carousel-track,
 .olm-instrument-screen .olm-carousel-slide,
-.olm-instrument-screen .olm-carousel-slide > .olm-chart {
+.olm-instrument-screen .olm-carousel-slide > .olm-chart,
+.olm-instrument-screen .olm-carousel-slide > .olm-chart-frame {
 	height: 100%;
 }
 .olm-instrument-screen .olm-carousel-dots {
@@ -1991,12 +1992,38 @@
 	position: relative;
 	width: 100%;
 }
-/* A status plate over a chart's top-right corner, level with its legend. */
-.olm-chart-status {
-	position: absolute;
-	top: 0;
-	right: 0;
-	pointer-events: none;
+/* A captioned chart: the caption row (and any status plate) above, the chart filling the rest. */
+.olm-chart-frame {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.olm-chart-frame > .olm-chart {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.olm-chart-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 22px;
+}
+/* as the CRI phase plot's caption: small tracked grey capitals, the Japanese after it */
+.olm-chart-cap {
+	font:
+		500 11px / 1 var(--eva-geist),
+		ui-sans-serif,
+		system-ui,
+		sans-serif;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--eu-muted);
+	white-space: nowrap;
+}
+.olm-chart-cap-jp {
+	font-size: 11px;
+	color: var(--fx-grey-mid, var(--eu-muted));
 }
 
 /* CRI phase plot: EVA-UI's EvaPhasePlot, centred in the scope's square screen */
