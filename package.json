@@ -11,7 +11,8 @@
     "clean": "rm -rf .next",
     "start": "NEXT_TELEMETRY_DISABLED=${NEXT_TELEMETRY_DISABLED:-1} next start",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test 'test/**/*.test.ts'"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.24",
@@ -36,6 +37,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/web-bluetooth": "0.0.22",
+    "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
   "overrides": {

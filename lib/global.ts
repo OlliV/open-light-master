@@ -2,6 +2,7 @@ import { setSfxEnabled } from 'components/evangelion/sfx';
 import { useMemo } from 'react';
 import { createGlobalState } from 'react-hooks-global-state';
 import type { Paired } from './ble';
+import type { FlickerResult } from './flicker';
 
 export type LM3Measurement = {
 	// corrected
@@ -76,14 +77,7 @@ export type GlobalState = {
 	running: boolean;
 	// Reported values
 	res_lm_measurement: LM3Measurement;
-	res_lm_freq: {
-		CCT: number;
-		Lux: number;
-		fluDepth: number;
-		flickerIndex: number;
-		freqDiv: number;
-		wave: readonly number[];
-	};
+	res_lm_freq: FlickerResult;
 	res_battery_level: number;
 	/**
 	 * Wavelengths (nm) of the sensor channels that are saturated in the latest measurement.
@@ -130,10 +124,21 @@ const initialState: GlobalState = {
 	res_lm_freq: {
 		CCT: 0,
 		Lux: 0,
+		detected: false,
+		peakRatio: 0,
 		fluDepth: 0,
+		modLimit: Number.NaN,
 		flickerIndex: 0,
+		fc: Number.NaN,
+		fcBelow: Number.NaN,
+		fcMethod: 'none',
+		cycles: Number.NaN,
+		n: 0,
 		freqDiv: 1,
+		auto: false,
+		warnings: [],
 		wave: [],
+		raw: [],
 	},
 	res_battery_level: -1,
 	res_lm_saturated: [],

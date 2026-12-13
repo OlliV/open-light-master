@@ -2021,6 +2021,25 @@
 	color: var(--eu-muted);
 	white-space: nowrap;
 }
+.olm-chart-plates {
+	display: flex;
+	gap: 6px;
+}
+/* how a reading was taken, and its caveats (warn) or what went wrong (alert) */
+.olm-chart-note {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--eu-muted);
+}
+.olm-chart-note p {
+	margin: 0;
+}
+.olm-chart-note [data-tone="warn"] {
+	color: var(--olm-live);
+}
+.olm-chart-note [data-tone="alert"] {
+	color: var(--eu-alert);
+}
 .olm-chart-cap-jp {
 	font-size: 11px;
 	color: var(--fx-grey-mid, var(--eu-muted));

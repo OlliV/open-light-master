@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build", "!next-env.d.ts", "!components/evangelion"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!.next",
+      "!dist",
+      "!build",
+      "!next-env.d.ts",
+      "!components/evangelion",
+      "!test/fixtures"
+    ]
   },
   "formatter": {
     "enabled": true,

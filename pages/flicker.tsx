@@ -5,6 +5,7 @@ import Title from 'components/Title';
 import {
 	Button,
 	ChartBox,
+	IconButton,
 	Jp,
 	Page,
 	Segmented,
@@ -15,27 +16,39 @@ import {
 	TextField,
 } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
-import { calcFft, type FlickerRisk, flickerRisk, ieee1789 } from 'lib/flicker';
+import downloadBlob from 'lib/download_blob';
+import {
+	calcFft,
+	type FlickerResult,
+	type FlickerRisk,
+	type FlickerWarning,
+	flickerRisk,
+	ieee1789,
+	measureFlickerAuto,
+	nyquist,
+	type SamplingMode,
+	samplingModes,
+} from 'lib/flicker';
 import { useGlobalState } from 'lib/global';
-import { RefreshCw } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Download, RefreshCw } from 'lucide-react';
+import { type ReactNode, useMemo, useState } from 'react';
 
-/** Sampling resolution: number of samples to read for each setting. */
-const sampling = { low: 146, medium: 25, high: 11 } as const;
-type Sampling = keyof typeof sampling;
+type Mode = 'auto' | SamplingMode;
 
-function SamplingControl({ onChange }: { onChange: (n: number) => void }) {
-	const [value, setValue] = useState<Sampling>('low');
+const modeLabels: Record<number, string> = {
+	[samplingModes.low]: 'Low',
+	[samplingModes.medium]: 'Medium',
+	[samplingModes.high]: 'High',
+};
 
+function SamplingControl({ value, onChange }: { value: Mode; onChange: (m: Mode) => void }) {
 	return (
-		<Segmented<Sampling>
+		<Segmented<Mode>
 			label="Sampling"
 			value={value}
-			onValueChange={(v) => {
-				setValue(v);
-				onChange(sampling[v]);
-			}}
+			onValueChange={onChange}
 			options={[
+				{ value: 'auto', label: 'Auto' },
 				{ value: 'low', label: 'Low' },
 				{ value: 'medium', label: 'Medium' },
 				{ value: 'high', label: 'High' },
@@ -44,54 +57,114 @@ function SamplingControl({ onChange }: { onChange: (n: number) => void }) {
 	);
 }
 
-function Control({ n }: { n: number }) {
+function Control({ mode, onError }: { mode: Mode; onError: (message: string | null) => void }) {
 	const [lm3] = useGlobalState('lm3');
-	const [meas] = useGlobalState('res_lm_freq');
+	const [, setResult] = useGlobalState('res_lm_freq');
 	const [working, setWorking] = useState(false);
 
-	useEffect(() => {
-		setWorking(!lm3);
-	}, [meas, lm3]);
+	const measure = async () => {
+		setWorking(true);
+		onError(null);
+		try {
+			const capture = (n: number): Promise<FlickerResult> => lm3.readFreq(0, n);
+			setResult(await (mode === 'auto' ? measureFlickerAuto(capture) : capture(samplingModes[mode])));
+		} catch (e) {
+			onError(e instanceof Error ? e.message : String(e));
+		} finally {
+			setWorking(false);
+		}
+	};
 
 	return (
 		<Button
 			variant="primary"
 			icon={<RefreshCw />}
 			aria-label="Measure flicker"
-			disabled={working}
-			onClick={() => {
-				setWorking(true);
-				lm3.readFreq(0, n);
-			}}
+			disabled={!lm3 || working}
+			onClick={measure}
 		>
 			Measure
 		</Button>
 	);
 }
 
-type TypedArray =
-	| Int8Array
-	| Uint8Array
-	| Uint8ClampedArray
-	| Int16Array
-	| Uint16Array
-	| Int32Array
-	| Uint32Array
-	| Float32Array
-	| Float64Array;
-//| BigInt64Array
-//| BigUint64Array;
+/**
+ * Save the latest measurement's raw captures (ADC counts before the dark offset and lux scaling)
+ * as JSON, with the results computed from them: data for checking offsets and noise.
+ */
+function DownloadRaw() {
+	const [result] = useGlobalState('res_lm_freq');
+	const { raw, wave, ...summary } = result;
 
-function typedArrayMax(arr: TypedArray): number {
-	let max: number = arr.length > 0 ? arr[0] : -Infinity;
+	return (
+		<IconButton
+			label="Download raw capture data"
+			disabled={raw.length === 0}
+			onClick={() => {
+				const exported = new Date().toISOString();
+				const json = JSON.stringify({ exported, result: summary, captures: raw });
+				const stamp = exported.replace(/[:.]/g, '-');
+				downloadBlob(new Blob([json], { type: 'application/json' }), `flicker-raw-${stamp}.json`);
+			}}
+		>
+			<Download />
+		</IconButton>
+	);
+}
 
-	for (const v of arr) {
-		if (v > max) {
-			max = v;
-		}
-	}
+/** What each warning means for the reading, and what to do about it. */
+const warningTexts: Record<FlickerWarning, (r: FlickerResult) => string> = {
+	'few-cycles': (r) =>
+		`Only ${r.cycles.toFixed(1)} cycles captured: fc and the flicker index are rough.${advice(r, 'low')}`,
+	'too-slow': (r) =>
+		`The flicker is slower than ${Math.round(r.fcBelow)} Hz: this capture is too short to time it.${advice(r, 'low')}`,
+	'near-nyquist': (r) =>
+		`fc is near this mode's ${(nyquist(r.freqDiv) / 1e3).toFixed(1)} kHz limit: the light may flicker faster.${advice(r, 'high')}`,
+	'modes-disagree': () => 'Low and Medium disagree on fc: the light flickers above 3.4 kHz. Showing Medium.',
+};
 
-	return max;
+/**
+ * Which mode to try instead: only after a manual reading in another mode. Auto has already
+ * picked the best mode it could, and the mode named is the one that was used.
+ */
+function advice(r: FlickerResult, better: SamplingMode) {
+	return r.auto || r.n === samplingModes[better] ? '' : ` Use Auto or ${modeLabels[samplingModes[better]]}.`;
+}
+
+/** Whether a reading shows flicker, shows none, or is too dark to tell (or there is none yet). */
+type Verdict = 'idle' | 'flicker' | 'no-flicker' | 'too-dark';
+
+function verdictOf(r: FlickerResult): Verdict {
+	if (r.wave.length === 0) return 'idle';
+	if (r.detected) return 'flicker';
+	// the detection limit is meaningless when hardly any light reaches the sensor
+	return r.modLimit < 99.5 ? 'no-flicker' : 'too-dark';
+}
+
+/** How the reading was taken: the mode (and that Auto chose it), its range, and what it found. */
+function captureSummary(r: FlickerResult) {
+	const mode = modeLabels[r.n] ?? `n=${r.n}`;
+	const range = nyquist(r.freqDiv) / 1e3;
+	const found = {
+		idle: '',
+		'too-dark': 'too dark to judge flicker',
+		'no-flicker': `no flicker above ${r.modLimit.toFixed(r.modLimit < 1 ? 2 : 1)} %`,
+		flicker:
+			r.fcMethod === 'none'
+				? `slower than ${Math.round(r.fcBelow)} Hz`
+				: `${r.cycles.toFixed(1)} cycles${r.fcMethod === 'crossings' ? ', timed' : ''}`,
+	}[verdictOf(r)];
+	return `${r.auto ? 'Auto → ' : ''}${mode} · up to ${range.toFixed(range < 10 ? 1 : 0)} kHz · ${found}`;
+}
+
+/**
+ * A short manual capture can fall between the switches of slow flicker: say so when one finds
+ * none. Auto always looks with Low as well.
+ */
+function shortCaptureHint(r: FlickerResult) {
+	return verdictOf(r) === 'no-flicker' && !r.auto && r.n !== samplingModes.low
+		? 'Slow flicker can fall between the switches in a capture this short. Use Auto or Low to be sure.'
+		: null;
 }
 
 /**
@@ -102,11 +175,14 @@ function ScopeChart({
 	caption,
 	jp,
 	status,
+	note,
 	children,
 }: {
 	caption: string;
 	jp: string;
 	status?: ReactNode;
+	/** lines under the caption row: how the reading was taken, and any caveats */
+	note?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
@@ -118,15 +194,15 @@ function ScopeChart({
 				</span>
 				{status}
 			</div>
+			{note && <div className="olm-chart-note">{note}</div>}
 			<ChartBox>{children}</ChartBox>
 		</div>
 	);
 }
 
-const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: number; setFc: (fc: number) => void }) => {
+const FFT = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
 	const data: Float32Array = useMemo(() => calcFft(wave), [wave]);
 	const unitMul = freqDiv > 26 ? 1 : 1 / 1000;
-	useEffect(() => setFc((1e3 * data.indexOf(typedArrayMax(data.subarray(1)))) / freqDiv), [freqDiv, setFc, data]);
 
 	return (
 		<ScopeChart caption="Spectrum" jp="周波数分析">
@@ -294,8 +370,23 @@ const riskFreqMin = 1; // Hz
  * IEEE 1789 risk chart: the measured modulation depth against the flicker frequency, on the
  * standard's log-log plane with its no-observable-effect and low-risk boundaries.
  */
-const FlickerRiskChart = ({ fc, mod }: { fc: number; mod: number }) => {
-	const measured = Number.isFinite(fc) && Number.isFinite(mod) && fc > 0;
+const FlickerRiskChart = ({
+	verdict,
+	fc,
+	fcBelow,
+	mod,
+	note,
+	unsure,
+}: {
+	verdict: Verdict;
+	fc: number;
+	/** flicker too slow to time is below this frequency [Hz] */
+	fcBelow: number;
+	mod: number;
+	note?: ReactNode;
+	unsure: boolean;
+}) => {
+	const measured = verdict === 'flicker' && Number.isFinite(fc) && Number.isFinite(mod) && fc > 0;
 	// High sampling resolves flicker well above 10 kHz: widen the axis to the next decade.
 	const freqMax = measured && fc > 1e4 ? 10 ** Math.ceil(Math.log10(fc)) : 1e4;
 	const clampMod = (v: number) => Math.min(Math.max(v, riskModMin), riskModMax);
@@ -305,19 +396,41 @@ const FlickerRiskChart = ({ fc, mod }: { fc: number; mod: number }) => {
 		corners.map((f, i) => ({ x: f, y: clampMod(limit(i === 1 ? 89.999 : f)) }));
 	const noel = boundary(ieee1789.noel);
 	const lowRisk = boundary(ieee1789.lowRisk);
-	const risk = measured ? flickerRisk(fc, mod) : undefined;
+	// Slower flicker only has stricter limits: if it is high risk at the bound, it is high risk.
+	const riskBelow = verdict === 'flicker' && Number.isFinite(fcBelow) ? flickerRisk(fcBelow, mod) : undefined;
+	const risk = measured ? flickerRisk(fc, mod) : riskBelow === 'high' ? riskBelow : undefined;
 
 	return (
 		<ScopeChart
 			caption="Risk · IEEE 1789"
 			jp="明滅危険度"
 			status={
-				risk && (
-					<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
-						{riskZones[risk].label}
-					</StatusPlate>
+				verdict !== 'idle' && (
+					<span className="olm-chart-plates">
+						{verdict === 'no-flicker' && (
+							<StatusPlate tone="ok" jp="明滅なし">
+								No flicker
+							</StatusPlate>
+						)}
+						{verdict === 'too-dark' && (
+							<StatusPlate tone="neutral" jp="暗すぎ">
+								Too dark
+							</StatusPlate>
+						)}
+						{verdict === 'flicker' && unsure && (
+							<StatusPlate tone="warn" jp="要確認">
+								Check
+							</StatusPlate>
+						)}
+						{risk && (
+							<StatusPlate tone={riskZones[risk].tone} jp={riskZones[risk].jp}>
+								{riskZones[risk].label}
+							</StatusPlate>
+						)}
+					</span>
 				)
 			}
+			note={note}
 		>
 			<Line
 				data={{
@@ -441,23 +554,49 @@ function reading(v: number, digits = 0) {
 	return Number.isFinite(v) ? v.toFixed(digits) : '—';
 }
 
-function Readouts({ CCT, Lux, flickerIndex, fluDepth, fc }) {
+function Readouts({ r }: { r: FlickerResult }) {
+	const verdict = verdictOf(r);
+	const flicker = verdict === 'flicker';
+	// Without detected flicker the computed modulation is the noise's: give the limit instead.
+	const mod = flicker
+		? reading(r.fluDepth, 1)
+		: verdict === 'no-flicker'
+			? `<${reading(r.modLimit, r.modLimit < 1 ? 2 : 1)}`
+			: '—';
+	const fc = !flicker ? '—' : Number.isFinite(r.fc) ? reading(r.fc, r.fc < 100 ? 1 : 0) : `<${reading(r.fcBelow)}`;
 	return (
 		<>
-			<TextField label="CCT" readOnly value={reading(CCT)} end="K" />
-			<TextField label="Illuminance" readOnly value={reading(Lux)} end="lx" />
+			<TextField label="CCT" readOnly value={reading(verdict === 'idle' ? Number.NaN : r.CCT)} end="K" />
+			<TextField label="Illuminance" readOnly value={reading(verdict === 'idle' ? Number.NaN : r.Lux)} end="lx" />
 			{/* a ratio from 0 to 1: rounding it to an integer would only ever show 0 or 1 */}
-			<TextField label="Flicker index" readOnly value={reading(flickerIndex, 3)} />
-			<TextField label="Mod. depth" readOnly value={reading(fluDepth, 1)} end="%" />
-			<TextField label="fc" readOnly value={reading(fc)} end="Hz" />
+			<TextField label="Flicker index" readOnly value={flicker ? reading(r.flickerIndex, 3) : '—'} />
+			<TextField label="Mod. depth" readOnly value={mod} end="%" />
+			<TextField label="fc" readOnly value={fc} end="Hz" />
 		</>
 	);
 }
 
 export default function Flicker() {
 	const [data] = useGlobalState('res_lm_freq');
-	const [n, setN] = useState(146);
-	const [fc, setFc] = useState(0);
+	const [mode, setMode] = useState<Mode>('auto');
+	const [error, setError] = useState<string | null>(null);
+	const verdict = verdictOf(data);
+	const hint = shortCaptureHint(data);
+	const note = error ? (
+		<p data-tone="alert">{error}</p>
+	) : (
+		verdict !== 'idle' && (
+			<>
+				<p>{captureSummary(data)}</p>
+				{hint && <p>{hint}</p>}
+				{data.warnings.map((w) => (
+					<p key={w} data-tone="warn">
+						{warningTexts[w](data)}
+					</p>
+				))}
+			</>
+		)
+	);
 
 	return (
 		// Fills the viewport with the same panel layout as WB: readouts, square scope (the FFT),
@@ -468,28 +607,29 @@ export default function Flicker() {
 			<Surface pad={false} className="olm-instrument" data-panel="flicker">
 				<div className="olm-instrument-grid">
 					<div className="olm-instrument-readouts">
-						<Readouts
-							CCT={data.CCT}
-							Lux={data.Lux}
-							flickerIndex={data.flickerIndex}
-							fluDepth={data.fluDepth}
-							// no dominant frequency before there is a wave to analyse
-							fc={data.wave.length ? fc : Number.NaN}
-						/>
+						<Readouts r={data} />
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<FlickerRiskChart fc={data.wave.length ? fc : Number.NaN} mod={data.fluDepth} />
+								<FlickerRiskChart
+									verdict={verdict}
+									fc={data.fc}
+									fcBelow={data.fcBelow}
+									mod={data.fluDepth}
+									note={note}
+									unsure={data.warnings.length > 0}
+								/>
 								<Wave wave={data.wave} freqDiv={data.freqDiv} />
-								<FFT wave={data.wave} freqDiv={data.freqDiv} setFc={setFc} />
+								<FFT wave={data.wave} freqDiv={data.freqDiv} />
 							</Carousel>
 						</div>
 					</div>
 					<div className="olm-instrument-controls">
 						<Stack direction="row" gap={8} align="flex-end" role="group" aria-label="Flicker measurement">
-							<SamplingControl onChange={setN} />
-							<Control n={n} />
+							<SamplingControl value={mode} onChange={setMode} />
+							<Control mode={mode} onError={setError} />
+							<DownloadRaw />
 						</Stack>
 					</div>
 				</div>

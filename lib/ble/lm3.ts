@@ -1,7 +1,7 @@
 import { XYZ2xy, xy2uv } from 'lib/CIEConv';
 import calcCCT from 'lib/cct';
 import calcDuv from 'lib/duv';
-import { calcFlicker } from 'lib/flicker';
+import { analyseFlicker, type FlickerResult } from 'lib/flicker';
 import calcTint from 'lib/tint';
 import { getGlobalState, setGlobalState } from '../global';
 
@@ -373,19 +373,28 @@ export async function createLm3(server: BluetoothRemoteGATTServer) {
 				setGlobalState('res_lm_saturated', res.saturated);
 			}
 		} else if (code === PROTO_RES_FREQ) {
-			if (data[12] >= 4) {
-				console.log('wat?');
+			const page = data[12];
+			if (page >= 4 || !pendingFreq) {
+				console.log(page >= 4 ? 'wat?' : 'Unexpected flicker data');
 				return;
 			}
-			const len = data[12] === 3 ? 61 : 65;
-			const wave = parseWave(data.subarray(12), len);
-
-			waveData.x.push(...wave);
-			if (len === 61) {
+			// Pages 0-2 hold 260 samples, page 3 the last 244: place each by its number.
+			const wave = parseWave(data.subarray(12), page === 3 ? 61 : 65);
+			wave.forEach((xn, i) => {
+				waveData.x[page * 260 + i] = xn;
+			});
+			if (page === 3) {
 				waveData.sRange = data[13];
 				// Some of the values retrieved this way are totally incorrect but CCT and Lux are good.
 				const { CCT, Lux } = parseMeasurementData(data.slice(11).slice(2), prevMeas, 0, calData.kSensor).result;
-				calcFlicker(waveData, CCT, Lux, calData.kSensor);
+				const done = pendingFreq;
+				pendingFreq = null;
+				clearTimeout(done.timer);
+				try {
+					done.resolve(analyseFlicker(waveData, CCT, Lux));
+				} catch (e) {
+					done.reject(e);
+				}
 			}
 		} else if (code === PROTO_RES_READ_M3) {
 			// response to readM3: M3 Matrix
@@ -431,14 +440,34 @@ export async function createLm3(server: BluetoothRemoteGATTServer) {
 		x: number[];
 	} = { n: 0, sRange: 0, x: [] };
 
-	const readFreq = async (a: number, n: number) => {
-		if (measTim && getGlobalState('running')) {
-			throw new Error('The measurement loop must be paused first');
-		}
+	let pendingFreq: {
+		resolve: (r: FlickerResult) => void;
+		reject: (e: unknown) => void;
+		timer: ReturnType<typeof setTimeout>;
+	} | null = null;
 
-		waveData = { n, sRange: NaN, x: [] };
-		await sendCommand(PROTO_REQ_FREQ, [a, (n & 0xff00) >> 8, n & 0xff]);
-	};
+	/** Capture 1024 flicker samples with sample period parameter `n`; resolves with the analysis. */
+	const readFreq = (a: number, n: number) =>
+		new Promise<FlickerResult>((resolve, reject) => {
+			if (measTim && getGlobalState('running')) {
+				throw new Error('The measurement loop must be paused first');
+			}
+			if (pendingFreq) {
+				throw new Error('A flicker capture is already running');
+			}
+
+			waveData = { n, sRange: Number.NaN, x: [] };
+			const timer = setTimeout(() => {
+				pendingFreq = null;
+				reject(new Error('Flicker capture timed out'));
+			}, 10000);
+			pendingFreq = { resolve, reject, timer };
+			sendCommand(PROTO_REQ_FREQ, [a, (n & 0xff00) >> 8, n & 0xff]).catch((e) => {
+				clearTimeout(timer);
+				pendingFreq = null;
+				reject(e);
+			});
+		});
 
 	return {
 		startNotifications: () => txCharacteristic.startNotifications(),
