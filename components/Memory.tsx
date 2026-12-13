@@ -6,6 +6,7 @@ import { getDateTime } from 'lib/locale';
 import { calcRefMeas } from 'lib/spd';
 import * as std from 'lib/spdIlluminants';
 import { ChevronLeft, ChevronRight, MemoryStick, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
@@ -339,6 +340,9 @@ export function MemorySettings() {
 			actions={
 				<>
 					<ActionButton onClick={() => setOpenAdd(true)}>Add illuminant</ActionButton>
+					<Link href="/report" className="olm-report-link">
+						Report
+					</Link>
 					<span className="olm-settings-hint">Ticked entries are compared on the measurement pages.</span>
 				</>
 			}
