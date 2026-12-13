@@ -2,18 +2,21 @@ import Carousel from 'components/Carousel';
 import { Line } from 'components/Chart';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
+import { type CursorSlot, cursorAnnotations, useTraceCursors } from 'components/TraceCursors';
 import {
 	Button,
 	ChartBox,
 	IconButton,
 	Jp,
 	Page,
+	PanelButton,
 	Segmented,
 	Stack,
 	StatusPlate,
 	type StatusTone,
 	Surface,
 	TextField,
+	Toggle,
 } from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
 import downloadBlob from 'lib/download_blob';
@@ -200,151 +203,470 @@ function ScopeChart({
 	);
 }
 
+/** Cursor and marker colours: the first the foreground, the second the second-series blue. */
+const cursorColors = [chartColors.ink, chartColors.blue] as const;
+
+/** Illuminance to show: whole lux from 100 lx up, one decimal from 1 lx, two figures below. */
+const luxText = (v: number) =>
+	Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 || v === 0 ? v.toFixed(1) : v.toPrecision(2);
+
+/** A frequency in Hz below 1 kHz, in kHz above. */
+const freqText = (f: number) => (Math.abs(f) < 1000 ? `${f.toFixed(1)} Hz` : `${(f / 1e3).toFixed(2)} kHz`);
+
+/** A cursor's or marker's name in its own colour. */
+function CursorTag({ slot, children }: { slot: CursorSlot; children: string }) {
+	return (
+		<span className="olm-cursor-tag" data-slot={slot}>
+			{children}
+		</span>
+	);
+}
+
+/**
+ * The bins of the spectrum's peaks, tallest first (bin 0, the removed DC, excluded). As a spectrum
+ * analyser's peak search, a peak must clear a threshold, 3× (9.5 dB) the spectrum's median, its
+ * noise floor, and an excursion: it must stand 3 dB above the dips on either side before the trace
+ * climbs higher again. So the searches step to low peaks but not along noise. When none
+ * qualifies, the tallest point is the one peak.
+ */
+function spectrumPeaks(mag: Float32Array) {
+	const threshold = 3 * Array.from(mag.subarray(1)).sort((a, b) => a - b)[(mag.length - 1) >> 1];
+	const peaks: number[] = [];
+	let top = 1;
+	for (let k = 1; k < mag.length; k++) {
+		if (mag[k] > mag[top]) top = k;
+		const isPeak = mag[k] > mag[k - 1] && (k + 1 === mag.length || mag[k] >= mag[k + 1]);
+		if (!isPeak || mag[k] <= threshold) continue;
+		let left = mag[k];
+		for (let j = k - 1; j >= 1 && mag[j] <= mag[k]; j--) left = Math.min(left, mag[j]);
+		let right = mag[k];
+		for (let j = k + 1; j < mag.length && mag[j] <= mag[k]; j++) right = Math.min(right, mag[j]);
+		if (mag[k] >= Math.SQRT2 * Math.max(left, right)) peaks.push(k);
+	}
+	return peaks.length ? peaks.sort((a, b) => mag[b] - mag[a]) : [top];
+}
+
+/**
+ * The keys of a pair of cursors or markers: one to choose each (lit when chosen), then any
+ * searches. Always shown, and disabled while the cursors are off, so the plot never moves.
+ */
+function CursorKeys({
+	labels,
+	active,
+	onChoose,
+	disabled,
+	children,
+}: {
+	labels: readonly [string, string];
+	active: CursorSlot;
+	onChoose: (slot: CursorSlot) => void;
+	disabled: boolean;
+	children?: ReactNode;
+}) {
+	return (
+		<div className="olm-cursor-keys">
+			{([0, 1] as const).map((slot) => (
+				<Toggle
+					key={slot}
+					size="small"
+					led
+					disabled={disabled}
+					pressed={!disabled && active === slot}
+					onPressedChange={() => onChoose(slot)}
+					title={`Choose ${labels[slot]}`}
+				>
+					<CursorTag slot={slot}>{labels[slot]}</CursorTag>
+				</Toggle>
+			))}
+			{children && <span className="olm-cursor-keys-gap" aria-hidden />}
+			{children}
+		</div>
+	);
+}
+
+/**
+ * Spectrum-analyser markers on the spectrum: where they are, and M2 relative to M1. Levels are
+ * the amplitude of each frequency component in lux; the ratio is in dB of amplitude.
+ */
+function MarkerReadout({ f, m }: { f: readonly [number, number]; m: readonly [number, number] }) {
+	const db = m[0] > 0 && m[1] > 0 ? 20 * Math.log10(m[1] / m[0]) : Number.NaN;
+	const df = f[1] - f[0];
+	return (
+		<>
+			<p>
+				<CursorTag slot={0}>M1</CursorTag> {freqText(f[0])} · {luxText(m[0])} lx{'  '}
+				<CursorTag slot={1}>M2</CursorTag> {freqText(f[1])} · {luxText(m[1])} lx
+			</p>
+			<p>
+				Δf {df < 0 ? '−' : ''}
+				{freqText(Math.abs(df))} · M2/M1{' '}
+				{Number.isFinite(db) ? `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB` : '—'}
+			</p>
+		</>
+	);
+}
+
+/**
+ * The spectrum: the amplitude of each frequency component of the flicker, in lux.
+ *
+ * With markers on, two markers (M1, M2) sit on the trace, as on a spectrum analyser. They start on
+ * the two tallest peaks. The M1 and M2 keys choose the marker the searches move: Peak to the
+ * tallest peak, ‹ Peak and Peak › to the nearest peak at a lower or higher frequency (an
+ * analyser's Next Pk Left and Right). Drag a marker, or click or tap to bring the nearer one there;
+ * from the keyboard, 1 and 2 choose it, the arrow keys move it a bin at a time (ten with Shift),
+ * and P, [ and ] search.
+ */
 const FFT = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
 	const data: Float32Array = useMemo(() => calcFft(wave), [wave]);
+	const bins = wave.length ? data.length : 0;
+	const binHz = 1e3 / freqDiv;
 	const unitMul = freqDiv > 26 ? 1 : 1 / 1000;
+	const peaks = useMemo(() => (bins ? spectrumPeaks(data) : []), [data, bins]);
+	const [markersOn, setMarkersOn] = useState(false);
+
+	const toPeak = (slot: CursorSlot) => peaks.length && markers.place(slot, peaks[0]);
+	// the nearest peak at a lower (-1) or higher (+1) frequency: Next Pk Left and Right
+	const toSidePeak = (slot: CursorSlot, side: -1 | 1) => {
+		const here = markers.pos[slot];
+		const beside = peaks.filter((k) => (k - here) * side > 0);
+		if (beside.length) markers.place(slot, side < 0 ? Math.max(...beside) : Math.min(...beside));
+	};
+	const markers = useTraceCursors({
+		length: bins,
+		enabled: markersOn,
+		initial: [1, 2],
+		slotKeys: ['1', '2'],
+		toValue: (k) => k,
+		fromValue: (v) => v,
+		onKey: (key, slot) => {
+			if (key === 'p') toPeak(slot);
+			else if (key === '[') toSidePeak(slot, -1);
+			else if (key === ']') toSidePeak(slot, 1);
+			else return false;
+			return true;
+		},
+	});
+	const { pos, active, live } = markers;
+	const level = (slot: CursorSlot) => (bins ? data[pos[slot]] : 0);
 
 	return (
-		<ScopeChart caption="Spectrum" jp="周波数分析">
-			<Line
-				data={{
-					labels: Array.from({ length: data?.length || 0 }, (_, i) => i),
-					datasets: [
-						{
-							label: 'Dataset',
-							data: data,
-							fill: false,
-							borderColor: chartColors.live,
-							borderWidth: 1,
-							pointRadius: 0,
+		<ScopeChart
+			caption="Spectrum"
+			jp="周波数分析"
+			status={
+				<Toggle
+					size="small"
+					led
+					pressed={markersOn}
+					disabled={bins === 0}
+					onPressedChange={(on) => {
+						setMarkersOn(on);
+						// markers come on at the two tallest peaks
+						if (on && peaks.length) {
+							markers.place(0, peaks[0]);
+							markers.place(1, peaks[1] ?? peaks[0]);
+							markers.setActive(0);
+						}
+					}}
+				>
+					Markers
+				</Toggle>
+			}
+			// Keys and readout always take their room (the readout hidden while the markers are off):
+			// turning them on must not resize the plot.
+			note={
+				<>
+					<CursorKeys labels={['M1', 'M2']} active={active} onChoose={markers.setActive} disabled={!live}>
+						<PanelButton
+							disabled={!live}
+							title="Marker to the tallest peak (P)"
+							onClick={() => toPeak(active)}
+						>
+							Peak
+						</PanelButton>
+						<PanelButton
+							disabled={!live}
+							title="Marker to the nearest peak at a lower frequency ([)"
+							onClick={() => toSidePeak(active, -1)}
+						>
+							‹ Peak
+						</PanelButton>
+						<PanelButton
+							disabled={!live}
+							title="Marker to the nearest peak at a higher frequency (])"
+							onClick={() => toSidePeak(active, 1)}
+						>
+							Peak ›
+						</PanelButton>
+					</CursorKeys>
+					<div
+						className="olm-reserve olm-cursor-readout"
+						data-hidden={live ? undefined : ''}
+						aria-hidden={!live}
+					>
+						<MarkerReadout f={[pos[0] * binHz, pos[1] * binHz]} m={[level(0), level(1)]} />
+					</div>
+				</>
+			}
+		>
+			<div
+				className="olm-trace-plot"
+				// the chosen marker is a slider along the frequency axis; off while the markers are hidden
+				role="slider"
+				aria-disabled={!live}
+				tabIndex={live ? 0 : -1}
+				aria-label={`Marker ${active + 1} (1 or 2 chooses, P peak, [ and ] peak left and right, Shift moves ten bins)`}
+				aria-valuemin={0}
+				aria-valuemax={(bins - 1) * binHz}
+				aria-valuenow={pos[active] * binHz}
+				aria-valuetext={live ? `${freqText(pos[active] * binHz)}, ${luxText(level(active))} lx` : 'Markers off'}
+				{...markers.plotProps}
+			>
+				<Line
+					ref={markers.chartRef}
+					data={{
+						labels: Array.from({ length: data?.length || 0 }, (_, i) => i),
+						datasets: [
+							{
+								label: 'Dataset',
+								data: data,
+								fill: false,
+								borderColor: chartColors.live,
+								borderWidth: 1,
+								pointRadius: 0,
+							},
+						],
+					}}
+					options={{
+						maintainAspectRatio: false,
+						// markers redraw on every move: no easing between positions
+						animation: false,
+						events: live ? [] : undefined,
+						plugins: {
+							legend: {
+								display: false,
+							},
+							datalabels: {
+								display: false,
+							},
+							annotation: {
+								annotations: live
+									? cursorAnnotations({
+											labels: ['M1', 'M2'],
+											colors: cursorColors,
+											x: pos,
+											y: [level(0), level(1)],
+											active,
+											labelColor: chartColors.card2,
+											dotBorder: chartColors.card,
+										})
+									: {},
+							},
 						},
-					],
-				}}
-				options={{
-					maintainAspectRatio: false,
-					plugins: {
-						legend: {
-							display: false,
-						},
-						datalabels: {
-							display: false,
-						},
-					},
-					scales: {
-						x: {
-							display: true,
-							grid: {
+						scales: {
+							x: {
 								display: true,
+								grid: {
+									display: true,
+								},
+								title: {
+									display: true,
+									text: unitMul === 1 ? 'Frequency [Hz]' : 'Frequency [kHz]',
+									color: chartColors.muted,
+								},
+								ticks: {
+									display: true,
+									color: chartColors.muted,
+									callback: (tickValue, index, ticks) =>
+										unitMul === 1
+											? Math.round((1e3 * Number(tickValue)) / freqDiv)
+											: (((1e3 * Number(tickValue)) / freqDiv) * unitMul).toFixed(2),
+								},
 							},
-							title: {
+							y: {
 								display: true,
-								text: unitMul === 1 ? 'Frequency [Hz]' : 'Frequency [kHz]',
-								color: chartColors.muted,
-							},
-							ticks: {
-								display: true,
-								color: chartColors.muted,
-								callback: (tickValue, index, ticks) =>
-									unitMul === 1
-										? Math.round((1e3 * Number(tickValue)) / freqDiv)
-										: (((1e3 * Number(tickValue)) / freqDiv) * unitMul).toFixed(2),
-							},
-						},
-						y: {
-							display: true,
-							grid: {
-								display: true,
-							},
-							title: {
-								display: true,
-								text: 'Mag [Lux]',
-								color: chartColors.muted,
-							},
-							ticks: {
-								display: true,
-								color: chartColors.muted,
+								grid: {
+									display: true,
+								},
+								title: {
+									display: true,
+									text: 'Mag [Lux]',
+									color: chartColors.muted,
+								},
+								ticks: {
+									display: true,
+									color: chartColors.muted,
+								},
 							},
 						},
-					},
-				}}
-			/>
+					}}
+				/>
+			</div>
 		</ScopeChart>
 	);
 };
 
 /**
+ * Oscilloscope-style time cursors on the waveform: where they are, and what lies between them.
+ * Times are in ms, levels in lux; Δt and ΔMag run from A to B.
+ */
+function CursorReadout({ t, y }: { t: readonly [number, number]; y: readonly [number, number] }) {
+	const dt = t[1] - t[0];
+	return (
+		<>
+			<p>
+				<CursorTag slot={0}>A</CursorTag> {t[0].toFixed(2)} ms · {luxText(y[0])} lx{'  '}
+				<CursorTag slot={1}>B</CursorTag> {t[1].toFixed(2)} ms · {luxText(y[1])} lx
+			</p>
+			<p>
+				Δt {dt.toFixed(2)} ms · 1/Δt {dt === 0 ? '—' : `${(1e3 / Math.abs(dt)).toFixed(1)} Hz`} · ΔMag{' '}
+				{luxText(y[1] - y[0])} lx
+			</p>
+		</>
+	);
+}
+
+/**
  * The captured waveform: magnitude against time. The FFT bins are spaced 1e3 / freqDiv Hz over
  * the 1024 samples, so the capture spans freqDiv ms and each sample is freqDiv / 1024 ms apart.
+ *
+ * With cursors on, two time cursors (A, B) snap to samples and read the waveform there. Drag one,
+ * or click or tap to bring the nearer one there; from the keyboard, the arrow keys move the chosen
+ * cursor a sample at a time (ten with Shift), and A and B choose it.
  */
 const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
-	const data = useMemo(() => {
-		const dt = freqDiv / wave.length;
-		return wave.map((y, i) => ({ x: i * dt, y }));
-	}, [wave, freqDiv]);
+	const N = wave.length;
+	const dt = N ? freqDiv / N : 0;
+	const data = useMemo(() => wave.map((y, i) => ({ x: i * dt, y })), [wave, dt]);
+	const [cursorsOn, setCursorsOn] = useState(false);
+	const cursors = useTraceCursors({
+		length: N,
+		enabled: cursorsOn,
+		initial: [256, 768],
+		slotKeys: ['a', 'b'],
+		toValue: (i) => i * dt,
+		fromValue: (v) => v / dt,
+	});
+	const { pos, active, live } = cursors;
+	const level = (slot: CursorSlot) => (N ? wave[pos[slot]] : 0);
+	const t = [pos[0] * dt, pos[1] * dt] as const;
 
 	return (
-		<ScopeChart caption="Waveform" jp="波形">
-			<Line
-				data={{
-					datasets: [
-						{
-							label: 'Wave',
-							data,
-							fill: false,
-							borderColor: chartColors.live,
-							borderWidth: 1,
-							pointRadius: 0,
+		<ScopeChart
+			caption="Waveform"
+			jp="波形"
+			status={
+				<Toggle size="small" led pressed={cursorsOn} onPressedChange={setCursorsOn} disabled={N === 0}>
+					Cursors
+				</Toggle>
+			}
+			// Keys and readout always take their room (the readout hidden while the cursors are off):
+			// turning them on must not resize the plot.
+			note={
+				<>
+					<CursorKeys labels={['A', 'B']} active={active} onChoose={cursors.setActive} disabled={!live} />
+					<div
+						className="olm-reserve olm-cursor-readout"
+						data-hidden={live ? undefined : ''}
+						aria-hidden={!live}
+					>
+						<CursorReadout t={t} y={[level(0), level(1)]} />
+					</div>
+				</>
+			}
+		>
+			<div
+				className="olm-trace-plot"
+				// the chosen cursor is a slider along the time axis; off while the cursors are hidden
+				role="slider"
+				aria-disabled={!live}
+				tabIndex={live ? 0 : -1}
+				aria-label={`Cursor ${active === 0 ? 'A' : 'B'} (A or B chooses, Shift moves ten samples)`}
+				aria-valuemin={0}
+				aria-valuemax={freqDiv}
+				aria-valuenow={t[active]}
+				aria-valuetext={live ? `${t[active].toFixed(2)} ms, ${luxText(level(active))} lx` : 'Cursors off'}
+				{...cursors.plotProps}
+			>
+				<Line
+					ref={cursors.chartRef}
+					data={{
+						datasets: [
+							{
+								label: 'Wave',
+								data,
+								fill: false,
+								borderColor: chartColors.live,
+								borderWidth: 1,
+								pointRadius: 0,
+							},
+						],
+					}}
+					options={{
+						maintainAspectRatio: false,
+						// cursors redraw on every move: no easing between positions
+						animation: false,
+						events: live ? [] : undefined,
+						plugins: {
+							legend: {
+								display: false,
+							},
+							datalabels: {
+								display: false,
+							},
+							annotation: {
+								annotations: live
+									? cursorAnnotations({
+											labels: ['A', 'B'],
+											colors: cursorColors,
+											x: t,
+											y: [level(0), level(1)],
+											active,
+											labelColor: chartColors.card2,
+											dotBorder: chartColors.card,
+										})
+									: {},
+							},
 						},
-					],
-				}}
-				options={{
-					maintainAspectRatio: false,
-					plugins: {
-						legend: {
-							display: false,
-						},
-						datalabels: {
-							display: false,
-						},
-					},
-					scales: {
-						x: {
-							type: 'linear',
-							display: true,
-							min: 0,
-							max: data.length ? freqDiv : undefined,
-							grid: {
+						scales: {
+							x: {
+								type: 'linear',
 								display: true,
+								min: 0,
+								max: data.length ? freqDiv : undefined,
+								grid: {
+									display: true,
+								},
+								title: {
+									display: true,
+									text: 'Time [ms]',
+									color: chartColors.muted,
+								},
+								ticks: {
+									display: true,
+									color: chartColors.muted,
+								},
 							},
-							title: {
+							y: {
 								display: true,
-								text: 'Time [ms]',
-								color: chartColors.muted,
-							},
-							ticks: {
-								display: true,
-								color: chartColors.muted,
-							},
-						},
-						y: {
-							display: true,
-							beginAtZero: true,
-							grid: {
-								display: true,
-							},
-							title: {
-								display: true,
-								text: 'Mag [Lux]',
-								color: chartColors.muted,
-							},
-							ticks: {
-								display: true,
-								color: chartColors.muted,
+								beginAtZero: true,
+								grid: {
+									display: true,
+								},
+								title: {
+									display: true,
+									text: 'Mag [Lux]',
+									color: chartColors.muted,
+								},
+								ticks: {
+									display: true,
+									color: chartColors.muted,
+								},
 							},
 						},
-					},
-				}}
-			/>
+					}}
+				/>
+			</div>
 		</ScopeChart>
 	);
 };

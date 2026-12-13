@@ -3,6 +3,7 @@ export {
 	ButtonRow,
 	Checkbox,
 	IconButton,
+	PanelButton,
 	playSfx,
 	Segmented,
 	Select,

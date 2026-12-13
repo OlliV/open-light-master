@@ -10,6 +10,10 @@ function mean(x: readonly number[]) {
 	return x.reduce((prev: number, xn: number) => prev + xn) / x.length;
 }
 
+/**
+ * The spectrum of a capture for display: the amplitude [lx] of each frequency component, bins 0
+ * to N/2 - 1. A sine of amplitude A at a bin's frequency reads A.
+ */
 export function calcFft(wave: readonly number[]): Float32Array {
 	if (wave.length != fftSize) return Float32Array.from([0]);
 
@@ -19,7 +23,7 @@ export function calcFft(wave: readonly number[]): Float32Array {
 	const fftOut = fft.fft(new Float32Array(wave.map((xn: number) => xn - DC).flatMap((xn: number) => [xn, 0])));
 	const mag = new Float32Array(fftSize);
 	for (let i = 0; i < fftSize; i++) {
-		mag[i] = Math.sqrt(fftOut[2 * i] * fftOut[2 * i] + fftOut[2 * i + 1] * fftOut[2 * i + 1]);
+		mag[i] = (2 / fftSize) * Math.sqrt(fftOut[2 * i] * fftOut[2 * i] + fftOut[2 * i + 1] * fftOut[2 * i + 1]);
 	}
 
 	//return Array.from(fftshift(mag).slice(fftSize / 2, fftSize));

@@ -79,6 +79,34 @@ export function Button({
 	);
 }
 
+/**
+ * A small momentary button in the style of the small Toggle: a front-panel key beside a screen,
+ * such as a spectrum marker's Peak search.
+ */
+export function PanelButton({
+	disabled,
+	title,
+	onClick,
+	children,
+}: {
+	disabled?: boolean;
+	title?: string;
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<EvaButton
+			className="eu-toggle olm-toggle"
+			data-size="small"
+			disabled={disabled}
+			title={title}
+			onClick={withSfx('click', onClick)}
+		>
+			{children}
+		</EvaButton>
+	);
+}
+
 export function ButtonRow({ children }: { children: ReactNode }) {
 	return <div className="olm-btn-row">{children}</div>;
 }

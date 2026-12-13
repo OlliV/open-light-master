@@ -1237,14 +1237,18 @@
 	display: flex;
 	align-items: center;
 	padding: 0 8px;
+	/* the strip runs the slide's full height: only the arrow takes clicks, so controls at the
+	   slide's edges stay usable */
+	pointer-events: none;
 }
 .olm-carousel-nav .olm-icon-btn {
 	background: var(--olm-card-2);
 	border-color: var(--olm-line);
 	opacity: 0;
 	transition: opacity 200ms ease;
+	pointer-events: auto;
 }
-.olm-carousel-nav:hover .olm-icon-btn,
+.olm-carousel:hover .olm-carousel-nav .olm-icon-btn,
 .olm-carousel-nav .olm-icon-btn:focus-visible {
 	opacity: 1;
 }
@@ -1574,6 +1578,19 @@
 }
 .olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-btn {
 	flex: none;
+}
+/* narrow panels: the four sampling options take a row of their own, Measure and the download
+   the row below; side by side they would squeeze the options' labels into each other */
+@container instrument (max-width: 520px) {
+	.olm-instrument[data-panel="flicker"] .olm-instrument-controls > [role="group"] {
+		flex-wrap: wrap;
+	}
+	.olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-seg {
+		flex-basis: 100%;
+	}
+	.olm-instrument[data-panel="flicker"] .olm-instrument-controls .eu-btn {
+		flex: 1 1 auto;
+	}
 }
 /* tall phones: five meter rows share the height WB's three get */
 @container instrument (max-aspect-ratio: 2 / 3) {
@@ -2039,6 +2056,47 @@
 }
 .olm-chart-note [data-tone="alert"] {
 	color: var(--eu-alert);
+}
+/* a chart's plot with cursors or markers: it takes the pointer and keys for them */
+.olm-trace-plot {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+.olm-trace-plot[data-cursors] {
+	cursor: crosshair;
+	touch-action: none;
+}
+.olm-trace-plot:focus-visible {
+	outline: 1px solid var(--olm-live);
+	outline-offset: 2px;
+}
+/* a cursor pair's keys: choose A/B or M1/M2, then the searches */
+.olm-cursor-keys {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+.olm-cursor-keys-gap {
+	width: 6px;
+}
+/* one line each, whatever the numbers: a wrapped line would resize the plot mid-drag */
+.olm-cursor-readout p {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* the cursor letters in the readout, in the cursors' own colours */
+.olm-cursor-tag {
+	font-weight: 700;
+}
+.olm-cursor-tag[data-slot="0"] {
+	color: var(--eu-ink);
+}
+.olm-cursor-tag[data-slot="1"] {
+	color: #8f9bdc; /* chartColors.blue */
 }
 .olm-chart-cap-jp {
 	font-size: 11px;
