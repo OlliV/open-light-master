@@ -776,39 +776,37 @@
 	width: 100% !important;
 	margin: 0;
 }
-/* colourist's advice: a 4 x 13 table filling the screen */
+/* colourist's advice: a 4 x 13 table drawn as an SVG filling the screen */
 .olm-tl-advice {
-	container: advice / size;
 	width: 100%;
 	height: 100%;
 	/* keep the header clear of the help and save buttons */
 	padding-top: 40px;
 	box-sizing: border-box;
 }
-.olm-tl-advice table {
+.olm-tl-advice svg {
+	display: block;
 	width: 100%;
 	height: 100%;
-	border-collapse: collapse;
 	font-family: var(--eu-font-mono, ui-monospace, monospace);
-	font-size: clamp(10px, 5.2cqh, 22px);
-	font-variant-numeric: tabular-nums;
+	font-size: 17px;
 }
-.olm-tl-advice :is(th, td) {
-	padding: 0 8px;
-	text-align: center;
-	border-bottom: 1px solid var(--olm-line);
+.olm-tl-advice text {
+	text-anchor: middle;
+	dominant-baseline: central;
 }
-.olm-tl-advice th {
+.olm-tl-advice-head {
+	fill: var(--olm-label);
 	font-weight: 500;
 	letter-spacing: 0.06em;
-	color: var(--olm-label);
 }
-.olm-tl-advice td {
-	color: var(--olm-live);
+.olm-tl-advice-cell {
+	fill: var(--olm-live);
 	letter-spacing: 0.1em;
 }
-.olm-tl-advice tr[data-interpolated] :is(th, td) {
-	opacity: 0.5;
+.olm-tl-advice-rule {
+	stroke: var(--olm-line);
+	stroke-width: 1;
 }
 
 /* ---- home menu ---------------------------------------------------------- */

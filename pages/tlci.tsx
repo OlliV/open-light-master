@@ -144,31 +144,76 @@ function DeBars({ res }: { res?: TlResult }) {
 	);
 }
 
-/** The colourist's advice: the correction each hue sector needs, in k/6 steps [2.1]. */
-function Advice({ res }: { res?: TlResult }) {
+/**
+ * The colourist's advice: the correction each hue sector needs, in k/6 steps [2.1]. Drawn as
+ * an SVG so it scales with the screen and exports like the other graphs; screen readers get
+ * the same values as a table.
+ */
+function Advice({ res, notes }: { res?: TlResult; notes: readonly string[] }) {
+	const head = ['Sector', 'Lightness', 'Chroma', 'Hue'];
+	const colX = [60, 180, 300, 420];
+	const w = 480;
+	const headH = 36;
+	const rowH = 30;
+	const advice = res?.advice ?? [];
+	const h = headH + 12 * rowH;
+	const cells = (a: (typeof advice)[number]) => [a.sector, adviceText(a.L), adviceText(a.C), adviceText(a.H)];
 	return (
 		<Exportable
 			name={`${res?.kind ?? 'TLCI'} colourist advice`}
+			notes={notes}
 			help={graphHelp.tlAdvice}
 			className="olm-tl-advice"
 		>
-			<table>
-				<caption className="olm-sr">Corrections a colourist would need per hue sector</caption>
+			<svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+				{head.map((c, i) => (
+					<text key={c} className="olm-tl-advice-head" x={colX[i]} y={headH / 2}>
+						{c}
+					</text>
+				))}
+				<line className="olm-tl-advice-rule" x1={0} x2={w} y1={headH} y2={headH} />
+				{advice.map((a, r) => {
+					const y = headH + r * rowH;
+					return (
+						<g key={a.sector} opacity={a.measured ? undefined : 0.5}>
+							{cells(a).map((c, i) => (
+								<text
+									key={head[i]}
+									className={i === 0 ? 'olm-tl-advice-head' : 'olm-tl-advice-cell'}
+									x={colX[i]}
+									y={y + rowH / 2}
+								>
+									{c}
+								</text>
+							))}
+							<line className="olm-tl-advice-rule" x1={0} x2={w} y1={y + rowH} y2={y + rowH} />
+						</g>
+					);
+				})}
+			</svg>
+			<table className="olm-sr">
+				<caption>Corrections a colourist would need per hue sector</caption>
 				<thead>
 					<tr>
-						<th scope="col">Sector</th>
-						<th scope="col">Lightness</th>
-						<th scope="col">Chroma</th>
-						<th scope="col">Hue</th>
+						{head.map((c) => (
+							<th key={c} scope="col">
+								{c}
+							</th>
+						))}
 					</tr>
 				</thead>
 				<tbody>
-					{(res?.advice ?? []).map((a) => (
-						<tr key={a.sector} data-interpolated={a.measured ? undefined : ''}>
-							<th scope="row">{a.sector}</th>
-							<td>{adviceText(a.L)}</td>
-							<td>{adviceText(a.C)}</td>
-							<td>{adviceText(a.H)}</td>
+					{advice.map((a) => (
+						<tr key={a.sector}>
+							{cells(a).map((c, i) =>
+								i === 0 ? (
+									<th key={head[i]} scope="row">
+										{a.measured ? c : `${c} (interpolated)`}
+									</th>
+								) : (
+									<td key={head[i]}>{c}</td>
+								)
+							)}
 						</tr>
 					))}
 				</tbody>
@@ -217,6 +262,11 @@ export default function Tlci() {
 	}, [testSpd, mode, refItem]);
 	const cct = useMemo(() => (hasLight(testSpd) ? cctOf(testSpd) : undefined), [testSpd]);
 	const label = mode === 'tlci' ? 'TLCI' : 'TLMF';
+	// as the readouts beside the scope show them; printed under every exported view
+	const exportNotes = [
+		`${label} Qa ${fmt(res?.Q)} · CCT ${fmt(cct?.CCT)} K · d ${fmt(cct?.d, 2)} · ΔE*a ${fmt(res?.dEa, 2)}`,
+		`Test: ${testName}${simulating ? ' (simulated)' : ''} · Reference: ${res?.reference.name ?? '—'}`,
+	];
 
 	return (
 		<Page data-fit="">
@@ -257,20 +307,18 @@ export default function Tlci() {
 									name={`${label} ColorChecker`}
 									help={graphHelp.tlChecker}
 									className="olm-tl-checker-box"
-									notes={
-										res
-											? [
-													`${label}-${mode === 'tlci' ? '2012' : '2013'} Qa ${Math.round(res.Q)}: ${testName} vs ${res.reference.name}`,
-												]
-											: []
-									}
+									notes={exportNotes}
 								>
 									<Checker res={res} />
 								</Exportable>
-								<ChartBox exportName={`${label} patch ΔE`} help={graphHelp.tlDelta}>
+								<ChartBox
+									exportName={`${label} patch ΔE`}
+									exportNotes={exportNotes}
+									help={graphHelp.tlDelta}
+								>
 									<DeBars res={res} />
 								</ChartBox>
-								<Advice res={res} />
+								<Advice res={res} notes={exportNotes} />
 							</Carousel>
 						</div>
 					</div>
