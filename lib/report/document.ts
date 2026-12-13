@@ -11,7 +11,7 @@ import { cameraFilters, ccForDuv, type GelBrand, suggestGels, suggestionText } f
 import { alphaOpics, mediAdvice } from 'lib/melanopic';
 import { dli } from 'lib/plant';
 import { ssi } from 'lib/ssi';
-import { type Survey, surveyStats } from 'lib/survey';
+import { referenceLux, type Survey, stopsFrom, surveyStats, walkOrder } from 'lib/survey';
 import { type TintScale, tintFormat, tintOn, tintScales } from 'lib/tint';
 import { adviceText } from 'lib/tlci';
 import { correction, gelText } from 'lib/wb';
@@ -24,6 +24,7 @@ import {
 	criBars,
 	esc,
 	flickerWave,
+	fmtStops,
 	seriesColour,
 	spectraOverlay,
 	spectrumChart,
@@ -109,6 +110,8 @@ export type ReportOptions = {
 	flicker: FlickerResult | null;
 	/** The illuminance survey, if one has been started. */
 	survey: Survey | null;
+	/** Draw the survey as the Survey page's smoothed hex view, rather than a cell per point. */
+	surveyHex: boolean;
 	/** Hours of light a day, for the daily light integral. */
 	photoperiod: number;
 	date: Date;
@@ -459,27 +462,37 @@ function plantBlock(a: Analysis, hours: number) {
 	</section>`;
 }
 
-function surveySection(sv: Survey | null, accent: string) {
+function surveySection(sv: Survey | null, accent: string, hex: boolean) {
 	const st = sv ? surveyStats(sv) : null;
 	if (!sv || !st?.n) {
 		return `<section class="block"><h2>Illuminance survey</h2><p class="muted">No survey readings: take them on the Survey page first.</p></section>`;
 	}
 	const u0g: Grade = grade(st.u0, 0.6, 0.4);
+	const ref = referenceLux(sv);
+	const order = walkOrder(sv);
+	const refText = ref.point != null ? `point ${order.indexOf(ref.point) + 1} (REF)` : 'the average';
+	const view = hex ? 'Smoothed between the readings, fading where few are near.' : 'One cell per grid point.';
+	const hasCct = Number.isFinite(st.cctMin) && st.cctMax > st.cctMin;
 	return `<section class="block">
 		<h2>Illuminance survey</h2>
 		${figures([
 			['Average Ē', `${fmt(st.avg, 0)} lx`, `${st.n} of ${sv.points.length} points`],
-			['E min', `${fmt(st.min, 0)} lx`],
+			['E min', `${fmt(st.min, 0)} lx`, 'dashed ring'],
 			['E max', `${fmt(st.max, 0)} lx`],
 			['Uniformity U₀', fmt(st.u0, 2), 'E_min / Ē', u0g],
 			['E min / E max', fmt(st.ud, 2)],
+			['Range', `${fmtStops(stopsFrom(st.max, st.min))} stops`, `E_max over E_min`],
 			[
 				'CCT range',
 				Number.isFinite(st.cctMin) ? `${fmt(st.cctMin)}–${fmt(st.cctMax)} K` : DASH,
 				Number.isFinite(st.miredSpread) ? `${fmt(st.miredSpread, 0)} mired apart` : '',
 			],
 		])}
-		<figure>${surveyMap(sv, st, accent)}<figcaption>Floor plan, ${esc(sv.width)} × ${esc(sv.length)} m, near wall at the bottom. Readings in lx; darker is brighter. Grid after EN 12464-1.</figcaption></figure>
+		<figure>${surveyMap(sv, st, accent, { hex, maxH: 400 })}<figcaption>Illuminance [lx] on the floor plan, REF outlined, ${esc(sv.width)} × ${esc(sv.length)} m, near wall at the bottom; darker is brighter. ${view} Grid after EN 12464-1.</figcaption></figure>
+		<div class="row two">
+			<figure><h4>Stops from ${esc(refText)}${ref.point == null ? `, ${fmt(ref.lux, 0)} lx` : ''}</h4>${surveyMap(sv, st, accent, { view: 'stops', hex, w: 330, maxH: 240 })}<figcaption><span class="dot" style="background:#d1902a"></span>brighter <span class="dot" style="background:#4a6fd1"></span>darker. One stop is twice the light.</figcaption></figure>
+			${hasCct ? `<figure><h4>CCT [K] against the mean</h4>${surveyMap(sv, st, accent, { view: 'cct', hex, w: 330, maxH: 240 })}<figcaption><span class="dot" style="background:#e07b2c"></span>warmer <span class="dot" style="background:#5b72d6"></span>cooler than the mean, in mired.</figcaption></figure>` : ''}
+		</div>
 	</section>`;
 }
 
@@ -622,6 +635,7 @@ sub { font-size: .7em; text-transform: none; }
 .block { break-inside: avoid; margin: 0 0 6mm; }
 figure { margin: 0; break-inside: avoid; }
 figure svg { width: 100%; height: auto; display: block; }
+figure svg.plan { width: auto; max-width: 100%; margin: 0 auto; }
 figcaption { font-size: 7.5pt; color: var(--muted); margin-top: 1mm; }
 .row { display: grid; gap: 6mm; align-items: start; }
 .row.two { grid-template-columns: 1fr 1fr; }
@@ -727,7 +741,7 @@ export function buildReport(o: ReportOptions): string {
 		comparison ? `<article class="sheet">${runningHead(o)}${comparison}</article>` : '',
 		sheetSections.length ? ms.map((a, i) => measurementSheet(a, i, ms.length, o)).join('') : '',
 		s.has('survey')
-			? `<article class="sheet">${runningHead(o)}${surveySection(o.survey, o.branding.accent)}</article>`
+			? `<article class="sheet">${runningHead(o)}${surveySection(o.survey, o.branding.accent, o.surveyHex)}</article>`
 			: '',
 		s.has('flicker') || s.has('methods')
 			? `<article class="sheet">${runningHead(o)}${s.has('flicker') ? flickerSection(o.flicker, o.branding.accent) : ''}${s.has('methods') ? methodsSection() : ''}</article>`

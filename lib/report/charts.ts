@@ -10,7 +10,16 @@ import { CIE1931_2DEG_CMF } from 'lib/CMF';
 import { ansiEllipses, ellipsePoints } from 'lib/macadam';
 import { type AlphaOpic, alphaOpicNames, alphaOpics, type PerAlphaOpic } from 'lib/melanopic';
 import planckianCalc_xy from 'lib/planckian';
-import { pointPosition, type Survey, type SurveyStats } from 'lib/survey';
+import {
+	hexCentres,
+	hexPoints,
+	interpolateAt,
+	referenceLux,
+	type Survey,
+	type SurveyPoint,
+	type SurveyStats,
+	stopsFrom,
+} from 'lib/survey';
 import type { TlResult } from 'lib/tlci';
 import { binColours, HUE_BINS, type TM30 } from 'lib/tm30';
 import wavelengthToColor from 'lib/wl2rgb';
@@ -650,12 +659,35 @@ function tint(hex: string, t: number) {
 	return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
+export type SurveyView = 'lux' | 'stops' | 'cct';
+
+const stopsAbove = '#d1902a';
+const stopsBelow = '#4a6fd1';
+const warmer = '#e07b2c';
+const cooler = '#5b72d6';
+
+/** Stops with their sign, to a tenth: "+1.3", "−0.5", "0". */
+export function fmtStops(v: number) {
+	if (!Number.isFinite(v)) return '—';
+	const r = Math.round(v * 10) / 10;
+	return r === 0 ? '0' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
+}
+
 /**
- * The survey grid on the room's floor plan, each point's cell shaded by its illuminance from
- * E_min (palest) to E_max (the accent), with the reading in it.
+ * The survey on the room's floor plan, the near wall at the bottom as on the Survey page.
+ * `view` picks what colours it: illuminance from E_min (palest) to E_max (the accent); stops
+ * from the reference, above it in amber and below in blue; or colour temperature warmer or
+ * cooler than the mean, in mired. With `hex`, a mesh of small hexagons is shaded by the
+ * estimate between the readings, fading to grey where it rests on few of them, as the Survey
+ * page's hex view; otherwise each point's cell is shaded by its reading.
  */
-export function surveyMap(s: Survey, stats: SurveyStats, accent: string, { w = 680, maxH = 520 } = {}) {
-	const pad = 34;
+export function surveyMap(
+	s: Survey,
+	stats: SurveyStats,
+	accent: string,
+	{ view = 'lux' as SurveyView, hex = true, w = 680, maxH = 520, labels = true } = {}
+) {
+	const pad = 30;
 	const scale = Math.min((w - pad - 8) / s.width, (maxH - pad - 8) / s.length);
 	const W = s.width * scale;
 	const L = s.length * scale;
@@ -664,38 +696,113 @@ export function surveyMap(s: Survey, stats: SurveyStats, accent: string, { w = 6
 	const h = L + pad + 8;
 	const ox = pad;
 	const oy = 8;
+	const ref = referenceLux(s);
+	const maxStops = s.points.reduce((m, p) => (p ? Math.max(m, Math.abs(stopsFrom(p.lux, ref.lux)) || 0) : m), 0);
+	const mireds = s.points.filter((p) => p && p.cct > 0).map((p) => 1e6 / (p as SurveyPoint).cct);
+	const meanMired = mireds.length ? mireds.reduce((a, b) => a + b, 0) / mireds.length : Number.NaN;
+	const maxDev = mireds.reduce((m, v) => Math.max(m, Math.abs(v - meanMired)), 0);
 	const span = stats.max - stats.min;
+
+	/** The colour for a reading (or an estimate) and how strongly it is coloured, 0…1. */
+	const shade = (lux: number, mired: number): [string, number] | null => {
+		if (view === 'lux') {
+			if (!Number.isFinite(lux)) return null;
+			return [accent, span > 0 ? 0.12 + (0.88 * (lux - stats.min)) / span : 0.6];
+		}
+		if (view === 'stops') {
+			const st = stopsFrom(lux, ref.lux);
+			if (!Number.isFinite(st) || !(maxStops > 0)) return null;
+			return [
+				st >= 0 ? stopsAbove : stopsBelow,
+				0.08 + (0.8 * Math.min(1, Math.abs(st))) / Math.max(maxStops, 1e-9),
+			];
+		}
+		if (!Number.isFinite(mired) || !(maxDev > 0)) return null;
+		const dev = mired - meanMired;
+		return [dev > 0 ? warmer : cooler, 0.08 + 0.7 * Math.min(1, Math.abs(dev) / maxDev)];
+	};
+	const clip = id('room');
+	let mesh = '';
+	if (hex) {
+		let r = Math.min(cw, ch) / 3 / Math.sqrt(3);
+		r = Math.max(r, Math.sqrt((W * L) / (1500 * 1.5 * Math.sqrt(3))));
+		for (const c of hexCentres(W, L, r)) {
+			const xm = (c.x / W) * s.width;
+			const ym = ((L - c.y) / L) * s.length;
+			const lux = interpolateAt(s, xm, ym, (p) => p.lux);
+			const mired = interpolateAt(s, xm, ym, (p) => (p.cct > 0 ? 1e6 / p.cct : Number.NaN));
+			const sh = Number.isFinite(lux.value) ? shade(lux.value, mired.value) : null;
+			const fill = sh ? tint(sh[0], sh[1] * lux.measured) : '#f1f3f5';
+			mesh += `<polygon points="${hexPoints(ox + c.x, oy + c.y, r * 0.94)}" fill="${fill}"/>`;
+		}
+		mesh = `<defs><clipPath id="${clip}"><rect x="${ox}" y="${oy}" width="${n(W)}" height="${n(L)}"/></clipPath></defs><g clip-path="url(#${clip})">${mesh}</g>`;
+	}
+	let body = `<rect x="${ox}" y="${oy}" width="${n(W)}" height="${n(L)}" fill="#fff"/>${mesh}`;
 	const font = Math.max(6, Math.min(11, cw / 4.5, ch / 2.2));
-	let body = `<rect x="${ox}" y="${oy}" width="${n(W)}" height="${n(L)}" fill="#fff" stroke="${ink}" stroke-width="1.5"/>`;
+	const minIndex = s.points.reduce<number>(
+		(best, p, i) => (p && (best < 0 || p.lux < (s.points[best] as SurveyPoint).lux) ? i : best),
+		-1
+	);
 	s.points.forEach((p, i) => {
 		const col = i % s.cols;
 		const row = Math.floor(i / s.cols);
-		// row 0 is the near wall: draw it at the bottom, like a plan seen from the door
 		const x = ox + col * cw;
 		const y = oy + L - (row + 1) * ch;
-		if (p) {
-			const t = span > 0 ? 0.12 + (0.88 * (p.lux - stats.min)) / span : 0.6;
-			const dark = t > 0.6;
-			body += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" fill="${tint(accent, t)}" stroke="#fff" stroke-width="0.8"/>`;
-			const pos = pointPosition(s, i);
-			body += `<circle cx="${n(ox + (pos.x / s.width) * W)}" cy="${n(oy + L - (pos.y / s.length) * L)}" r="1.6" fill="${dark ? '#fff' : ink}" opacity="0.6"/>`;
+		const cx = x + cw / 2;
+		const cy = y + ch / 2;
+		let dark = false;
+		if (!hex) {
+			const sh = p ? shade(p.lux, p.cct > 0 ? 1e6 / p.cct : Number.NaN) : null;
+			dark = !!sh && sh[1] > 0.6;
+			body += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" fill="${sh ? tint(sh[0], sh[1]) : '#f4f5f7'}" stroke="#fff" stroke-width="0.8"/>`;
+		}
+		if (!p) {
+			body += `<circle cx="${n(cx)}" cy="${n(cy)}" r="1.4" fill="${axis}"/>`;
+			return;
+		}
+		if (labels) {
+			const label =
+				view === 'lux'
+					? p.lux.toFixed(p.lux < 100 ? 1 : 0)
+					: view === 'stops'
+						? fmtStops(stopsFrom(p.lux, ref.lux))
+						: p.cct > 0
+							? p.cct.toFixed(0)
+							: '—';
+			const halo = hex ? ' stroke="#fff" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round"' : '';
 			body += text(
-				x + cw / 2,
-				y + ch / 2 + font * 1.1,
-				p.lux.toFixed(p.lux < 100 ? 1 : 0),
-				`class="value" style="font-size:${n(font)}px;fill:${dark ? '#fff' : ink}" text-anchor="middle"`
+				cx,
+				cy + font * 0.36,
+				label,
+				`class="value" style="font-size:${n(font)}px;fill:${dark ? '#fff' : ink}" text-anchor="middle"${halo}`
 			);
 		} else {
-			body += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" fill="#f4f5f7" stroke="#fff" stroke-width="0.8"/>`;
-			body += text(x + cw / 2, y + ch / 2 + 3.5, '·', `class="tick" text-anchor="middle"`);
+			body += `<circle cx="${n(cx)}" cy="${n(cy)}" r="1.5" fill="${ink}" opacity="0.5"/>`;
+		}
+		if (i === ref.point) {
+			body += `<rect x="${n(x + 1.5)}" y="${n(y + 1.5)}" width="${n(cw - 3)}" height="${n(ch - 3)}" fill="none" stroke="${ink}" stroke-width="1.6" rx="2"/>`;
+			body += text(
+				x + 4,
+				y + 3 + font * 0.7,
+				'REF',
+				`class="value" style="font-size:${n(font * 0.75)}px;fill:${ink}" stroke="#fff" stroke-width="2.2" paint-order="stroke"`
+			);
+		}
+		if (i === minIndex && stats.n > 1) {
+			body += `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(Math.min(cw, ch) * 0.4)}" fill="none" stroke="#c62828" stroke-width="1.4" stroke-dasharray="4 3"/>`;
 		}
 	});
+	body += `<rect x="${ox}" y="${oy}" width="${n(W)}" height="${n(L)}" fill="none" stroke="${ink}" stroke-width="1.5"/>`;
 	body += text(ox + W / 2, h - 2, `${s.width} m · ${s.cols} points`, `class="axis-title" text-anchor="middle"`);
 	body += text(
-		12,
+		10,
 		oy + L / 2,
 		`${s.length} m · ${s.rows} rows`,
-		`class="axis-title" text-anchor="middle" transform="rotate(-90 12 ${n(oy + L / 2)})"`
+		`class="axis-title" text-anchor="middle" transform="rotate(-90 10 ${n(oy + L / 2)})"`
 	);
-	return svg(w, n(h), body, 'Illuminance survey on the floor plan');
+	// a plan keeps its own size, so a long room doesn't grow past its height limit
+	return svg(n(ox + W + 8), n(h), body, 'Illuminance survey on the floor plan').replace(
+		'class="chart"',
+		'class="chart plan"'
+	);
 }

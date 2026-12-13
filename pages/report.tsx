@@ -129,6 +129,8 @@ export default function Report() {
 	const hours = Number(photoperiod);
 	const hoursValid = photoperiod.trim() !== '' && hours >= 0 && hours <= 24;
 	const [survey, setSurvey] = useState<Survey | null>(null);
+	/** The Survey page's choice of view: its smoothed hex mesh unless set to the grid. */
+	const [surveyHex, setSurveyHex] = useState(true);
 	const [chosen, setChosen] = useState<Set<string> | null>(null);
 	/** The live reading as it was when ticked: the preview doesn't follow every update. */
 	const [liveSnap, setLiveSnap] = useState<{ meas: LM3Measurement; at: number } | null>(null);
@@ -143,6 +145,7 @@ export default function Report() {
 		setTarget(s.target);
 		setPhotoperiod(s.photoperiod);
 		setSurvey(loadSurvey());
+		setSurveyHex(localStorage.getItem('olm_survey_view') !== 'grid');
 		setLoaded(true);
 	}, []);
 	useEffect(() => {
@@ -200,11 +203,25 @@ export default function Report() {
 						tintScale,
 						flicker: flicker.wave.length ? flicker : null,
 						survey,
+						surveyHex,
 						photoperiod: hoursValid ? hours : 16,
 						date: new Date(),
 					})
 				: '',
-		[loaded, branding, sections, analysed, target, gelBrand, tintScale, flicker, survey, hoursValid, hours]
+		[
+			loaded,
+			branding,
+			sections,
+			analysed,
+			target,
+			gelBrand,
+			tintScale,
+			flicker,
+			survey,
+			surveyHex,
+			hoursValid,
+			hours,
+		]
 	);
 
 	const set = (k: keyof ReportBranding) => (v: string) => setBranding((b) => ({ ...b, [k]: v }));
