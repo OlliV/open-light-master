@@ -1382,6 +1382,18 @@
 	display: flex;
 	gap: 6px;
 }
+/* a line or two of figures over a chart's top-right corner, clear of the y axis and the title */
+.olm-chart-readout {
+	position: absolute;
+	top: 36px;
+	right: 20px;
+	margin: 0;
+	text-align: right;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--eu-muted);
+	pointer-events: none;
+}
 .olm-toggle:disabled,
 .olm-toggle[data-disabled] {
 	opacity: 0.35;
