@@ -25,7 +25,7 @@ Usage
 -----
 
 Connects to the meter over Web Bluetooth, so use a Chromium based browser
-(Chrome, Edge). Safari and Firefox don't support it.
+(Chrome, Edge). Safari and Firefox don't support it. On iOS Bluefy works.
 
 To run locally:
 
