@@ -4,6 +4,7 @@ import CCT from 'components/CCT';
 import { Bar, Scatter } from 'components/Chart';
 import Duv from 'components/Duv';
 import { EvaPhasePlot } from 'components/evangelion/sync/phase-plot';
+import { graphHelp } from 'components/graphHelp';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import { phosphor, slewScales } from 'components/phosphor';
@@ -11,6 +12,7 @@ import Title from 'components/Title';
 import {
 	ChartBox,
 	Exportable,
+	GraphHelpButton,
 	Overline,
 	Page,
 	Segmented,
@@ -559,12 +561,15 @@ function CriPhase({ cri, recall, showAll }: { cri: CRI; recall?: RecallCri; show
 		return (
 			<div className="olm-phase-empty">
 				{recall ? 'No reading to compare' : 'Recall a measurement to compare with'}
+				<div className="olm-graph-tools">
+					<GraphHelpButton help={graphHelp.criDelta} className="olm-graph-btn olm-help-btn" />
+				</div>
 			</div>
 		);
 	}
 	const off = deltas.filter((d) => Math.abs(d) > PHASE_LIMIT).length;
 	return (
-		<Exportable name="CRI delta Ri" className="olm-phase" data-rows={n}>
+		<Exportable name="CRI delta Ri" help={graphHelp.criDelta} className="olm-phase" data-rows={n}>
 			<EvaPhasePlot
 				channels={channels}
 				offsets={offsets}
@@ -706,10 +711,10 @@ export default function Cri() {
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<ChartBox exportName="CRI colour vectors">
+								<ChartBox exportName="CRI colour vectors" help={graphHelp.criVectors}>
 									<CriChart cri={subject.cri} showAll={chartShowAll} mag={chartMag} />
 								</ChartBox>
-								<ChartBox exportName="CRI Ri bars">
+								<ChartBox exportName="CRI Ri bars" help={graphHelp.criBars}>
 									<CriBars cri={subject.cri} recall={recall} showAll={chartShowAll} />
 								</ChartBox>
 								<CriPhase cri={subject.cri} recall={recall} showAll={chartShowAll} />

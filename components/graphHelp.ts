@@ -1,0 +1,222 @@
+import type { GraphHelpEntry } from 'components/ui';
+import { fullCtb, fullCto, sdcmStep } from 'lib/wb';
+
+/** What each graph in the app is for, and how to read and use it: shown by its help button. */
+export const graphHelp = {
+	criVectors: {
+		title: 'CRI colour vectors',
+		jp: '色ベクトル',
+		about: 'How the light shifts the colour of each CRI test sample compared with a reference light of the same CCT, in the style of a vectorscope or the TM-30 colour vector graphic.',
+		read: [
+			'The centre is neutral grey. Each test sample (R1–R8, or R1–R14) is an arrow, in its own colour: it starts where the sample sits under the reference light and ends where it sits under the measured light.',
+			'Direction around the centre is hue, distance from it saturation. An arrow pointing outward means the light renders that colour more saturated; inward, duller; sideways, with a shifted hue.',
+			'Short arrows mean faithful colour rendering.',
+			'R9, the saturated red, sits far out; with MAG ×2 it falls outside the view and is left out.',
+		],
+		use: [
+			'R9–R14 adds the six extra samples: strong red, yellow, green and blue, skin tone and leaf green.',
+			'MAG ×2 magnifies the view with R9–R14 on, to show small shifts.',
+			'Look for a pattern rather than single points: a light that dulls reds and greens, for example, makes the shape flatter along that axis.',
+		],
+	},
+	criBars: {
+		title: 'CRI Ri bars',
+		jp: '演色評価数',
+		about: 'The general colour rendering index Ra and the special indices R1–R14 of the light, each on a scale where 100 means the sample looks as it does under the reference light.',
+		read: [
+			'Ra is the mean of R1–R8. The other bars are the individual samples; they can go below zero.',
+			'R9 (saturated red) is the one Ra leaves out, and the one many LEDs render worst: check it for skin tones, food and textiles.',
+			'With a recalled reading, its bars are drawn as blue outlines over the live ones, to compare two lights.',
+		],
+		use: [
+			'Common targets: Ra ≥ 80 for general lighting, Ra ≥ 90 with R9 > 50 for good colour, Ra ≥ 95 for critical colour work.',
+			'Turn on R9–R14 to see the extra samples.',
+		],
+	},
+	criDelta: {
+		title: 'CRI ΔRi',
+		jp: '演色差',
+		about: 'How alike two lights render colours: for each sample, the difference between the live Ri and the recalled reading’s Ri.',
+		read: [
+			'Each lead is one sample. It sits at ±0 when both lights render that sample alike, and bends up or down by the difference, up to ±20.',
+			'The band marks ±5: samples beyond it render visibly differently.',
+			'A lead pinned to the edge is off the scale.',
+		],
+		use: [
+			'Recall a saved measurement in Memory to compare with. Nothing is drawn until one is recalled.',
+			'Useful for matching lamps from different batches or makers, beyond what Ra alone shows.',
+		],
+	},
+	measuredSpd: {
+		title: 'Measured SPD',
+		jp: '分光分布',
+		about: 'The light’s spectral power as the meter measures it: the readings of its six colour channels.',
+		read: [
+			'Each bar is one channel, at 450, 500, 550, 570, 600 and 650 nm, coloured by its wavelength.',
+			'The bars are scaled to the same total, so they compare the shape of spectra, not how bright the lights are.',
+			'Recalled readings are drawn beside the live one, to compare spectra.',
+		],
+		use: [
+			'This is what the sensor actually saw: use it to check the interpolated curve against the real data.',
+			'Six channels can’t resolve narrow peaks: a spike and a broad hump can read the same.',
+		],
+	},
+	interpolatedSpd: {
+		title: 'Interpolated SPD',
+		jp: '補間分布',
+		about: 'A smooth spectral power distribution across the visible range, estimated from the six measured channels.',
+		read: [
+			'Wavelength runs across, relative power up. The curve is an estimate: between and beyond the channels it is filled in, not measured.',
+			'Recalled readings are drawn as extra curves.',
+		],
+		use: [
+			'Good for seeing the overall shape: a warm light rises toward red, a cool one has more blue; a typical white LED shows a blue peak and a broad phosphor hump.',
+			'Don’t read fine detail or exact peak wavelengths from it: the meter has only six channels.',
+		],
+	},
+	hueSat: {
+		title: 'Hue vs Sat',
+		jp: '色相と彩度',
+		about: 'The colour of the light itself: its hue as an angle and its saturation as the distance from the centre.',
+		read: [
+			'The centre is neutral white (D65). The pointer’s distance from it is the light’s saturation, its angle the hue, and its colour roughly the light’s colour.',
+			'The curve joins the light’s six channel readings, each drawn in the direction of its wavelength’s hue: it leans toward the colours the light is strong in.',
+		],
+		use: [
+			'Use it for coloured light, such as stage, RGB or signal lighting. A white light sits near the centre; for white balance use the WB page instead.',
+		],
+	},
+	cie1931: {
+		title: 'CIE 1931 chromaticity diagram',
+		jp: '色度図',
+		about: 'Where the light’s colour sits among all the colours people can see, on the standard CIE 1931 (x, y) chromaticity diagram.',
+		read: [
+			'The horseshoe is the spectral locus: pure single-wavelength colours, marked in nm. Every visible colour lies inside it.',
+			'The curve through the middle is the Planckian locus, the colours of glowing objects from 1000 K to 25000 K, with CCT ticks. The two curves beside it are Duv ±0.02.',
+			'The yellow point is the live reading; blue points are recalled readings.',
+			'Distances on this diagram don’t match how different colours look: the same distance is a small difference in green and a large one in blue.',
+		],
+		use: [
+			'MAG ×2 magnifies the area around the Planckian locus.',
+			'u′v′ switches to the CIE 1976 UCS diagram, where equal distances are closer to equal colour differences: better for judging how far apart two lights are.',
+		],
+	},
+	cie1976: {
+		title: 'CIE 1976 UCS diagram (u′v′)',
+		jp: '均等色度図',
+		about: 'Where the light’s colour sits on the CIE 1976 uniform chromaticity scale, where equal distances are closer to equal colour differences than on the 1931 diagram.',
+		read: [
+			'The horseshoe is the spectral locus, marked in nm. The curve through the middle is the Planckian locus with CCT ticks, between the Duv ±0.02 curves.',
+			'The yellow point is the live reading; blue points are recalled readings.',
+			'Colour differences in lighting (Δu′v′, MacAdam steps, ANSI bins) are measured on this diagram.',
+		],
+		use: [
+			'MAG ×2 magnifies the area around the Planckian locus.',
+			'Turn u′v′ off for the CIE 1931 (x, y) diagram, which most datasheets plot.',
+		],
+	},
+	cctDuv: {
+		title: 'CCT–Duv · ANSI C78.377',
+		jp: '色度範囲',
+		about: 'The light’s white point as CCT and Duv, against the ANSI C78.377 chromaticity bins that LED lamps are specified and sorted by.',
+		read: [
+			'CCT runs across on a mired scale, warm on the left, so equal steps look about equally different. Duv runs up and down: above zero is greenish, below zero pinkish.',
+			'The flat line at Duv 0 is the Planckian locus; the dashed curve is daylight, a little above it.',
+			'The boxes are the ANSI bins from 2700 K to 6500 K; the one the light is in is lit. The badge names it, or says the light is outside them all.',
+			'The line under the caption gives the distance from the bin’s centre, or the nearest bin.',
+		],
+		use: [
+			'Check whether a lamp meets its nominal CCT: a “3000 K” LED should land in the 3000 K box.',
+			'Recalled readings are drawn in blue, to compare lamps.',
+			'The 2200 K and 2500 K bins of later editions of the standard aren’t drawn.',
+		],
+	},
+	colourMatch: {
+		title: 'Colour match · SDCM',
+		jp: '色差',
+		about: 'How close the light’s colour is to a target, in MacAdam steps (SDCM): the usual measure of whether lamps look the same colour.',
+		read: [
+			'The cross is the target; the yellow point is the live reading. Axes are Δu′ and Δv′ from the target, in thousandths.',
+			`The rings are 1 to 7 MacAdam steps. One step is drawn as a circle of Δu′v′ ${sdcmStep}, the simplification ENERGY STAR uses; real MacAdam ellipses are tilted and vary in size.`,
+			'Up to about 1 step, two lights look the same; up to 3 steps, side by side they look very close; beyond 5–7, the difference is clear. The badge counts the steps.',
+		],
+		use: [
+			'Pick a recalled reading as the target to match lamps against a reference lamp, or the ANSI centre to check a lamp against its nominal white.',
+			'Recalled readings that aren’t the target are drawn in blue.',
+			'Typical specifications: 3-step for good LED binning, 5-step for general lighting, 2-step or less for critical matching.',
+		],
+	},
+	correction: {
+		title: 'Correction · filter',
+		jp: '補正',
+		about: 'The filter that brings the light to a target white, as on a camera’s white-balance shift grid: amber–blue across, green–magenta up and down.',
+		read: [
+			'The cross is the target white on the Planckian locus; the yellow point is the correction the light needs to get there.',
+			'Across: the mired shift. Right is warmer (CTO, amber), left cooler (CTB, blue). The vertical lines mark ¼, ½ and full gels.',
+			'Up and down: the Duv change. Down removes green (minus-green, magenta filter), up adds green (plus-green).',
+			'The badge gives the nearest gel to an eighth, for example “½ CTO”.',
+		],
+		use: [
+			'Pick the target: 2700 K, 3200 K (tungsten film or camera preset), 4300 K, 5600 K (daylight) or 6500 K.',
+			`Gel fractions are of LEE 204 full CTO (+${fullCto} mired) and LEE 201 full CTB (${fullCtb} mired); other makers’ gels differ by a few per cent.`,
+			'Green correction is given as a Duv change and direction, not a filter number: filter strengths vary between makers.',
+		],
+	},
+	trend: {
+		title: 'CCT and Duv trend',
+		jp: '推移',
+		about: 'How the light’s CCT and Duv change over time while the meter measures: warm-up drift, dimming shifts and stability.',
+		read: [
+			'Time runs across from the first reading. CCT is the solid line on the left scale, Duv the dashed line on the right scale.',
+			'The line under the caption gives the number of readings, the time span, and the mean and range of each.',
+		],
+		use: [
+			'Leave the meter in place while it measures: LEDs often drift for several minutes after switching on.',
+			'Clear starts again. Readings are kept only while this page is open, up to 3600.',
+		],
+	},
+	flickerRisk: {
+		title: 'Flicker risk · IEEE 1789',
+		jp: '明滅危険度',
+		about: 'Whether the light’s flicker is a health risk, by the IEEE 1789-2015 recommended practice: the measured modulation depth against the flicker frequency.',
+		read: [
+			'Frequency runs across and modulation depth up, both on log scales. The point is the measurement.',
+			'The zones are No risk, Low risk and High risk. Their limits rise with frequency, with a step at 90 Hz; above 1250 Hz (low risk) and 3000 Hz (no risk) any modulation is allowed.',
+			'The badge gives the verdict. “No flicker” means nothing stood out from the sensor noise; modulation is then shown as an upper bound.',
+			'A Check badge means the result is less certain than it looks; the line under the caption says why.',
+		],
+		use: [
+			'Use Auto sampling: it chooses the capture length and frequency range for the light.',
+			'Mains-dimmed and cheap LED lights usually flicker at twice the mains frequency (100 or 120 Hz); PWM dimming often at hundreds of Hz to tens of kHz.',
+		],
+	},
+	flickerWaveform: {
+		title: 'Flicker waveform',
+		jp: '波形',
+		about: 'The light level over the capture, like an oscilloscope trace: the shape of the flicker.',
+		read: [
+			'Time runs across, illuminance up. The trace starts at zero lux, so the depth of the dips shows the modulation.',
+			'A sine-like wave is typical of mains ripple; a square wave of PWM dimming.',
+		],
+		use: [
+			'Cursors adds two time cursors, A and B. Drag them, click the plot to move the nearer one, or use the arrow keys (Shift for ten samples).',
+			'The readout gives each cursor’s time and level, and Δt, 1/Δt and the level difference between them. Put the cursors one cycle apart and 1/Δt is the flicker frequency.',
+			'Low sampling captures the longest time (150 ms); High the shortest (12 ms).',
+		],
+	},
+	flickerSpectrum: {
+		title: 'Flicker spectrum',
+		jp: '周波数分析',
+		about: 'The frequencies the light flickers at, from an FFT of the capture, like a spectrum analyser.',
+		read: [
+			'Frequency runs across, and each frequency’s amplitude in lux up.',
+			'The tallest peak is the flicker frequency fc. Peaks at 2×, 3×… fc are harmonics of a non-sine waveform such as PWM.',
+			'The highest frequency shown is half the sampling rate; faster flicker can show up at a wrong, lower frequency.',
+		],
+		use: [
+			'Markers adds two markers, M1 and M2. Choose one with its button, then: Peak moves it to the tallest peak, ‹ Peak and Peak › to the next peak to the left or right.',
+			'Drag a marker, click the plot to move the nearer one, or use the arrow keys. Keys: 1 and 2 choose, P peak, [ and ] peak left and right.',
+			'The readout gives each marker’s frequency and level, and Δf and the level ratio in dB between them.',
+		],
+	},
+} satisfies Record<string, GraphHelpEntry>;

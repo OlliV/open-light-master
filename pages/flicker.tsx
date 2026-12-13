@@ -1,13 +1,13 @@
 import Carousel from 'components/Carousel';
 import { Line } from 'components/Chart';
+import { graphHelp } from 'components/graphHelp';
 import MyHead from 'components/MyHead';
+import ScopeChart from 'components/ScopeChart';
 import Title from 'components/Title';
 import { type CursorSlot, cursorAnnotations, useTraceCursors } from 'components/TraceCursors';
 import {
 	Button,
-	ChartBox,
 	IconButton,
-	Jp,
 	Page,
 	PanelButton,
 	Segmented,
@@ -168,44 +168,6 @@ function shortCaptureHint(r: FlickerResult) {
 	return verdictOf(r) === 'no-flicker' && !r.auto && r.n !== samplingModes.low
 		? 'Slow flicker can fall between the switches in a capture this short. Use Auto or Low to be sure.'
 		: null;
-}
-
-/**
- * A chart on the scope with a caption above it, English and Japanese as on the CRI phase plot,
- * and an optional status at the right of the caption row.
- */
-function ScopeChart({
-	caption,
-	jp,
-	status,
-	note,
-	exportNotes,
-	children,
-}: {
-	caption: string;
-	jp: string;
-	status?: ReactNode;
-	/** lines under the caption row: how the reading was taken, and any caveats */
-	note?: ReactNode;
-	/** text lines printed under the graph when it is exported */
-	exportNotes?: readonly string[];
-	children: ReactNode;
-}) {
-	return (
-		<div className="olm-chart-frame">
-			<div className="olm-chart-head">
-				<span className="olm-chart-cap">
-					{caption}
-					<Jp className="olm-chart-cap-jp">{jp}</Jp>
-				</span>
-				{status}
-			</div>
-			{note && <div className="olm-chart-note">{note}</div>}
-			<ChartBox exportName={`Flicker ${caption}`} exportNotes={exportNotes}>
-				{children}
-			</ChartBox>
-		</div>
-	);
 }
 
 /** Cursor and marker colours: the first the foreground, the second the second-series blue. */
@@ -369,7 +331,9 @@ const FFT = ({ wave, freqDiv, info }: { wave: readonly number[]; freqDiv: number
 
 	return (
 		<ScopeChart
+			exportPrefix="Flicker"
 			caption="Spectrum"
+			help={graphHelp.flickerSpectrum}
 			jp="周波数分析"
 			exportNotes={[
 				...(live ? markerLines([pos[0] * binHz, pos[1] * binHz], [level(0), level(1)]) : []),
@@ -589,7 +553,9 @@ const Wave = ({ wave, freqDiv, info }: { wave: readonly number[]; freqDiv: numbe
 
 	return (
 		<ScopeChart
+			exportPrefix="Flicker"
 			caption="Waveform"
+			help={graphHelp.flickerWaveform}
 			jp="波形"
 			exportNotes={[...(live ? cursorLines(t, [level(0), level(1)]) : []), ...info]}
 			status={
@@ -771,7 +737,9 @@ const FlickerRiskChart = ({
 
 	return (
 		<ScopeChart
+			exportPrefix="Flicker"
 			caption="Risk · IEEE 1789"
+			help={graphHelp.flickerRisk}
 			jp="明滅危険度"
 			status={
 				<span className="olm-chart-plates">

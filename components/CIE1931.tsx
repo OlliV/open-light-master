@@ -1,8 +1,10 @@
 import type { Chart } from 'chart.js';
+import { graphHelp } from 'components/graphHelp';
 import { ChartBox, playSfx, Toggle } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
 import planckianCalc_xy from 'lib/planckian';
+import { xy2upvp } from 'lib/wb';
 import { useEffect, useRef, useState } from 'react';
 import { Scatter as cScatter } from 'react-chartjs-2';
 import { makeChartTitle, pointRotationAuto, Scatter, type ScatterDataset } from './Chart';
@@ -223,12 +225,48 @@ const datasetTempLines2 = makeTempLineDataset(CCT_MIN, CCT_MAX, 0.02);
  * the plot into the same divisions; only the value of a division changes (×2 zoom).
  */
 const divisions = { x: 8, y: 9 };
-const ranges: [ScaleRanges, ScaleRanges] = [
+const rangesXy: [ScaleRanges, ScaleRanges] = [
 	// the whole diagram: 0.1 per division
 	{ x: { min: 0.0, max: 0.8 }, y: { min: 0.0, max: 0.9 } },
 	// the Planckian locus and its ±0.02 Duv lines: 0.05 per division
 	{ x: { min: 0.2, max: 0.6 }, y: { min: 0.1, max: 0.55 } },
 ];
+/** The same views of the CIE 1976 UCS diagram (u′, v′). */
+const rangesUv: [ScaleRanges, ScaleRanges] = [
+	// the whole diagram: 0.08 per division
+	{ x: { min: 0.0, max: 0.64 }, y: { min: 0.0, max: 0.72 } },
+	// the Planckian locus from 1700 K up, and its ±0.02 Duv lines: 0.02 per division
+	{ x: { min: 0.17, max: 0.33 }, y: { min: 0.4, max: 0.58 } },
+];
+
+/** Which chromaticity diagram: CIE 1931 (x, y), or CIE 1976 UCS (u′, v′), more uniform in colour difference. */
+type Space = 'xy' | 'uv';
+const spaceNames: Record<Space, { title: string; coords: string; x: string; y: string }> = {
+	xy: { title: 'CIE 1931', coords: 'xy', x: 'x', y: 'y' },
+	uv: { title: 'CIE 1976 UCS', coords: 'u′v′', x: 'u′', y: 'v′' },
+};
+
+/** The CCT markers' angle across the locus in u′v′, where it bends differently than in xy. */
+const uvMarkerRotation = CCTMarkers.map(({ T }) => {
+	const [u0, v0] = xy2upvp(...(planckianCalc_xy(T * 0.98) as [number, number]));
+	const [u1, v1] = xy2upvp(...(planckianCalc_xy(T * 1.02) as [number, number]));
+	// screen y runs down; a division is 0.08 both ways, but 1/8 of the width against 1/9 of the height
+	const along = (Math.atan2(-(v1 - v0) * 8, (u1 - u0) * 9) * 180) / Math.PI;
+	return along + 90;
+});
+
+/** Lines whose tooltips work out the CCT from (x, y): in u′v′ they get the plain tooltip. */
+const xyTooltipLines = new Set(['Planckian locus', 'Duv limit']);
+
+/** A dataset with its points moved from (x, y) to (u′, v′). */
+const toUv = (ds: ScatterDataset): ScatterDataset => ({
+	...ds,
+	tooltip: xyTooltipLines.has(ds.label) ? undefined : ds.tooltip,
+	data: (ds.data as { x: number; y: number }[]).map(({ x, y }) => {
+		const [u, v] = xy2upvp(x, y);
+		return { x: u, y: v };
+	}),
+});
 /** Room for the y title and a 0.00 tick label, in CSS px. */
 const Y_AXIS_WIDTH = 66;
 /** Half the widest x tick label, which hangs past the plot area's right edge, in CSS px. */
@@ -264,10 +302,14 @@ export default function CIE1931({
 	/** text lines printed under the diagram when it is exported */
 	exportNotes?: readonly string[];
 }) {
+	const [space, setSpace] = useState<Space>('xy');
+	const names = spaceNames[space];
+	const ranges = space === 'uv' ? rangesUv : rangesXy;
 	const [zoom, setZoom] = useState(false);
 	// While the scales slew, the whole diagram is drawn: the locus slides in and out of view.
 	const [slewTo, setSlewTo] = useState<boolean | null>(null);
 	const chartRef = useRef<Chart<'scatter'>>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a slew starts when slewTo is set; the diagram can't change mid-slew (u′v′ is disabled then)
 	useEffect(() => {
 		const chart = chartRef.current;
 		if (slewTo === null || !chart) return;
@@ -287,7 +329,7 @@ export default function CIE1931({
 			pointStyle: 'line',
 			borderWidth: 2,
 			pointRadius: 5,
-			pointRotation: [115, 100, 80, 65, 60, 50, 45],
+			pointRotation: space === 'uv' ? uvMarkerRotation : [115, 100, 80, 65, 60, 50, 45],
 			datalabels: {
 				labels: {
 					value: {
@@ -301,7 +343,7 @@ export default function CIE1931({
 			tooltip: {
 				callbacks: {
 					label: (tooltipItem) =>
-						`xy: ${tooltipItem.formattedValue} CCT: ${CCTMarkers[tooltipItem.dataIndex].T} K`,
+						`${names.coords}: ${tooltipItem.formattedValue} CCT: ${CCTMarkers[tooltipItem.dataIndex].T} K`,
 				},
 			},
 		},
@@ -316,7 +358,7 @@ export default function CIE1931({
 				callbacks: {
 					beforeLabel: () => 'current',
 					label: (tooltipItem) =>
-						`xy: ${tooltipItem.formattedValue} CCT: ${CCT.toFixed(0)} K Duv: ${Duv.toFixed(3)}`,
+						`${names.coords}: ${tooltipItem.formattedValue} CCT: ${CCT.toFixed(0)} K Duv: ${Duv.toFixed(3)}`,
 				},
 			},
 		},
@@ -331,25 +373,30 @@ export default function CIE1931({
 				callbacks: {
 					beforeLabel: () => point.label,
 					label: (tooltipItem) =>
-						`xy: ${tooltipItem.formattedValue} CCT: ${point.CCT.toFixed(0)} K Duv: ${point.Duv.toFixed(3)}`,
+						`${names.coords}: ${tooltipItem.formattedValue} CCT: ${point.CCT.toFixed(0)} K Duv: ${point.Duv.toFixed(3)}`,
 				},
 			},
 		})),
 	];
+	const shown = space === 'uv' ? datasets.map(toUv) : datasets;
 
 	return (
-		<ChartBox exportName="CIE 1931 xy" exportNotes={exportNotes}>
+		<ChartBox
+			exportName={`${names.title} ${names.coords}`}
+			exportNotes={exportNotes}
+			help={space === 'uv' ? graphHelp.cie1976 : graphHelp.cie1931}
+		>
 			<Scatter
 				ref={chartRef}
 				plugins={[phosphor, graticule]}
 				width={1}
 				height={1}
-				data={{ datasets }}
+				data={{ datasets: shown }}
 				options={{
 					aspectRatio: 1,
 					layout: { padding: { right: X_LABEL_OVERHANG } },
 					plugins: {
-						title: makeChartTitle('CIE 1931'),
+						title: makeChartTitle(names.title),
 						// @ts-expect-error a local plugin's options aren't in Chart.js's types
 						graticule: { divisions },
 						legend: {
@@ -368,7 +415,7 @@ export default function CIE1931({
 										tooltipItems[0].label
 									),
 								beforeLabel: (tooltipItem) => tooltipItem.dataset.label,
-								label: (tooltipItem) => `xy: ${tooltipItem.formattedValue}`,
+								label: (tooltipItem) => `${names.coords}: ${tooltipItem.formattedValue}`,
 							},
 						},
 					},
@@ -386,7 +433,7 @@ export default function CIE1931({
 							grid: { display: false },
 							title: {
 								display: true,
-								text: 'x',
+								text: names.x,
 								color: chartColors.ink,
 							},
 							ticks: {
@@ -412,7 +459,7 @@ export default function CIE1931({
 							grid: { display: false },
 							title: {
 								display: true,
-								text: 'y',
+								text: names.y,
 								color: chartColors.ink,
 							},
 							ticks: {
@@ -432,6 +479,16 @@ export default function CIE1931({
 				}}
 			/>
 			<div className="olm-chart-panel">
+				<Toggle
+					size="small"
+					led
+					pressed={space === 'uv'}
+					disabled={slewing}
+					onPressedChange={(p) => setSpace(p ? 'uv' : 'xy')}
+					title="Show the CIE 1976 UCS (u′v′) diagram, where equal distances are closer to equal colour differences"
+				>
+					u′v′
+				</Toggle>
 				<Toggle
 					size="small"
 					led

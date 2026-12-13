@@ -1,3 +1,4 @@
+import { graphHelp } from 'components/graphHelp';
 import MyHead from 'components/MyHead';
 import Polar from 'components/Polar';
 import Title from 'components/Title';
@@ -62,7 +63,7 @@ export default function Text() {
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
-							<Exportable name="Hue vs Sat">
+							<Exportable name="Hue vs Sat" help={graphHelp.hueSat}>
 								<Polar
 									title="Hue vs Sat"
 									pointer={{

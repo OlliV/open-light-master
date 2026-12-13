@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { Exportable } from './GraphExport';
+import type { GraphHelpEntry } from './GraphHelp';
 
 function cx(...names: (string | false | null | undefined)[]) {
 	return names.filter(Boolean).join(' ');
@@ -103,6 +104,7 @@ export function ChartBox({
 	minWidth,
 	exportName,
 	exportNotes,
+	help,
 	children,
 }: {
 	height?: CSSProperties['height'];
@@ -110,12 +112,14 @@ export function ChartBox({
 	minWidth?: CSSProperties['minWidth'];
 	exportName?: string;
 	exportNotes?: readonly string[];
+	/** what the graph is for: adds a help button beside the save button */
+	help?: GraphHelpEntry;
 	children: ReactNode;
 }) {
 	return (
 		<div className="olm-chart" style={{ height, maxWidth, minWidth, marginInline: maxWidth ? 'auto' : undefined }}>
 			{exportName ? (
-				<Exportable name={exportName} notes={exportNotes}>
+				<Exportable name={exportName} notes={exportNotes} help={help}>
 					{children}
 				</Exportable>
 			) : (

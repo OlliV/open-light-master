@@ -1,5 +1,6 @@
 import Carousel from 'components/Carousel';
 import { Bar, makeChartTitle, Scatter } from 'components/Chart';
+import { graphHelp } from 'components/graphHelp';
 import Memory from 'components/Memory';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
@@ -187,10 +188,10 @@ export default function Spectrum() {
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
 							<Carousel>
-								<ChartBox exportName="Measured SPD">
+								<ChartBox exportName="Measured SPD" help={graphHelp.measuredSpd}>
 									<SpectrumBar data={norm} recallData={recallData} />
 								</ChartBox>
-								<ChartBox exportName="Interpolated SPD">
+								<ChartBox exportName="Interpolated SPD" help={graphHelp.interpolatedSpd}>
 									<SpectrumScatter data={scatter} recallData={recallData} />
 								</ChartBox>
 							</Carousel>
