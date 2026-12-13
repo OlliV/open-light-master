@@ -10,6 +10,7 @@ import {
 	Contrast,
 	Diff,
 	Lightbulb,
+	Map as MapIcon,
 	Palette,
 	Rainbow,
 	Sprout,
@@ -50,6 +51,9 @@ export default function Home() {
 					</MenuItem>
 					<MenuItem href="/plant" jp="植物育成" icon={<Sprout />}>
 						Plant
+					</MenuItem>
+					<MenuItem href="/survey" jp="照度分布" icon={<MapIcon />}>
+						Survey
 					</MenuItem>
 					<MenuItem href="/text" jp="測定値" icon={<Brackets />}>
 						Text

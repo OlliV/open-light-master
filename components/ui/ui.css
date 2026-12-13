@@ -1543,7 +1543,8 @@
 		[data-panel="ssi"],
 		[data-panel="flicker"],
 		[data-panel="tlci"],
-		[data-panel="plant"]
+		[data-panel="plant"],
+		[data-panel="survey"]
 	)
 	.olm-instrument-grid {
 	grid-template:
@@ -1560,7 +1561,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-scope {
 		place-items: start center;
@@ -1648,7 +1650,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-grid {
 		grid-template:
@@ -1662,7 +1665,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-readouts {
 		flex-direction: column;
@@ -1673,7 +1677,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-readouts
 		.olm-field[data-readout]
@@ -1688,7 +1693,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-grid {
 		grid-template:
@@ -1701,7 +1707,8 @@
 			[data-panel="ssi"],
 			[data-panel="flicker"],
 			[data-panel="tlci"],
-			[data-panel="plant"]
+			[data-panel="plant"],
+			[data-panel="survey"]
 		)
 		.olm-instrument-readouts {
 		align-self: start;

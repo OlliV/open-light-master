@@ -332,4 +332,31 @@ export const graphHelp = {
 			'Compare a grow light against a recalled daylight illuminant to see how far its mix is from sunlight.',
 		],
 	},
+	surveyLux: {
+		title: 'Illuminance survey',
+		jp: '照度分布',
+		about: "Illuminance across a room, measured on the grid EN 12464-1 asks for: points no further apart than 0.2 · 5^log₁₀(d) metres, where d is the room's longer side, each in the middle of its cell.",
+		read: [
+			'Each cell is one grid point, brighter gold for more light, with its reading in lux. A dot marks a point not measured yet.',
+			'The gold outline is the point the next capture goes to; the red dashed outline is the darkest point, E_min.',
+			'Row 0 is at the bottom: start in the bottom-left corner and walk the rows back and forth, as the capture order does.',
+		],
+		use: [
+			'Hold the meter flat at the height of the task, usually 0.75 m for desks or 0.85 m in workshops, or on the floor for corridors. Use the delay to step back out of the light.',
+			'U₀ = E_min / Ē is the uniformity EN 12464-1 sets a minimum for: typically 0.4 for corridors, 0.6 for offices and classrooms, 0.7 for fine work.',
+			'Tap a cell to measure it again or to clear it. Save the survey as CSV for a report, or the plan as an image with the figures under it.',
+		],
+	},
+	surveyCct: {
+		title: 'Colour temperature survey',
+		jp: '色温度分布',
+		about: "The correlated colour temperature at each grid point of the survey, to find fittings that don't match.",
+		read: [
+			"Each cell shows the CCT in kelvin: orange cells are warmer than the room's mean, blue ones cooler, stronger for a bigger difference.",
+			'The CCT spread readout is the difference between the warmest and coolest points in mired. Equal steps in mired look about equally large.',
+		],
+		use: [
+			'Lamps of one nominal CCT usually land within about 10 mired of each other; a spread much larger shows a mismatched fitting or daylight getting in.',
+		],
+	},
 } satisfies Record<string, GraphHelpEntry>;
