@@ -9,8 +9,8 @@
  * luminaire in turn and only the 18 colour patches count. TLMF: the reference is another
  * (measured) luminaire, the camera is balanced to it only, and all 24 patches count.
  */
-import { SPDofD } from './spdIlluminants';
-import { ebuCamera, ebuCMF, ebuColorChecker } from './tlciData';
+import { type DaylightBasis, SPDofD } from './spdIlluminants';
+import { ebuCamera, ebuCMF, ebuColorChecker, ebuDaylightS } from './tlciData';
 
 /** Wavelengths of the method: 380-760 nm, 5 nm steps. */
 const N = ebuCMF.length; // 77
@@ -102,9 +102,20 @@ export function planckSpd(T: number): Float64Array {
 	return Float64Array.from({ length: N }, (_, i) => (100 * at(380 + 5 * i)) / n);
 }
 
-/** CIE daylight [10]-[14], normalised to 100 at 560 nm. */
+/**
+ * The method's daylight [10]-[14]: its own S0, S1, S2 table (Appendix 3, which differs from
+ * CIE 15's between the 10 nm points) and its M1, M2 coefficients.
+ */
+const ebuDaylightBasis: DaylightBasis = Object.freeze({
+	S: Float64Array.from(ebuDaylightS.flat()),
+	M1: [-1.34674, -1.77861, 5.90757],
+	M2: [0.03638, -31.44464, 30.064],
+	den: [0.02387, 0.25539, -0.73217],
+});
+
+/** The method's daylight radiator, normalised to 100 at 560 nm. */
 export function daylightSpd(T: number): Float64Array {
-	const spd = toEbuRange(SPDofD(T));
+	const spd = SPDofD(T, ebuDaylightBasis);
 	const n = spd[36]; // 560 nm
 	return spd.map((v) => (100 * v) / n);
 }

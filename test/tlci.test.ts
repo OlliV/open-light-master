@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SPDofA, SPDofFL1, SPDofFL2 } from 'lib/spdIlluminants';
-import { adviceText, cctOf, ciede2000, hueSector, qaOf, tlci, tlciReference, tlmf } from 'lib/tlci';
+import { adviceText, cctOf, ciede2000, daylightSpd, hueSector, qaOf, tlci, tlciReference, tlmf } from 'lib/tlci';
+import { ebuCMF } from 'lib/tlciData';
 
 const near = (a: number, b: number, tol: number) => assert.ok(Math.abs(a - b) <= tol, `${a} not within ${tol} of ${b}`);
 
@@ -41,6 +42,26 @@ describe('CCT and reference', () => {
 	});
 });
 
+describe('daylight radiator', () => {
+	// Tech 3355 Appendix 2, daylight radiators, computed from the method's own SPDs
+	const xyOf = (spd: Float64Array) => {
+		const XYZ = [0, 1, 2].map((c) => spd.reduce((s, v, i) => s + v * ebuCMF[i][c], 0));
+		const sum = XYZ[0] + XYZ[1] + XYZ[2];
+		return [XYZ[0] / sum, XYZ[1] / sum];
+	};
+	for (const [T, x, y] of [
+		[5000, 0.345747, 0.35868],
+		[6500, 0.312787, 0.329205],
+		[7500, 0.299101, 0.315052],
+	]) {
+		it(`matches the spec's chromaticity at ${T} K`, () => {
+			const [xd, yd] = xyOf(daylightSpd(T));
+			near(xd, x, 5e-6);
+			near(yd, y, 5e-6);
+		});
+	}
+});
+
 describe('TLCI-2012', () => {
 	it('gives a Planckian source full marks', () => {
 		near(tlci(SPDofA).Q, 100, 1e-6);
@@ -48,6 +69,10 @@ describe('TLCI-2012', () => {
 	it('rates a daylight fluorescent near the watershed of 50', () => {
 		const r = tlci(SPDofFL1);
 		near(r.Q, 50, 5);
+		// with the method's own daylight table and coefficients
+		assert.equal(r.reference.name, 'D6427');
+		near(r.Q, 47.3, 0.05);
+		near(r.dEa, 3.307, 5e-4);
 		assert.equal(r.patches.filter((p) => p.used).length, 18);
 	});
 	it('advises the corrections of the EBU example for reds and magenta-reds', () => {

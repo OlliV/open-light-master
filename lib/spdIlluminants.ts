@@ -40,19 +40,42 @@ const CIE_DIlluminant = Float64Array.from([
 	-10.4, 6.8,
 ]);
 
-export function SPDofD(CCT: number) {
+/**
+ * The basis of a CIE daylight SPD: its S0, S1, S2 vectors and the coefficients that give
+ * M1 and M2 from the chromaticity xD, yD:
+ * M = (m[0] + m[1] xD + m[2] yD) / (den[0] + den[1] xD + den[2] yD).
+ */
+export type DaylightBasis = {
+	/** S0, S1, S2 interleaved, one triple per 5 nm from 380 nm; the SPD has as many values. */
+	S: ArrayLike<number>;
+	M1: readonly [number, number, number];
+	M2: readonly [number, number, number];
+	den: readonly [number, number, number];
+};
+
+/** CIE 15:2004: S0, S1, S2 at 380-780 nm and the rounded M1, M2 coefficients. */
+export const cieDaylightBasis: DaylightBasis = Object.freeze({
+	S: CIE_DIlluminant,
+	M1: [-1.3515, -1.7703, 5.9114],
+	M2: [0.03, -31.4424, 30.0717],
+	den: [0.0241, 0.2562, -0.7341],
+});
+
+/**
+ * CIE daylight illuminant of a CCT (4000-25000 K).
+ * @param basis vectors and coefficients to use; CIE 15:2004 by default.
+ */
+export function SPDofD(CCT: number, basis: DaylightBasis = cieDaylightBasis) {
 	const xlo = -4.607e9 / CCT ** 3 + 2.9678e6 / CCT ** 2 + 0.09911e3 / CCT + 0.244063; // 4000 - 7000 K
 	const xhi = -2.0064e9 / CCT ** 3 + 1.9018e6 / CCT ** 2 + 0.24748e3 / CCT + 0.23704; // 7001 - 25000 K
 	const xd = CCT < 7000 ? xlo : xhi;
 	const yd = -3 * xd ** 2 + 2.87 * xd - 0.275;
+	const { S, M1: m1, M2: m2, den: d } = basis;
+	const den = d[0] + d[1] * xd + d[2] * yd;
+	const M1 = (m1[0] + m1[1] * xd + m1[2] * yd) / den;
+	const M2 = (m2[0] + m2[1] * xd + m2[2] * yd) / den;
 
-	return Float64Array.from(
-		wlMap((_, i) => {
-			const M1 = (-1.3515 - 1.7703 * xd + 5.9114 * yd) / (0.0241 + 0.2562 * xd - 0.7341 * yd);
-			const M2 = (0.03 - 31.4424 * xd + 30.0717 * yd) / (0.0241 + 0.2562 * xd - 0.7341 * yd);
-			return CIE_DIlluminant[i * 3] + M1 * CIE_DIlluminant[i * 3 + 1] + M2 * CIE_DIlluminant[i * 3 + 2]; // D illuminant
-		}, nmIncrement)
-	);
+	return Float64Array.from({ length: S.length / 3 }, (_, i) => S[i * 3] + M1 * S[i * 3 + 1] + M2 * S[i * 3 + 2]);
 }
 
 export const SPDofE = Float64Array.from(wlMap((_wl) => 100, nmIncrement));
