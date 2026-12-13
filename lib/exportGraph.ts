@@ -10,6 +10,9 @@
  * colour channel. That prints a pale sample colour (a CRI bar, the spectrum's rainbow) as dark as
  * white ink, where its luminance would print it near white; faint lines and fills stay light.
  * Colours that only differ in hue end up as the same grey.
+ *
+ * A graph whose colours are the content (the TLCI ColorChecker) can ask for a colour export
+ * instead: drawn as on screen, on white where the graph itself has no background.
  */
 import { Chart, type ChartType } from 'chart.js';
 import { chartColors, chartFont } from 'lib/chartTheme';
@@ -175,6 +178,16 @@ function toPaper(src: HTMLCanvasElement) {
 	return out;
 }
 
+/** The graph as drawn, in colour, with white where it is transparent. */
+function onWhite(src: HTMLCanvasElement) {
+	const out = makeCanvas(src.width, src.height);
+	const ctx = out.getContext('2d');
+	ctx.fillStyle = '#fff';
+	ctx.fillRect(0, 0, out.width, out.height);
+	ctx.drawImage(src, 0, 0);
+	return out;
+}
+
 /** Size [px] of the text lines under an exported graph, at `exportWidth`. */
 const notePx = 22;
 
@@ -210,8 +223,14 @@ function fileName(name: string) {
 /**
  * Exports the graph inside `root`, a Chart.js canvas or an SVG, as a black-and-white JPEG
  * `exportWidth` pixels wide, and downloads it. `notes` are text lines printed under the graph.
+ * With `color`, the graph keeps its colours.
  */
-export async function exportGraph(root: HTMLElement, name: string, notes: readonly string[] = []) {
+export async function exportGraph(
+	root: HTMLElement,
+	name: string,
+	notes: readonly string[] = [],
+	{ color = false }: { color?: boolean } = {}
+) {
 	const canvas = root.querySelector('canvas');
 	const chart = canvas && Chart.getChart(canvas);
 	let picture: HTMLCanvasElement;
@@ -222,8 +241,9 @@ export async function exportGraph(root: HTMLElement, name: string, notes: readon
 		if (!svg) throw new Error('Nothing to export: no chart or SVG graph here');
 		picture = await renderSvg(svg, exportWidth);
 	}
+	const paper = color ? onWhite(picture) : toPaper(picture);
 	const blob = await new Promise<Blob>((resolve, reject) =>
-		(notes.length ? withNotes(toPaper(picture), notes) : toPaper(picture)).toBlob(
+		(notes.length ? withNotes(paper, notes) : paper).toBlob(
 			(b) => (b ? resolve(b) : reject(new Error('JPEG encoding failed'))),
 			'image/jpeg',
 			jpegQuality

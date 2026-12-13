@@ -308,6 +308,8 @@ export default function Tlci() {
 									help={graphHelp.tlChecker}
 									className="olm-tl-checker-box"
 									notes={exportNotes}
+									// the patch colours are the point: a grey picture can't show them
+									keepColor
 								>
 									<Checker res={res} />
 								</Exportable>
