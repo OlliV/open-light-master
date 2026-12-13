@@ -93,3 +93,22 @@ export function calcFlicker(
 		wave,
 	});
 }
+
+/**
+ * IEEE 1789-2015 recommended practice: the most percent flicker (modulation depth) a light may
+ * have at a flicker frequency f [Hz] to be low risk, and to have no observable effect (NOEL).
+ * Both limits step up at 90 Hz; above 1250 Hz (low risk) and 3000 Hz (NOEL) there is no limit.
+ */
+export const ieee1789 = {
+	lowRisk: (f: number) => (f < 90 ? 0.025 * f : f <= 1250 ? 0.08 * f : Infinity),
+	noel: (f: number) => (f < 90 ? 0.01 * f : f <= 3000 ? 0.0333 * f : Infinity),
+};
+
+export type FlickerRisk = 'none' | 'low' | 'high';
+
+/** IEEE 1789-2015 risk of a light with modulation `mod` [%] at flicker frequency `f` [Hz]. */
+export function flickerRisk(f: number, mod: number): FlickerRisk {
+	if (mod <= ieee1789.noel(f)) return 'none';
+	if (mod <= ieee1789.lowRisk(f)) return 'low';
+	return 'high';
+}

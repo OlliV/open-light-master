@@ -1991,6 +1991,13 @@
 	position: relative;
 	width: 100%;
 }
+/* A status plate over a chart's top-right corner, level with its legend. */
+.olm-chart-status {
+	position: absolute;
+	top: 0;
+	right: 0;
+	pointer-events: none;
+}
 
 /* CRI phase plot: EVA-UI's EvaPhasePlot, centred in the scope's square screen */
 .olm-phase,

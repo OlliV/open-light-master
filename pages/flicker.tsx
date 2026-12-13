@@ -1,9 +1,20 @@
+import Carousel from 'components/Carousel';
 import { Line } from 'components/Chart';
 import MyHead from 'components/MyHead';
 import Title from 'components/Title';
-import { Button, ChartBox, Page, Segmented, Stack, Surface, TextField } from 'components/ui';
+import {
+	Button,
+	ChartBox,
+	Page,
+	Segmented,
+	Stack,
+	StatusPlate,
+	type StatusTone,
+	Surface,
+	TextField,
+} from 'components/ui';
 import { chartColors } from 'lib/chartTheme';
-import { calcFft } from 'lib/flicker';
+import { calcFft, type FlickerRisk, flickerRisk, ieee1789 } from 'lib/flicker';
 import { useGlobalState } from 'lib/global';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -155,6 +166,235 @@ const FFT = ({ wave, freqDiv, setFc }: { wave: readonly number[]; freqDiv: numbe
 	);
 };
 
+/**
+ * The captured waveform: magnitude against time. The FFT bins are spaced 1e3 / freqDiv Hz over
+ * the 1024 samples, so the capture spans freqDiv ms and each sample is freqDiv / 1024 ms apart.
+ */
+const Wave = ({ wave, freqDiv }: { wave: readonly number[]; freqDiv: number }) => {
+	const data = useMemo(() => {
+		const dt = freqDiv / wave.length;
+		return wave.map((y, i) => ({ x: i * dt, y }));
+	}, [wave, freqDiv]);
+
+	return (
+		<ChartBox>
+			<Line
+				data={{
+					datasets: [
+						{
+							label: 'Wave',
+							data,
+							fill: false,
+							borderColor: chartColors.live,
+							borderWidth: 1,
+							pointRadius: 0,
+						},
+					],
+				}}
+				options={{
+					maintainAspectRatio: false,
+					plugins: {
+						legend: {
+							display: false,
+						},
+						datalabels: {
+							display: false,
+						},
+					},
+					scales: {
+						x: {
+							type: 'linear',
+							display: true,
+							min: 0,
+							max: data.length ? freqDiv : undefined,
+							grid: {
+								display: true,
+							},
+							title: {
+								display: true,
+								text: 'Time [ms]',
+								color: chartColors.muted,
+							},
+							ticks: {
+								display: true,
+								color: chartColors.muted,
+							},
+						},
+						y: {
+							display: true,
+							beginAtZero: true,
+							grid: {
+								display: true,
+							},
+							title: {
+								display: true,
+								text: 'Mag [Lux]',
+								color: chartColors.muted,
+							},
+							ticks: {
+								display: true,
+								color: chartColors.muted,
+							},
+						},
+					},
+				}}
+			/>
+		</ChartBox>
+	);
+};
+
+/** IEEE 1789 risk zones: the plate tone, its label, and the zone's line and fill on the chart. */
+const riskZones: Record<FlickerRisk, { tone: StatusTone; label: string; line: string; fill: string }> = {
+	none: { tone: 'ok', label: 'No risk', line: chartColors.muted, fill: 'rgba(159, 159, 169, 0.12)' },
+	low: { tone: 'warn', label: 'Low risk', line: chartColors.live, fill: 'rgba(213, 180, 101, 0.14)' },
+	high: { tone: 'alert', label: 'High risk', line: chartColors.alert, fill: 'rgba(224, 54, 28, 0.14)' },
+};
+
+const riskModMin = 0.01; // %
+const riskModMax = 100; // %
+const riskFreqMin = 1; // Hz
+
+/**
+ * IEEE 1789 risk chart: the measured modulation depth against the flicker frequency, on the
+ * standard's log-log plane with its no-observable-effect and low-risk boundaries.
+ */
+const FlickerRiskChart = ({ fc, mod }: { fc: number; mod: number }) => {
+	const measured = Number.isFinite(fc) && Number.isFinite(mod) && fc > 0;
+	// High sampling resolves flicker well above 10 kHz: widen the axis to the next decade.
+	const freqMax = measured && fc > 1e4 ? 10 ** Math.ceil(Math.log10(fc)) : 1e4;
+	const clampMod = (v: number) => Math.min(Math.max(v, riskModMin), riskModMax);
+	// The limits are straight lines on this plane with a step at 90 Hz: their corners are enough.
+	const corners = [riskFreqMin, 90, 90, 1250, 3000, freqMax];
+	const boundary = (limit: (f: number) => number) =>
+		corners.map((f, i) => ({ x: f, y: clampMod(limit(i === 1 ? 89.999 : f)) }));
+	const noel = boundary(ieee1789.noel);
+	const lowRisk = boundary(ieee1789.lowRisk);
+	const risk = measured ? flickerRisk(fc, mod) : undefined;
+
+	return (
+		<ChartBox>
+			<Line
+				data={{
+					datasets: [
+						{
+							label: riskZones.none.label,
+							data: noel,
+							borderColor: riskZones.none.line,
+							backgroundColor: riskZones.none.fill,
+							borderWidth: 1.5,
+							pointRadius: 0,
+							fill: 'start',
+						},
+						{
+							label: riskZones.low.label,
+							data: lowRisk,
+							borderColor: riskZones.low.line,
+							backgroundColor: riskZones.low.fill,
+							borderWidth: 1.5,
+							pointRadius: 0,
+							fill: '-1',
+						},
+						{
+							// the high-risk zone: above the low-risk line, which the dataset before draws
+							label: riskZones.high.label,
+							data: lowRisk,
+							borderColor: riskZones.high.line,
+							backgroundColor: riskZones.high.fill,
+							borderWidth: 0,
+							pointRadius: 0,
+							fill: 'end',
+						},
+						{
+							label: 'Measured',
+							data: measured ? [{ x: Math.min(fc, freqMax), y: clampMod(mod) }] : [],
+							borderColor: chartColors.card,
+							backgroundColor: chartColors.ink,
+							borderWidth: 2,
+							pointRadius: 6,
+							pointHoverRadius: 7,
+							showLine: false,
+						},
+					],
+				}}
+				options={{
+					maintainAspectRatio: false,
+					animation: false,
+					plugins: {
+						legend: {
+							display: true,
+							position: 'top',
+							align: 'start',
+							labels: {
+								boxWidth: 12,
+								boxHeight: 3,
+								color: chartColors.muted,
+								// the zone swatches, not the measurement
+								filter: (item) => item.datasetIndex < 3,
+								// the high-risk zone's own line is hidden: show its colour in the key
+								generateLabels: (chart) =>
+									chart.data.datasets.map((ds, i) => ({
+										text: ds.label,
+										datasetIndex: i,
+										fillStyle: [riskZones.none, riskZones.low, riskZones.high][i]?.line,
+										strokeStyle: 'transparent',
+										lineWidth: 0,
+										fontColor: chartColors.muted,
+									})),
+							},
+							onClick: () => {},
+						},
+						datalabels: {
+							display: false,
+						},
+						tooltip: {
+							filter: (item) => item.datasetIndex === 3,
+							callbacks: {
+								label: () => [`f ${Math.round(fc)} Hz`, `Mod. ${mod.toFixed(1)} %`],
+							},
+						},
+					},
+					scales: {
+						x: {
+							type: 'logarithmic',
+							min: riskFreqMin,
+							max: freqMax,
+							title: {
+								display: true,
+								text: 'Frequency [Hz]',
+								color: chartColors.muted,
+							},
+							ticks: {
+								color: chartColors.muted,
+								// decades only
+								callback: (v) => (Number.isInteger(Math.log10(Number(v))) ? Number(v) : null),
+							},
+						},
+						y: {
+							type: 'logarithmic',
+							min: riskModMin,
+							max: riskModMax,
+							title: {
+								display: true,
+								text: 'Modulation [%]',
+								color: chartColors.muted,
+							},
+							ticks: {
+								color: chartColors.muted,
+								callback: (v) => (Number.isInteger(Math.log10(Number(v))) ? `${Number(v)}%` : null),
+							},
+						},
+					},
+				}}
+			/>
+			{risk && (
+				<div className="olm-chart-status">
+					<StatusPlate tone={riskZones[risk].tone}>{riskZones[risk].label}</StatusPlate>
+				</div>
+			)}
+		</ChartBox>
+	);
+};
+
 /** A reading, or a dash before the first measurement. */
 function reading(v: number, digits = 0) {
 	return Number.isFinite(v) ? v.toFixed(digits) : '—';
@@ -198,7 +438,11 @@ export default function Flicker() {
 					</div>
 					<div className="olm-instrument-scope">
 						<div className="olm-instrument-screen">
-							<FFT wave={data.wave} freqDiv={data.freqDiv} setFc={setFc} />
+							<Carousel>
+								<FlickerRiskChart fc={data.wave.length ? fc : Number.NaN} mod={data.fluDepth} />
+								<Wave wave={data.wave} freqDiv={data.freqDiv} />
+								<FFT wave={data.wave} freqDiv={data.freqDiv} setFc={setFc} />
+							</Carousel>
 						</div>
 					</div>
 					<div className="olm-instrument-controls">
