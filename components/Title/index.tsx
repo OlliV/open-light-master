@@ -1,6 +1,6 @@
 import MeasControl from 'components/MeasControl';
 import { IconButton, Jp, Spacer } from 'components/ui';
-import { ChevronFirst, Settings } from 'lucide-react';
+import { ChevronFirst, FileText, Settings } from 'lucide-react';
 import { useRouter } from 'next/router';
 import Notifications from './Notifications';
 import PowerStatus from './PowerStatus';
@@ -48,6 +48,9 @@ export default function Title({
 				<Spacer />
 				<MeasControl />
 				<PowerStatus />
+				<IconButton label="Open report" onClick={() => router.push('/report')}>
+					<FileText />
+				</IconButton>
 				<IconButton label="Open settings" onClick={() => router.push('/setup')}>
 					<Settings />
 				</IconButton>

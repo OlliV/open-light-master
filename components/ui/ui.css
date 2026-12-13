@@ -2463,3 +2463,134 @@
 	height: 1.15em;
 	stroke-width: 2.25;
 }
+
+/* ---- report ------------------------------------------------------------- */
+
+/* Settings on the left, the A4 preview on the right; stacked on narrow screens. */
+.olm-report-page {
+	max-width: 1500px;
+}
+.olm-report {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+}
+@media (min-width: 1000px) {
+	.olm-report {
+		grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+	}
+	.olm-report-preview {
+		position: sticky;
+		top: calc(var(--olm-appbar-h) + 8px);
+		height: calc(100dvh - var(--olm-appbar-h) - 24px);
+	}
+}
+.olm-report-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.olm-report-controls .olm-settings-body {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.olm-report-controls .olm-list {
+	max-height: 320px;
+}
+.olm-report-item {
+	grid-template-columns: 18px minmax(0, 1fr);
+	padding-block: 6px;
+}
+.olm-report-item label {
+	white-space: normal;
+}
+.olm-report-hint {
+	display: block;
+	font-size: 11px;
+	color: var(--eu-muted);
+}
+.olm-report-logo {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.olm-report-logo img {
+	max-height: 36px;
+	max-width: 120px;
+	background: #fff;
+	padding: 3px;
+}
+.olm-report-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.olm-report-swatches button,
+.olm-report-swatches input[type="color"] {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px solid var(--olm-line-2);
+	cursor: pointer;
+}
+.olm-report-swatches button[aria-pressed="true"] {
+	outline: 2px solid var(--olm-live);
+	outline-offset: 2px;
+}
+.olm-report-swatches input[type="color"] {
+	background: none;
+}
+.olm-report-notes {
+	width: 100%;
+	min-width: 180px;
+	resize: vertical;
+	padding: 8px;
+	background: var(--olm-card-2);
+	color: var(--eu-ink);
+	border: 1px solid var(--olm-line-2);
+	font: inherit;
+}
+.olm-report-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	min-height: 70dvh;
+}
+.olm-report-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font:
+		600 12px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--eu-muted);
+}
+.olm-report-toolbar svg {
+	width: 18px;
+	height: 18px;
+}
+.olm-report-spacer {
+	flex: 1;
+}
+.olm-report-frame {
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 60dvh;
+	border: 1px solid var(--fx-card-border, var(--eu-border-soft));
+	background: #3a3d42;
+}
+.olm-report-link {
+	color: var(--olm-live);
+	font:
+		600 12px / 1 var(--eva-telop),
+		sans-serif;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
