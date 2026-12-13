@@ -12,6 +12,7 @@ import {
 	Lightbulb,
 	Palette,
 	Rainbow,
+	Sprout,
 	SunMoon,
 } from 'lucide-react';
 
@@ -50,6 +51,9 @@ export default function Home() {
 					</MenuItem>
 					<MenuItem href="/ssi" jp="分光類似度" icon={<Diff />}>
 						SSI
+					</MenuItem>
+					<MenuItem href="/plant" jp="植物育成" icon={<Sprout />}>
+						Plant
 					</MenuItem>
 					<MenuItem href="/text" jp="測定値" icon={<Brackets />}>
 						Text

@@ -4,6 +4,7 @@ import { ChartBox, playSfx, Toggle } from 'components/ui';
 import calcCCT from 'lib/cct';
 import { chartColors } from 'lib/chartTheme';
 import { fmt } from 'lib/format';
+import { ansiEllipses, type Ellipse, ellipsePoints, macadam1942, nearestAnsiEllipse } from 'lib/macadam';
 import planckianCalc_xy from 'lib/planckian';
 import { xy2upvp } from 'lib/wb';
 import { useEffect, useRef, useState } from 'react';
@@ -218,6 +219,27 @@ const makeTempLineDataset = (Tmin: number, Tmax: number, Duv: number): ScatterDa
 		},
 	};
 };
+/** The tolerance drawn around each ANSI C78.376 centre, as in ENERGY STAR's lamp templates. */
+const ANSI_STEPS = 7;
+/** MacAdam's 1942 ellipses are a few thousandths across: drawn ten times larger, as he plotted them. */
+const MACADAM_SCALE = 10;
+
+const ellipseDataset = (e: Ellipse, n: number, label: string, color: string, width = 1): ScatterDataset => ({
+	label,
+	data: ellipsePoints(e, n),
+	animation: false,
+	showLine: true,
+	borderColor: color,
+	borderWidth: width,
+	pointRadius: 0,
+	pointHitRadius: 2,
+	datalabels: { display: false },
+	tooltip: { callbacks: { label: () => `centre x ${e.x.toFixed(3)}, y ${e.y.toFixed(3)}` } },
+});
+const datasetsMacadam1942 = macadam1942.map((e) =>
+	ellipseDataset(e, MACADAM_SCALE, `${e.label} (×${MACADAM_SCALE})`, chartColors.muted)
+);
+
 const datasetTempLinesm2 = makeTempLineDataset(2600, CCT_MAX, -0.02);
 const datasetTempLines2 = makeTempLineDataset(CCT_MIN, CCT_MAX, 0.02);
 
@@ -287,6 +309,36 @@ const baseDatasets = (hideSpectral: boolean): ScatterDataset[] => [
 	datasetTempLines2,
 ];
 
+/**
+ * The SDCM overlay, always the same number of datasets so the indices never shift (see
+ * baseDatasets): the six ANSI ellipses at 7 steps, the one nearest the light also at 3 steps,
+ * and MacAdam's 1942 ellipses ×10, which only make sense on the whole diagram.
+ */
+function sdcmDatasets(show: boolean, wholeDiagram: boolean, nearest: Ellipse | undefined): ScatterDataset[] {
+	return [
+		...ansiEllipses.map((e) => ({
+			...ellipseDataset(
+				e,
+				ANSI_STEPS,
+				`ANSI ${e.label} · ${ANSI_STEPS}-step`,
+				e === nearest ? chartColors.ink : chartColors.muted,
+				e === nearest ? 1.5 : 1
+			),
+			hidden: !show,
+		})),
+		{
+			...ellipseDataset(
+				nearest ?? ansiEllipses[0],
+				3,
+				`ANSI ${(nearest ?? ansiEllipses[0]).label} · 3-step`,
+				chartColors.ink
+			),
+			hidden: !show || !nearest,
+		},
+		...datasetsMacadam1942.map((ds) => ({ ...ds, hidden: !show || !wholeDiagram })),
+	];
+}
+
 export default function CIE1931({
 	Ex,
 	Ey,
@@ -307,6 +359,12 @@ export default function CIE1931({
 	const names = spaceNames[space];
 	const ranges = space === 'uv' ? rangesUv : rangesXy;
 	const [zoom, setZoom] = useState(false);
+	const [sdcm, setSdcm] = useState(false);
+	const valid = Number.isFinite(Ex) && Number.isFinite(Ey) && Ex > 0 && Ey > 0;
+	const near = valid ? nearestAnsiEllipse(Ex, Ey) : undefined;
+	const sdcmText = near
+		? `${near.steps.toFixed(1)} MacAdam steps from the ANSI C78.376 ${near.ellipse.label} centre`
+		: undefined;
 	// While the scales slew, the whole diagram is drawn: the locus slides in and out of view.
 	const [slewTo, setSlewTo] = useState<boolean | null>(null);
 	const chartRef = useRef<Chart<'scatter'>>(null);
@@ -323,6 +381,7 @@ export default function CIE1931({
 	const slewing = slewTo !== null;
 	const datasets: ScatterDataset[] = [
 		...baseDatasets(zoom && !slewing),
+		...sdcmDatasets(sdcm, !zoom || slewing, near?.ellipse),
 		{
 			data: CCTMarkers.map(({ x, y }) => ({ x, y })),
 			animation: false,
@@ -384,7 +443,7 @@ export default function CIE1931({
 	return (
 		<ChartBox
 			exportName={`${names.title} ${names.coords}`}
-			exportNotes={exportNotes}
+			exportNotes={sdcm && sdcmText ? [...(exportNotes ?? []), sdcmText] : exportNotes}
 			help={space === 'uv' ? graphHelp.cie1976 : graphHelp.cie1931}
 		>
 			<Scatter
@@ -479,7 +538,23 @@ export default function CIE1931({
 					},
 				}}
 			/>
+			{sdcm && (
+				<p className="olm-chart-readout">
+					{sdcmText ?? 'No reading'}
+					<br />
+					{`ANSI ellipses: ${ANSI_STEPS} and 3 steps${zoom ? '' : ` · MacAdam 1942 ×${MACADAM_SCALE}`}`}
+				</p>
+			)}
 			<div className="olm-chart-panel">
+				<Toggle
+					size="small"
+					led
+					pressed={sdcm}
+					onPressedChange={setSdcm}
+					title="Show MacAdam ellipses: the ANSI C78.376 white-light tolerances in steps (SDCM), and MacAdam's 1942 ellipses on the whole diagram"
+				>
+					SDCM
+				</Toggle>
 				<Toggle
 					size="small"
 					led

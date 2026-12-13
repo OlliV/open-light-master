@@ -99,6 +99,7 @@ export const graphHelp = {
 		use: [
 			'MAG ×2 magnifies the area around the Planckian locus.',
 			'u′v′ switches to the CIE 1976 UCS diagram, where equal distances are closer to equal colour differences: better for judging how far apart two lights are.',
+			'SDCM draws MacAdam ellipses. The six ANSI C78.376 white-light tolerances are 7-step ellipses around 2700–6500 K, with the nearest also at 3 steps, and the readout gives the light’s distance in steps from that centre. On the whole diagram, MacAdam’s 1942 ellipses are drawn ×10: the just-noticeable difference is small in blue and large in green.',
 		],
 	},
 	cie1976: {
@@ -113,6 +114,7 @@ export const graphHelp = {
 		use: [
 			'MAG ×2 magnifies the area around the Planckian locus.',
 			'Turn u′v′ off for the CIE 1931 (x, y) diagram, which most datasheets plot.',
+			'SDCM draws the ANSI C78.376 MacAdam ellipses: nearly circles here, which is why a Δu′v′ circle of 0.0011 per step can stand in for them.',
 		],
 	},
 	cctDuv: {
@@ -341,6 +343,32 @@ export const graphHelp = {
 		],
 		use: [
 			'IES TM-30 annex E suggests Rf ≥ 85 with Rg 89–118 for preference (P1), Rf ≥ 78 with Rg ≥ 95 for vivid (V), and Rf ≥ 90 for fidelity-critical use.',
+		],
+	},
+	plantPhotonSpd: {
+		title: 'Photon flux',
+		jp: '光量子束',
+		about: 'How many photons the light delivers at each wavelength, in µmol m⁻² s⁻¹ per nm. Plants respond to the number of photons, not to how bright the light looks, so this is the spectrum a grower reads.',
+		read: [
+			'The coloured bars are the PAR band, 400–700 nm: their total is the PPFD. Grey bars fall outside PAR.',
+			'The spectrum is scaled so that it gives the measured illuminance; PPFD therefore follows the lux reading.',
+		],
+		use: [
+			'The LM3 has six channels from 450 to 650 nm and the spectrum between and beyond them is interpolated: below 450 nm and above 650 nm it is an estimate, and narrow LED peaks are smoothed out. Treat PPFD as within roughly 10–20 % for broad white light; for narrow-band red and blue grow lights it can be further off.',
+			'Far-red (700–750 nm) is left out: the meter cannot see beyond about 680 nm.',
+		],
+	},
+	plantBands: {
+		title: 'PPFD bands',
+		jp: '波長帯',
+		about: 'The share of the PPFD in the blue (400–500 nm), green (500–600 nm) and red (600–700 nm) bands, with recalled readings for comparison.',
+		read: [
+			'Filled bars are the live light; outlined blue bars are recalled readings and illuminants.',
+			'The three shares add up to 100 %.',
+		],
+		use: [
+			'More blue tends to keep plants compact; more red favours stretch and flowering. Warm white LEDs give about 10 % blue and neutral ones about 20 %; daylight (D50–D65) about 25–30 %.',
+			'Compare a grow light against a recalled daylight illuminant to see how far its mix is from sunlight.',
 		],
 	},
 } satisfies Record<string, GraphHelpEntry>;
