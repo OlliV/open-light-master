@@ -257,6 +257,45 @@ export const graphHelp = {
 		],
 		use: ['Many signs in one sector tell which colours to watch on set, or which grade to prepare.'],
 	},
+	mediGauge: {
+		title: 'Melanopic EDI',
+		jp: 'メラノピック照度',
+		about: 'How strongly the light drives the circadian system, through the melanopsin cells of the eye: its melanopic equivalent daylight illuminance (CIE S 026), the illuminance of daylight (D65) that would act on them the same.',
+		read: [
+			'The scale is logarithmic, from 0.1 to 10,000 lx. The marker is the light as measured.',
+			'The bands are the recommendations of Brown et al. (2022) for healthy adults, at the eye: at least 250 lx through the day, at most 10 lx in the three hours before sleep, at most 1 lx while asleep.',
+			'The grey band between 10 and 250 lx is too bright for the evening and too dim for the day.',
+		],
+		use: [
+			'Hold the meter at eye level, facing the way the person looks (a vertical plane), not flat on the desk.',
+			'The WELL Building Standard asks for equivalent melanopic lux (EML) instead: EML = mEDI / 0.9058.',
+			'The LM3 resolves only six bands from 450 to 650 nm, so a live reading is an estimate; a simulated illuminant uses its full spectrum.',
+		],
+	},
+	alphaOpicEdi: {
+		title: 'α-opic EDI',
+		jp: 'α-オピック照度',
+		about: 'The equivalent daylight illuminance of the light for each of the five photoreceptor types of CIE S 026: the S, M and L cones, the rods (rhodopic) and melanopsin (melanopic).',
+		read: [
+			'The dashed line is the illuminance. Under daylight (D65) every bar reaches it.',
+			'A bar above the line means the light stimulates that receptor more than daylight of the same illuminance; below, less. Warm light has low S-cone and melanopic bars; cool light high ones.',
+		],
+		use: ['Compare lights at the same illuminance: the one with the higher melanopic bar is the more alerting.'],
+	},
+	nonVisualSpectrum: {
+		title: 'Spectrum and action spectra',
+		jp: '作用スペクトル',
+		about: 'The spectrum of the light, scaled to peak at 1, under the melanopic action spectrum (CIE S 026) and the blue-light hazard function B(λ) (ICNIRP, IEC 62471).',
+		read: [
+			'The more of the spectrum lies under the blue melanopic curve, which peaks at 490 nm, the higher the melanopic EDI per lux.',
+			'The dashed curve, peaking at 435-440 nm, weighs the risk of photochemical damage to the retina.',
+		],
+		use: [
+			'The blue-light hazard here is the irradiance E_B, valid for small sources (under 11 mrad, such as a bare LED seen from afar). Larger sources are assessed by radiance, which the LM3 cannot measure.',
+			'The ICNIRP limit for small sources is 1 W/m² for long viewing, or 100 J/m² in total for up to 100 s.',
+			'The LM3 has no channel below 450 nm, where B(λ) peaks: the live E_B is extrapolated.',
+		],
+	},
 	tm30Cvg: {
 		title: 'TM-30 colour vector graphic',
 		jp: '色ベクトル',

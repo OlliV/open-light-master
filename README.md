@@ -16,6 +16,7 @@ Features
 - CRI (Ra, R1-R14), TM-30 (Rf, Rg, CVG), TLCI, SSI
 - Colour (CIELAB, Oklab)
 - Spectrum (SPD)
+- Circadian: melanopic EDI and α-opic quantities (CIE S 026), EML (WELL), blue-light hazard
 - Flicker analysis (FFT, flicker index, IEEE 1789 risk)
 - CSV Export, graph export, printable reports
 - Memory Save/Recall, CIE reference illuminants (D, FL, LED)
