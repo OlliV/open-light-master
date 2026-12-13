@@ -6,6 +6,8 @@ import {
 	newSurvey,
 	nextEmpty,
 	pointPosition,
+	referenceLux,
+	stopsFrom,
 	surveyCsv,
 	surveyStats,
 	walkOrder,
@@ -90,6 +92,26 @@ describe('survey figures', () => {
 	it('exports a CSV line per reading', () => {
 		const lines = surveyCsv(s).trim().split('\n');
 		assert.equal(lines.length, 4);
-		assert.match(lines[1], /^0\.50,0\.50,0,0,400\.0,3000,/);
+		assert.match(lines[1], /^0\.50,0\.50,0,0,400\.0,-0\.32,3000,/);
+	});
+});
+
+describe('stops', () => {
+	it('doubling the light is one stop, halving it minus one', () => {
+		near(stopsFrom(800, 400), 1, 1e-12);
+		near(stopsFrom(100, 400), -2, 1e-12);
+		near(stopsFrom(629, 97.4), Math.log2(629 / 97.4), 1e-12);
+	});
+	it('is NaN without light at either end', () => {
+		assert.ok(Number.isNaN(stopsFrom(0, 400)));
+		assert.ok(Number.isNaN(stopsFrom(400, 0)));
+	});
+	const s = { cols: 2, rows: 1, width: 2, length: 1, points: [reading(200), reading(800)] };
+	it('measures from the average without a reference point', () => {
+		assert.deepEqual(referenceLux(s), { lux: 500, point: null });
+	});
+	it('measures from the reference point when it has a reading', () => {
+		assert.deepEqual(referenceLux({ ...s, ref: 1 }), { lux: 800, point: 1 });
+		assert.deepEqual(referenceLux({ ...s, points: [reading(200), null], ref: 1 }), { lux: 200, point: null });
 	});
 });

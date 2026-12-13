@@ -11,17 +11,19 @@ import {
 	loadSurvey,
 	newSurvey,
 	nextEmpty,
+	referenceLux,
 	type Survey,
 	type SurveyPoint,
 	saveSurvey,
+	stopsFrom,
 	surveyCsv,
 	surveyStats,
 	walkOrder,
 } from 'lib/survey';
-import { Crosshair, Download, Eraser } from 'lucide-react';
+import { Crosshair, Download, Eraser, Pin, PinOff } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-type Shown = 'lux' | 'cct';
+type Shown = 'lux' | 'cct' | 'stops';
 type Delay = '0' | '3' | '5';
 
 /** The plan is drawn in centimetres, so text sizes come out in sensible numbers. */
@@ -31,18 +33,39 @@ const MARGIN = 0.09;
 
 const warm = [224, 144, 60];
 const cool = [143, 155, 220];
+const gold = [213, 180, 101];
 const rgba = (c: number[], a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a.toFixed(3)})`;
 
-/** A cell's fill: illuminance as the strength of the live gold; CCT warm or cool of the mean, in mired. */
-function cellFill(p: SurveyPoint | null, shown: Shown, max: number, meanMired: number, maxDev: number) {
-	if (!p) return 'rgba(0, 0, 0, 0)';
+/** Stops with their sign, to a tenth: "+1.3", "−0.5", "0". */
+function fmtStops(v: number) {
+	if (!Number.isFinite(v)) return fmt(v);
+	const r = Math.round(v * 10) / 10;
+	return r === 0 ? '0' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
+}
+
+/**
+ * A cell's fill and whether its text needs to be dark: illuminance as the strength of the live gold;
+ * stops gold above the reference and blue below it; CCT warm or cool of the mean, in mired.
+ */
+function cellFill(
+	p: SurveyPoint | null,
+	shown: Shown,
+	scale: { max: number; refLux: number; maxStops: number; meanMired: number; maxDev: number }
+): { fill: string; dark: boolean } {
+	if (!p) return { fill: 'rgba(0, 0, 0, 0)', dark: false };
 	if (shown === 'lux') {
-		const t = max > 0 ? p.lux / max : 0;
-		return `rgba(213, 180, 101, ${(0.08 + 0.85 * t).toFixed(3)})`;
+		const t = scale.max > 0 ? p.lux / scale.max : 0;
+		return { fill: rgba(gold, 0.08 + 0.85 * t), dark: t > 0.6 };
 	}
-	if (!(p.cct > 0) || !(maxDev > 0)) return chartColors.card2;
-	const dev = 1e6 / p.cct - meanMired; // positive: warmer than the mean
-	return rgba(dev > 0 ? warm : cool, 0.15 + 0.7 * Math.min(1, Math.abs(dev) / maxDev));
+	if (shown === 'stops') {
+		const st = stopsFrom(p.lux, scale.refLux);
+		if (!Number.isFinite(st) || !(scale.maxStops > 0)) return { fill: chartColors.card2, dark: false };
+		const t = Math.min(1, Math.abs(st) / scale.maxStops);
+		return { fill: rgba(st >= 0 ? gold : cool, 0.12 + 0.75 * t), dark: st > 0 && t > 0.6 };
+	}
+	if (!(p.cct > 0) || !(scale.maxDev > 0)) return { fill: chartColors.card2, dark: false };
+	const dev = 1e6 / p.cct - scale.meanMired; // positive: warmer than the mean
+	return { fill: rgba(dev > 0 ? warm : cool, 0.15 + 0.7 * Math.min(1, Math.abs(dev) / scale.maxDev)), dark: false };
 }
 
 /**
@@ -71,6 +94,9 @@ function SurveyMap({
 	const meanMired = pts.length ? pts.reduce((a, p) => a + 1e6 / p.cct, 0) / pts.length : NaN;
 	const maxDev = pts.reduce((m, p) => Math.max(m, Math.abs(1e6 / p.cct - meanMired)), 0);
 	const minIndex = stats.n ? s.points.findIndex((p) => p && p.lux === stats.min) : -1;
+	const ref = referenceLux(s);
+	const maxStops = s.points.reduce((m, p) => (p ? Math.max(m, Math.abs(stopsFrom(p.lux, ref.lux)) || 0) : m), 0);
+	const fillScale = { max: stats.max, refLux: ref.lux, maxStops, meanMired, maxDev };
 	const font = Math.min(cw, ch) * 0.26;
 	const labelFont = pad * 0.42;
 	const order = walkOrder(s);
@@ -91,8 +117,16 @@ function SurveyMap({
 				const row = Math.floor(i / s.cols);
 				const x = col * cw;
 				const y = L - (row + 1) * ch;
-				const value = p ? (shown === 'lux' ? fmt(p.lux, p.lux < 100 ? 1 : 0) : fmt(p.cct, 0)) : '';
-				const strong = p && shown === 'lux' && stats.max > 0 && p.lux / stats.max > 0.6;
+				const value = !p
+					? ''
+					: shown === 'lux'
+						? fmt(p.lux, p.lux < 100 ? 1 : 0)
+						: shown === 'stops'
+							? fmtStops(stopsFrom(p.lux, ref.lux))
+							: fmt(p.cct, 0);
+				const { fill, dark } = cellFill(p, shown, fillScale);
+				const stopsText =
+					p && ref.lux > 0 ? `, ${fmtStops(stopsFrom(p.lux, ref.lux))} stops from the reference` : '';
 				return (
 					// biome-ignore lint/a11y/useSemanticElements: an SVG cell can't be a <button>
 					<g
@@ -100,7 +134,9 @@ function SurveyMap({
 						key={i}
 						role="button"
 						tabIndex={0}
-						aria-label={`Point ${order.indexOf(i) + 1}${p ? `, ${fmt(p.lux, 0)} lux` : ', no reading'}`}
+						aria-label={`Point ${order.indexOf(i) + 1}${p ? `, ${fmt(p.lux, 0)} lux${stopsText}` : ', no reading'}${
+							i === ref.point ? ', reference' : ''
+						}`}
 						aria-pressed={selected === i}
 						onClick={() => onSelect(i)}
 						onKeyDown={(e) => {
@@ -116,7 +152,7 @@ function SurveyMap({
 							y={y}
 							width={cw}
 							height={ch}
-							fill={cellFill(p, shown, stats.max, meanMired, maxDev)}
+							fill={fill}
 							stroke={chartColors.line}
 							strokeWidth={1}
 						/>
@@ -127,12 +163,24 @@ function SurveyMap({
 								fontSize={font}
 								textAnchor="middle"
 								dominantBaseline="central"
-								fill={strong ? chartColors.card : chartColors.ink}
+								fill={dark ? chartColors.card : chartColors.ink}
 							>
 								{value}
 							</text>
 						) : (
 							<circle cx={x + cw / 2} cy={y + ch / 2} r={font * 0.15} fill={chartColors.muted} />
+						)}
+						{i === ref.point && (
+							<text
+								x={x + cw * 0.08}
+								y={y + ch * 0.08}
+								fontSize={font * 0.55}
+								dominantBaseline="hanging"
+								fontWeight={600}
+								fill={dark ? chartColors.card : chartColors.live}
+							>
+								REF
+							</text>
 						)}
 						{i === minIndex && stats.n > 1 && (
 							<rect
@@ -162,7 +210,9 @@ function SurveyMap({
 				/>
 			)}
 			<text x={W / 2} y={L + pad * 0.7} fontSize={labelFont} textAnchor="middle" fill={chartColors.muted}>
-				{`Width ${fmt(s.width, 1)} m · start bottom left`}
+				{shown === 'stops'
+					? `Stops from ${ref.point != null ? 'the REF point' : `the average, ${fmtUnit(ref.lux, 'lx')}`}`
+					: `Width ${fmt(s.width, 1)} m · start bottom left`}
 			</text>
 			<text
 				x={-pad * 0.45}
@@ -257,6 +307,13 @@ export default function SurveyPage() {
 		else setCountdown(Number(delay));
 	};
 
+	const isRef = !!survey && selected != null && survey.ref === selected;
+	const toggleRef = () => {
+		if (!survey || selected == null) return;
+		setSurvey({ ...survey, ref: isRef ? null : selected });
+		setShown('stops');
+	};
+
 	const clearPoint = () => {
 		if (!survey || selected == null || !survey.points[selected]) return;
 		const points = survey.points.slice();
@@ -312,7 +369,13 @@ export default function SurveyPage() {
 							<ChartBox
 								exportName="Illuminance survey"
 								exportNotes={notes}
-								help={shown === 'lux' ? graphHelp.surveyLux : graphHelp.surveyCct}
+								help={
+									shown === 'lux'
+										? graphHelp.surveyLux
+										: shown === 'stops'
+											? graphHelp.surveyStops
+											: graphHelp.surveyCct
+								}
 							>
 								{survey && (
 									<SurveyMap s={survey} shown={shown} selected={selected} onSelect={setSelected} />
@@ -356,6 +419,7 @@ export default function SurveyPage() {
 									options={[
 										{ value: 'lux', label: 'lx' },
 										{ value: 'cct', label: 'K' },
+										{ value: 'stops', label: 'EV' },
 									]}
 								/>
 								<Segmented<Delay>
@@ -377,6 +441,16 @@ export default function SurveyPage() {
 								>
 									{countdown != null ? `${countdown}…` : 'Capture'}
 								</Button>
+								<Button
+									icon={isRef ? <PinOff /> : <Pin />}
+									aria-label={
+										isRef
+											? 'Measure stops from the average again'
+											: 'Measure stops from the selected point'
+									}
+									disabled={!survey || selected == null || !survey.points[selected]}
+									onClick={toggleRef}
+								/>
 								<Button
 									icon={<Eraser />}
 									aria-label="Clear the selected point"

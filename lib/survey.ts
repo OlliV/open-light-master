@@ -23,6 +23,8 @@ export type Survey = {
 	cols: number;
 	rows: number;
 	points: (SurveyPoint | null)[];
+	/** The point the stops view measures from; without one (or with no reading there), the average. */
+	ref?: number | null;
 };
 
 /** Grid points are never further apart than this [m] (EN 12464-1). */
@@ -83,6 +85,17 @@ export function nextEmpty(s: Survey, from: number): number | null {
 	return null;
 }
 
+/** How many stops (doublings of the light) `lux` is above `refLux`; negative below it. */
+export function stopsFrom(lux: number, refLux: number): number {
+	return lux > 0 && refLux > 0 ? Math.log2(lux / refLux) : NaN;
+}
+
+/** The illuminance the stops view measures from: the reference point's, else the survey's average. */
+export function referenceLux(s: Survey): { lux: number; point: number | null } {
+	const p = s.ref != null ? s.points[s.ref] : null;
+	return p ? { lux: p.lux, point: s.ref } : { lux: surveyStats(s).avg, point: null };
+}
+
 export type SurveyStats = {
 	/** grid points with a reading */
 	n: number;
@@ -124,9 +137,13 @@ export function surveyStats(s: Survey): SurveyStats {
 	};
 }
 
-/** The survey as CSV: one line per grid point with a reading, its position in metres. */
+/**
+ * The survey as CSV: one line per grid point with a reading, its position in metres, and its
+ * difference in stops from the reference point (or the average, without one).
+ */
 export function surveyCsv(s: Survey): string {
-	const lines = ['x_m,y_m,col,row,lux,cct_K,duv,time'];
+	const refLux = referenceLux(s).lux;
+	const lines = ['x_m,y_m,col,row,lux,stops_vs_ref,cct_K,duv,time'];
 	s.points.forEach((p, i) => {
 		if (!p) return;
 		const { x, y } = pointPosition(s, i);
@@ -137,6 +154,7 @@ export function surveyCsv(s: Survey): string {
 				i % s.cols,
 				Math.floor(i / s.cols),
 				p.lux.toFixed(1),
+				stopsFrom(p.lux, refLux).toFixed(2),
 				Number.isFinite(p.cct) ? p.cct.toFixed(0) : '',
 				Number.isFinite(p.duv) ? p.duv.toFixed(4) : '',
 				new Date(p.t).toISOString(),

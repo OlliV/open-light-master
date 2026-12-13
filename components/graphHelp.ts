@@ -386,6 +386,19 @@ export const graphHelp = {
 			'Tap a cell to measure it again or to clear it. Save the survey as CSV for a report, or the plan as an image with the figures under it.',
 		],
 	},
+	surveyStops: {
+		title: 'Stops survey',
+		jp: '照度差',
+		about: "How many stops brighter or darker each grid point is than a reference: the point marked REF, or the room's average when none is set. One stop is twice or half the light.",
+		read: [
+			"+1.0 is twice the reference's light, −1.0 half of it, −2.0 a quarter. Gold cells are brighter than the reference, blue ones darker.",
+			'Without a REF point the cells show their difference from the average Ē, a quick read of how even the room is.',
+		],
+		use: [
+			'Select a point and press the pin to make it the reference; press it again on that point to go back to the average.',
+			'For a set or a stage, put REF where the talent stands to see how far the light falls off across the playing area.',
+		],
+	},
 	surveyCct: {
 		title: 'Colour temperature survey',
 		jp: '色温度分布',
